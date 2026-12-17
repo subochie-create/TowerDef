@@ -34,7 +34,7 @@ export class Enemy {
   /** accumulated gait phase (slows when badly damaged → limp) */
   private gaitAcc = 0;
 
-  /** sprite art: Kenney robot (graded) or procedural silhouette */
+  /** sprite art: generated clockwork-army sprite (graded) or procedural */
   private readonly hasArt: boolean;
   private readonly baseColor: number;
 
