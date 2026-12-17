@@ -54,7 +54,7 @@ interface Particle {
   max: number;
   r: number;
   color: number;
-  kind: 'steam' | 'dust' | 'debris' | 'shard' | 'spark' | 'ember';
+  kind: 'steam' | 'dust' | 'debris' | 'shard' | 'spark' | 'ember' | 'flash';
   grow?: number;
   grav?: number;
   alpha?: number;
@@ -110,6 +110,15 @@ export class BattleScene extends Phaser.Scene {
   private vignette!: Phaser.GameObjects.Graphics;
   private bannerText?: Phaser.GameObjects.Text;
   private bannerSub?: Phaser.GameObjects.Text;
+
+  // --- environment & decor (Tier 2) ---
+  private envG!: Phaser.GameObjects.Graphics;
+  private envGearAngle = 0;
+  private gears: { x: number; y: number; r: number; teeth: number; speed: number; offset: number }[] = [];
+  private lamps: Point[] = [];
+  private clouds: { x: number; y: number; v: number }[] = [];
+  private weldPoint: Point | null = null;
+  private weldTimer = 2;
 
   private gold = 0;
   private integrity = 0;
@@ -231,13 +240,28 @@ export class BattleScene extends Phaser.Scene {
     this.particles = [];
     this.decals = [];
     this.ventTimer = 0.5;
+    this.clouds = [];
+    this.gears = [];
+    this.lamps = [];
+    this.envGearAngle = 0;
+    this.weldTimer = 2;
 
     this.decalG = this.add.graphics().setDepth(1);
     this.shadowG = this.add.graphics().setDepth(2);
+    this.envG = this.add.graphics().setDepth(3);
     this.fx = this.add.graphics().setDepth(20);
     this.glow = this.add.graphics().setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
     this.vignette = this.add.graphics().setDepth(17);
     this.ghost = this.add.graphics().setDepth(30);
+
+    if (this.map.type === 'open') {
+      this.clouds = Array.from({ length: 3 }, (_, i) => ({
+        x: ventRng.float(0, GAME_W),
+        y: PLAY_TOP + 60 + i * 180,
+        v: 6 + i * 3,
+      }));
+    }
+    this.drawDecor();
 
     // --- UI ---------------------------------------------------------------
     this.hud = new Hud(this, {
@@ -385,6 +409,137 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(0xeb4d5b, 0.9);
       g.fillRect(p.x - 14, p.y - 14, 28, 28);
     }
+  }
+
+  /**
+   * Seeded steampunk set dressing (Tier 2): barrels, pipes, crates, lamp
+   * posts and big corner gears, scattered clear of the tracks. Purely
+   * decorative — drawn under the towers so building on top never breaks.
+   */
+  private drawDecor(): void {
+    const g = this.add.graphics().setDepth(1);
+    const rng = new Rng(this.map.order * 104729 + 7);
+
+    const clearOfTracks = (x: number, y: number, margin: number): boolean =>
+      this.map.type === 'fixed' ? !this.tracks.some((p) => p.isWithin(x, y, margin)) : true;
+
+    const scatter = (n: number, margin: number, fn: (x: number, y: number) => void): void => {
+      let placed = 0;
+      let tries = 0;
+      while (placed < n && tries < n * 14) {
+        tries++;
+        const x = rng.float(34, GAME_W - 34);
+        const y = rng.float(PLAY_TOP + 34, PLAY_BOTTOM - 34);
+        if (!clearOfTracks(x, y, margin)) continue;
+        fn(x, y);
+        placed++;
+      }
+    };
+
+    // big slow gears in the corners (animated on the env layer)
+    const corners: Point[] = [
+      { x: 46, y: PLAY_TOP + 48 },
+      { x: GAME_W - 46, y: PLAY_TOP + 48 },
+      { x: GAME_W - 46, y: PLAY_BOTTOM - 48 },
+      { x: 46, y: PLAY_BOTTOM - 48 },
+    ];
+    for (const spot of corners) {
+      if (!clearOfTracks(spot.x, spot.y, 44)) continue;
+      this.gears.push({
+        x: spot.x,
+        y: spot.y,
+        r: 24 + rng.float(0, 12),
+        teeth: rng.int(8, 12),
+        speed: rng.float(0.15, 0.45) * (this.gears.length % 2 === 0 ? 1 : -1),
+        offset: rng.float(0, Math.PI * 2),
+      });
+    }
+
+    // prop mix per atmosphere theme
+    const heavy = this.atmoKind === 'embers' ? 7 : 5; // barrels
+    const pipes = this.atmoKind === 'wisps' ? 6 : 4;
+    const crates = this.atmoKind === 'soot' ? 6 : 4;
+    const lamps = this.atmoKind === 'wisps' ? 4 : 3;
+
+    scatter(heavy, 36, (x, y) => this.drawBarrel(g, x, y, rng.next() < 0.5));
+    scatter(pipes, 32, (x, y) => this.drawPipe(g, x, y, rng));
+    scatter(crates, 32, (x, y) => this.drawCrate(g, x, y, rng));
+    scatter(lamps, 44, (x, y) => {
+      this.lamps.push({ x, y });
+      this.drawLamp(g, x, y);
+    });
+
+    // one welding spot per map: periodic bright sparks
+    let weld: Point | null = null;
+    for (let i = 0; i < 24 && !weld; i++) {
+      const x = rng.float(70, GAME_W - 70);
+      const y = rng.float(PLAY_TOP + 60, PLAY_BOTTOM - 60);
+      if (clearOfTracks(x, y, 46)) weld = { x, y };
+    }
+    this.weldPoint = weld;
+    if (weld) {
+      // small welding rig prop
+      g.fillStyle(0x241a12, 0.5).fillEllipse(weld.x, weld.y + 6, 16, 7);
+      g.lineStyle(3, 0x39415a, 1).lineBetween(weld.x, weld.y + 5, weld.x + 8, weld.y - 8);
+      g.fillStyle(0x6a7484, 1).fillRect(weld.x + 5, weld.y - 12, 6, 5);
+    }
+  }
+
+  private drawBarrel(g: Phaser.GameObjects.Graphics, x: number, y: number, rusty: boolean): void {
+    g.fillStyle(0x000000, 0.25).fillEllipse(x + 2, y + 5, 18, 8);
+    g.fillStyle(rusty ? 0x6e4f2f : 0x4f5a3a, 1).fillCircle(x, y, 8);
+    g.lineStyle(2, 0x1b1410, 1).strokeCircle(x, y, 8);
+    g.lineStyle(1.5, 0x8a6a3f, 0.9).strokeCircle(x, y, 4.5);
+  }
+
+  private drawPipe(g: Phaser.GameObjects.Graphics, x: number, y: number, rng: Rng): void {
+    const ang = rng.float(0, Math.PI);
+    const len = 20 + rng.float(0, 12);
+    const x2 = x + Math.cos(ang) * len;
+    const y2 = y + Math.sin(ang) * len;
+    g.lineStyle(7, 0x39415a, 1).lineBetween(x, y, x2, y2);
+    g.lineStyle(2.5, 0x6a7484, 0.9).lineBetween(x, y, x2, y2);
+    g.fillStyle(0x2c3444, 1).fillCircle(x, y, 4.5).fillCircle(x2, y2, 4.5);
+  }
+
+  private drawCrate(g: Phaser.GameObjects.Graphics, x: number, y: number, rng: Rng): void {
+    const s = 13 + rng.float(0, 6);
+    g.fillStyle(0x000000, 0.25).fillRect(x - s / 2 + 2, y - s / 2 + 3, s, s);
+    g.fillStyle(0x5a4632, 1).fillRect(x - s / 2, y - s / 2, s, s);
+    g.lineStyle(1.5, 0x2e2318, 1).strokeRect(x - s / 2, y - s / 2, s, s);
+    g.lineStyle(1, 0x6e5638, 0.9).lineBetween(x - s / 2, y - s / 2, x + s / 2, y + s / 2);
+  }
+
+  private drawLamp(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+    g.fillStyle(0x000000, 0.25).fillEllipse(x + 1, y + 7, 12, 5);
+    g.lineStyle(3, 0x3a3f4a, 1).lineBetween(x, y + 6, x, y - 8);
+    g.fillStyle(0xffd369, 1).fillCircle(x, y - 10, 3.5);
+    g.lineStyle(1.5, 0x8a6a3f, 1).strokeCircle(x, y - 10, 5);
+  }
+
+  /** Toothed gear: rim circle + tooth nubs + spokes + hub. */
+  private drawGear(
+    g: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    r: number,
+    teeth: number,
+    angle: number,
+    color: number,
+    alpha: number,
+  ): void {
+    g.fillStyle(color, alpha);
+    for (let i = 0; i < teeth; i++) {
+      const a = angle + (i / teeth) * Math.PI * 2;
+      g.fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.2);
+    }
+    g.fillCircle(x, y, r * 0.92);
+    g.lineStyle(3, 0x11151d, alpha);
+    for (let i = 0; i < 4; i++) {
+      const a = angle + (i / 4) * Math.PI * 2;
+      g.lineBetween(x, y, x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8);
+    }
+    g.fillStyle(0x11151d, alpha).fillCircle(x, y, r * 0.28);
   }
 
   // ---------------------------------------------------------------- events
@@ -915,6 +1070,8 @@ export class BattleScene extends Phaser.Scene {
         g.lineStyle(2, 0xffffff, alpha * 0.6).strokeCircle(x, y, radius);
       },
     });
+    // additive ground flash
+    this.spawnParticle(x, y, 'flash', color, 0.22, radius * 1.1, { alpha: 0.55 });
   }
 
   // ---------------------------------------------------------------- spells
@@ -1460,6 +1617,59 @@ export class BattleScene extends Phaser.Scene {
       this.shadowG.fillEllipse(p.x, p.y + e.def.radius * 0.9, e.def.radius * 1.7, e.def.radius * 0.7);
     }
 
+    // animated environment: gears, clouds, water shimmer, welding sparks
+    this.envGearAngle += dt * 0.5;
+    this.envG.clear();
+    for (const gear of this.gears) {
+      this.drawGear(
+        this.envG,
+        gear.x,
+        gear.y,
+        gear.r,
+        gear.teeth,
+        this.envGearAngle * gear.speed + gear.offset,
+        0x2c3444,
+        0.5,
+      );
+    }
+    for (const c of this.clouds) {
+      c.x += c.v * dt;
+      if (c.x > GAME_W + 140) c.x = -140;
+      this.envG.fillStyle(0xcfd6df, 0.05);
+      this.envG.fillEllipse(c.x, c.y, 230, 44);
+      this.envG.fillEllipse(c.x + 70, c.y + 10, 140, 30);
+    }
+    if (this.map.id === 'aqueduct') {
+      const t = time / 1000;
+      for (const path of this.tracks) {
+        for (let i = 1; i < path.points.length; i++) {
+          const a = path.points[i - 1];
+          const b = path.points[i];
+          const len = Math.hypot(b.x - a.x, b.y - a.y);
+          const n = Math.max(1, Math.floor(len / 46));
+          for (let k = 0; k < n; k++) {
+            const ph = (k / n + t * 0.12) % 1;
+            this.envG.fillStyle(0x9be7ff, 0.16);
+            this.envG.fillCircle(a.x + (b.x - a.x) * ph, a.y + (b.y - a.y) * ph, 3);
+          }
+        }
+      }
+    }
+    this.weldTimer -= dt;
+    if (this.weldTimer <= 0) {
+      this.weldTimer = 1.6 + Math.random() * 2.4;
+      if (this.weldPoint) {
+        for (let i = 0; i < 7; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(this.weldPoint.x + 8, this.weldPoint.y - 12, 'spark', 0xcfe8ff, 0.32, 1.5, {
+            vx: Math.cos(a) * 70,
+            vy: Math.abs(Math.sin(a)) * 40 + 10,
+            grav: 220,
+          });
+        }
+      }
+    }
+
     // effects + additive glow layer
     this.fx.clear();
     this.glow.clear();
@@ -1498,12 +1708,16 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // flickering light pools (additive)
+    // flickering light pools + steady lamp glows (additive)
     const now = time / 1000;
     this.pools.forEach((pool, i) => {
       this.glow.fillStyle(0xffb066, 0.1 + 0.04 * Math.sin(now * 2.5 + i * 1.7));
       this.glow.fillCircle(pool.x, pool.y, 60);
     });
+    for (const lamp of this.lamps) {
+      this.glow.fillStyle(0xffd369, 0.12 + 0.02 * Math.sin(now * 3.3 + lamp.x));
+      this.glow.fillCircle(lamp.x, lamp.y - 10, 16);
+    }
 
     // low-integrity pulse vignette
     this.vignette.clear();
