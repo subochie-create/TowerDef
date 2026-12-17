@@ -62,5 +62,37 @@
     "hp": 800, "speed": 45, "armor": 5, "gold": 120, "leakCost": 4,
     "flying": false, "color": 10182838, "radius": 14,
     "poisonResist": 0.2, "slowResist": 0.4, "boss": true
+  },
+  {
+    "id": "warden",
+    "name": "Aqueduct Warden",
+    "description": "A flood-gate siege platform that walks the aqueduct. Heavy plating, slow temper.",
+    "hp": 1100, "speed": 30, "armor": 7, "gold": 110, "leakCost": 5,
+    "flying": false, "color": 5531179, "radius": 19,
+    "poisonResist": 0.3, "slowResist": 0, "boss": true
+  },
+  {
+    "id": "raven",
+    "name": "Storm Ravn",
+    "description": "The Baron's personal skiff-flagship. Fast, aloof, and very much armed.",
+    "hp": 900, "speed": 65, "armor": 3, "gold": 120, "leakCost": 5,
+    "flying": true, "color": 6316111, "radius": 15,
+    "poisonResist": 0, "slowResist": 0.3, "boss": true
+  },
+  {
+    "id": "colossus",
+    "name": "Iron Colossus",
+    "description": "A walking fortress built to crack city gates. The last thing the Bastion throws at you.",
+    "hp": 2600, "speed": 24, "armor": 10, "gold": 250, "leakCost": 10,
+    "flying": false, "color": 4934475, "radius": 24,
+    "poisonResist": 0.5, "slowResist": 0.5, "boss": true
+  },
+  {
+    "id": "leviathan",
+    "name": "War Zeppelin Leviathan",
+    "description": "The Baron's command airship. Guns, troops, and a very bad attitude.",
+    "hp": 1800, "speed": 40, "armor": 6, "gold": 200, "leakCost": 8,
+    "flying": true, "color": 12282360, "radius": 22,
+    "poisonResist": 0.3, "slowResist": 0.3, "boss": true
   }
 ]

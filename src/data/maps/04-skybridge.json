@@ -1,0 +1,58 @@
+{
+  "id": "skybridge",
+  "name": "Skybridge",
+  "act": 3,
+  "order": 4,
+  "type": "open",
+  "description": "A narrow bridge across the smog-chasm. Two crossings, endless sky. Watch the air.",
+  "paths": [],
+  "pathWidth": 48,
+  "grid": {
+    "blocked": [
+      { "col": 10, "row": 0 }, { "col": 10, "row": 1 },
+      { "col": 10, "row": 3 }, { "col": 10, "row": 4 }, { "col": 10, "row": 5 },
+      { "col": 10, "row": 7 }, { "col": 10, "row": 8 },
+      { "col": 3, "row": 7 }, { "col": 16, "row": 1 }
+    ],
+    "entries": [
+      { "col": 0, "row": 2 }, { "col": 0, "row": 6 }
+    ],
+    "goals": [ { "col": 19, "row": 4 } ]
+  },
+  "waves": [
+    { "reward": 25, "groups": [ { "enemy": "sapper", "count": 8, "interval": 0.9, "delay": 0 } ] },
+    { "reward": 30, "groups": [ { "enemy": "hound", "count": 10, "interval": 0.6, "delay": 0 } ] },
+    { "reward": 30, "groups": [ { "enemy": "skiff", "count": 6, "interval": 1.2, "delay": 0 } ] },
+    { "reward": 35, "groups": [
+      { "enemy": "ironclad", "count": 6, "interval": 1.3, "delay": 0 },
+      { "enemy": "sapper", "count": 8, "interval": 0.8, "delay": 2 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "skiff", "count": 8, "interval": 1.0, "delay": 0 },
+      { "enemy": "hound", "count": 6, "interval": 0.6, "delay": 3 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "gearling", "count": 20, "interval": 0.3, "delay": 0 },
+      { "enemy": "skiff", "count": 4, "interval": 1.2, "delay": 4 }
+    ] },
+    { "reward": 45, "groups": [
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 0 },
+      { "enemy": "skiff", "count": 6, "interval": 1.0, "delay": 3 }
+    ] },
+    { "reward": 50, "groups": [
+      { "enemy": "skiff", "count": 10, "interval": 0.9, "delay": 0 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 4 }
+    ] },
+    { "reward": 55, "groups": [
+      { "enemy": "ironclad", "count": 10, "interval": 1.0, "delay": 0 },
+      { "enemy": "skiff", "count": 8, "interval": 0.9, "delay": 2 },
+      { "enemy": "gearling", "count": 10, "interval": 0.35, "delay": 5 }
+    ] },
+    { "reward": 80, "groups": [
+      { "enemy": "raven", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "skiff", "count": 6, "interval": 1.1, "delay": 3 },
+      { "enemy": "ironclad", "count": 6, "interval": 1.2, "delay": 6 }
+    ] }
+  ],
+  "storyKey": "skybridge"
+}

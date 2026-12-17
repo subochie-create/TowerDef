@@ -1,0 +1,32 @@
+{
+  "bastion": [
+    {
+      "id": "bastion-intro",
+      "title": "Act IV — The Baron's Bastion",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Three breach points on the wall grid, and the Great Engine two blocks behind it. Every minute the Engine stutters, another district goes dark." },
+        { "speaker": "Wren Halloway", "text": "Then we don't give it a minute. All batteries forward. When the Colossus walks, we melt it. When the Leviathan rises, we sink it." },
+        { "speaker": "Baron Aldric Thorne", "text": "You defend a machine, Chief Engineer. I intend to own it. History will call this property management." }
+      ]
+    },
+    {
+      "id": "bastion-mid",
+      "title": "The Engine Stutters",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Engine's at forty percent. The dark districts are burning coal slurry as we speak — your grids are running on fumes and stubbornness." },
+        { "speaker": "Wren Halloway", "text": "Stubbornness is a fuel source, Marlowe. The best one. Hold three more waves and the Bastion falls." },
+        { "speaker": "Kestrel", "text": "Leviathan's launching its gondola guns — something enormous is walking up the central avenue. Ground AND sky, Wren. Everything you've got." }
+      ]
+    },
+    {
+      "id": "bastion-outro",
+      "title": "Brasshold Burns Bright",
+      "lines": [
+        { "speaker": "Baron Aldric Thorne", "text": "This isn't over — the guild will rise again —" },
+        { "speaker": "Wren Halloway", "text": "The guild tried. The city chose. Sign the articles, Baron — or the furnace decides for you." },
+        { "speaker": "Kestrel", "text": "Engine's climbing! Sixty, eighty, a hundred — Wren, look at the districts. The whole city's glowing again." },
+        { "speaker": "Gideon Marlowe", "text": "Well, chief. When the paperwork's done... tea? On the roof? I hear the view's negotiable now." }
+      ]
+    }
+  ]
+}

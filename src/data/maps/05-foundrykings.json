@@ -1,0 +1,62 @@
+{
+  "id": "foundrykings",
+  "name": "The Foundry Kings",
+  "act": 3,
+  "order": 5,
+  "type": "fixed",
+  "description": "The Baron's forge-lords march behind Cogsworth, his champion. Break the line before it breaks you.",
+  "paths": [
+    [
+      { "x": -32, "y": 352 },
+      { "x": 200, "y": 352 },
+      { "x": 200, "y": 128 },
+      { "x": 560, "y": 128 },
+      { "x": 560, "y": 576 },
+      { "x": 920, "y": 576 },
+      { "x": 920, "y": 256 },
+      { "x": 1150, "y": 256 },
+      { "x": 1150, "y": 480 },
+      { "x": 1312, "y": 480 }
+    ]
+  ],
+  "pathWidth": 48,
+  "waves": [
+    { "reward": 25, "groups": [ { "enemy": "sapper", "count": 10, "interval": 0.9, "delay": 0 } ] },
+    { "reward": 30, "groups": [
+      { "enemy": "ironclad", "count": 5, "interval": 1.4, "delay": 0 },
+      { "enemy": "sapper", "count": 6, "interval": 0.9, "delay": 2 }
+    ] },
+    { "reward": 30, "groups": [ { "enemy": "hound", "count": 12, "interval": 0.6, "delay": 0 } ] },
+    { "reward": 35, "groups": [
+      { "enemy": "ironclad", "count": 8, "interval": 1.2, "delay": 0 },
+      { "enemy": "gearling", "count": 10, "interval": 0.4, "delay": 3 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "skiff", "count": 6, "interval": 1.1, "delay": 0 },
+      { "enemy": "ironclad", "count": 5, "interval": 1.3, "delay": 3 }
+    ] },
+    { "reward": 45, "groups": [
+      { "enemy": "hound", "count": 10, "interval": 0.5, "delay": 0 },
+      { "enemy": "ironclad", "count": 8, "interval": 1.2, "delay": 2 }
+    ] },
+    { "reward": 45, "groups": [
+      { "enemy": "gearling", "count": 20, "interval": 0.3, "delay": 0 },
+      { "enemy": "skiff", "count": 6, "interval": 1.0, "delay": 4 }
+    ] },
+    { "reward": 50, "groups": [
+      { "enemy": "ironclad", "count": 12, "interval": 1.0, "delay": 0 },
+      { "enemy": "sapper", "count": 10, "interval": 0.7, "delay": 4 }
+    ] },
+    { "reward": 55, "groups": [
+      { "enemy": "skiff", "count": 8, "interval": 0.9, "delay": 0 },
+      { "enemy": "ironclad", "count": 10, "interval": 1.1, "delay": 2 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 5 }
+    ] },
+    { "reward": 85, "groups": [
+      { "enemy": "cogsworth", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 3 },
+      { "enemy": "skiff", "count": 6, "interval": 1.0, "delay": 6 }
+    ] }
+  ],
+  "storyKey": "foundrykings"
+}

@@ -1,0 +1,48 @@
+{
+  "aqueduct": [
+    {
+      "id": "aqueduct-intro",
+      "title": "Act II — The Aqueduct Siege",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "He's splitting his column — north bank, south bank. Two lanes, one aqueduct, and not enough of us for both." },
+        { "speaker": "Wren Halloway", "text": "Then we make the banks talk to each other. Overlapping fields of fire, Marlowe. Let's see him try both at once." },
+        { "speaker": "Kestrel", "text": "Skiffs reported over the ridge. If they dive the aqueduct, your ground maze won't save you. Mind the sky." }
+      ]
+    },
+    {
+      "id": "aqueduct-mid",
+      "title": "Both Banks Hold",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Something heavy is crossing on the north lane. Plated like a flood-gate, walks like a grudge." },
+        { "speaker": "Wren Halloway", "text": "The Warden. Fine. It've been waiting years to open a door — let's give it one it can't close." }
+      ]
+    },
+    {
+      "id": "aqueduct-outro",
+      "title": "The Crossing Secured",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Aqueduct's quiet. But the Baron's staff officers are all headed one way — up. He's building something in the skybridge district." },
+        { "speaker": "Wren Halloway", "text": "Then we meet him where the air is thin. Gideon, prep the grid for flight decks." }
+      ]
+    }
+  ],
+  "skybridge": [
+    {
+      "id": "skybridge-intro",
+      "title": "Act III — The Skybridge",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "One bridge over the smog. Two crossings, and the rest is ninety floors of nothing. Build smart, Wren. Nothing down there to catch a mistake." },
+        { "speaker": "Wren Halloway", "text": "Sky's thick with skiffs today. Good — lets the Arc Dynamos finally earn their keep." },
+        { "speaker": "Baron Aldric Thorne", "text": "Chief Engineer. How touching — the city's last fence-builder, waving a rivet gun at the future." }
+      ]
+    },
+    {
+      "id": "skybridge-outro",
+      "title": "Above the Smog",
+      "lines": [
+        { "speaker": "Kestrel", "text": "That Ravn pulled out mid-fight. Baron's flagship — and he was personally watching you build. You're on his shortlist now, Wren." },
+        { "speaker": "Wren Halloway", "text": "Good. Tell the foundry districts I'm coming. The Baron keeps kings; I've met enough of them." }
+      ]
+    }
+  ]
+}

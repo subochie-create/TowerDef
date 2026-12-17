@@ -50,12 +50,12 @@ export class MapSelectScene extends Phaser.Scene {
     makeButton(this, GAME_W / 2 + 190, 100, '▶', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
     this.renderDifficulty(diffLabel);
 
-    // map cards
+    // map cards (compact: 6 maps fit above the fold)
     const completed = new Set(save.completedMaps);
     MAPS.forEach((map, i) => {
       const prev = i > 0 ? MAPS[i - 1] : null;
       const unlocked = !prev || completed.has(prev.id);
-      const y = 170 + i * 108;
+      const y = 142 + i * 86;
       this.renderMapCard(map, y, unlocked, save.stars[map.id] ?? 0);
     });
 
@@ -95,7 +95,7 @@ export class MapSelectScene extends Phaser.Scene {
     stars: number,
   ): void {
     const w = 900;
-    const h = 92;
+    const h = 76;
     const x = GAME_W / 2;
 
     const card = this.add
@@ -106,54 +106,54 @@ export class MapSelectScene extends Phaser.Scene {
 
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.add
-      .text(x - w / 2 + 20, y + 18, `${map.order}. ${map.name}`, {
+      .text(x - w / 2 + 20, y + 12, `${map.order}. ${map.name}`, {
         fontFamily: 'monospace',
-        fontSize: '20px',
+        fontSize: '18px',
         color: unlocked ? '#eaf6f6' : '#4a5878',
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
     this.add
-      .text(x - w / 2 + 20, y + 48, map.description, {
+      .text(x - w / 2 + 20, y + 40, map.description, {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: '12px',
         color: unlocked ? '#8292b0' : '#3a4664',
-        wordWrap: { width: w - 220 },
+        wordWrap: { width: w - 240 },
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
     this.add
-      .text(x + w / 2 - 130, y + 18, starText, {
+      .text(x + w / 2 - 140, y + 12, starText, {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         color: '#d9a441',
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
     this.add
-      .text(x + w / 2 - 130, y + 48, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
+      .text(x + w / 2 - 140, y + 40, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: '11px',
         color: '#8292b0',
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
     if (unlocked) {
-      makeButton(this, x + w / 2 - 55, y + h / 2, 'DEFEND', () => this.startMap(map.id), {
+      makeButton(this, x + w / 2 - 60, y + h / 2, 'DEFEND', () => this.startMap(map.id), {
         width: 110,
-        height: 44,
-        fontSize: 16,
+        height: 40,
+        fontSize: 15,
         bg: 0x2e4a3a,
       });
     } else {
       this.add
-        .text(x + w / 2 - 55, y + h / 2, '🔒 locked', {
+        .text(x + w / 2 - 60, y + h / 2, '🔒 locked', {
           fontFamily: 'monospace',
-          fontSize: '14px',
+          fontSize: '13px',
           color: '#4a5878',
         })
         .setOrigin(0.5)

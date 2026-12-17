@@ -20,7 +20,14 @@ import perksJson from './perks.json';
 import skilltreeJson from './skilltree.json';
 import whistleworksJson from './maps/01-whistleworks.json';
 import foundryJson from './maps/02-foundry-floor.json';
-import storyJson from './story/act1.json';
+import aqueductJson from './maps/03-aqueduct.json';
+import skybridgeJson from './maps/04-skybridge.json';
+import foundrykingsJson from './maps/05-foundrykings.json';
+import bastionJson from './maps/06-bastion.json';
+import story1Json from './story/act1.json';
+import story2Json from './story/act2.json';
+import story3Json from './story/act3.json';
+import story4Json from './story/act4.json';
 import codexJson from './codex.json';
 
 export const TOWERS = towersJson as TowerDef[];
@@ -30,12 +37,24 @@ export const PERKS = perksJson as PerkDef[];
 export const SKILL_NODES = skilltreeJson as SkillNodeDef[];
 export const CODEX = codexJson as CodexEntry[];
 
-export const MAPS: MapDef[] = ([whistleworksJson, foundryJson] as MapDef[]).sort(
-  (a, b) => a.order - b.order,
-);
+export const MAPS: MapDef[] = (
+  [
+    whistleworksJson,
+    foundryJson,
+    aqueductJson,
+    skybridgeJson,
+    foundrykingsJson,
+    bastionJson,
+  ] as MapDef[]
+).sort((a, b) => a.order - b.order);
 
 /** storyKey → beats (intro/mid/outro in playback order) */
-export const STORY = storyJson as Record<string, StoryBeat[]>;
+export const STORY = {
+  ...(story1Json as Record<string, StoryBeat[]>),
+  ...(story2Json as Record<string, StoryBeat[]>),
+  ...(story3Json as Record<string, StoryBeat[]>),
+  ...(story4Json as Record<string, StoryBeat[]>),
+};
 
 export const towerById = new Map(TOWERS.map((t) => [t.id, t]));
 export const enemyById = new Map(ENEMIES.map((e) => [e.id, e]));

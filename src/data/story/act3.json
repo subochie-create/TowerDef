@@ -1,0 +1,30 @@
+{
+  "foundrykings": [
+    {
+      "id": "foundrykings-intro",
+      "title": "Act III — The Foundry Kings",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "The forge-lords. Thorne's guild — the ones who voted him out and then followed him anyway. They march behind someone new." },
+        { "speaker": "Kestrel", "text": "Heard of it. Cogsworth. Clockwork champion, duel record unbroken, temperament rusty. Whatever it is, it doesn't stop." },
+        { "speaker": "Wren Halloway", "text": "Everything stops. Matter just prefers drama about it. Stack the grid — pierce and poison. We're killing a legend today." }
+      ]
+    },
+    {
+      "id": "foundrykings-mid",
+      "title": "The Line Holds — Barely",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Wren — the west ridge! The forge-lords flanked through the old ore chute, I couldn't —" },
+        { "speaker": "Wren Halloway", "text": "Marlowe. Look at me. The line holds because you held it. Patch up. This next push is yours only if you're breathing." },
+        { "speaker": "Gideon Marlowe", "text": "Aye, chief. ...Overclock the east batteries when Cogsworth rounds the bend. Old habit. I'll watch your back instead." }
+      ]
+    },
+    {
+      "id": "foundrykings-outro",
+      "title": "The Kings Fall",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Cogsworth's core is cooling in the ore yard, and the forge-lords are routing. That's the Baron's nobility, gone. All that's left is the Bastion." },
+        { "speaker": "Wren Halloway", "text": "And the Engine. Thorne's one step from strangling the heart of this city. Load everything we have — we're going to the Bastion." }
+      ]
+    }
+  ]
+}
