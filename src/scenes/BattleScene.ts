@@ -145,6 +145,10 @@ export class BattleScene extends Phaser.Scene {
   private darknessAlpha = 0.2;
   private weatherKind: 'rain' | 'fog' | 'shimmer' | null = null;
   private weatherTimer = 0;
+  private floatsActive = 0;
+  /** battlefield-reveal camera pan before the first wave */
+  private revealing = false;
+  private revealTween?: Phaser.Tweens.Tween;
 
   private gold = 0;
   private integrity = 0;
@@ -378,6 +382,76 @@ export class BattleScene extends Phaser.Scene {
     this.bindEvents();
     this.bindInput();
     this.refreshHud();
+    this.battlefieldReveal();
+  }
+
+  /** Pre-wave camera work: a brief pan from the spawn side to the base. */
+  private battlefieldReveal(): void {
+    const cam = this.cameras.main;
+    this.revealing = true;
+
+    // from: portal centroid → to: goal centroid
+    const from: Point = { x: GAME_W / 2, y: GAME_H / 2 };
+    const to: Point = { x: GAME_W / 2, y: GAME_H / 2 };
+    if (this.portals.length > 0) {
+      let sx = 0;
+      let sy = 0;
+      for (const p of this.portals) {
+        sx += p.x;
+        sy += p.y;
+      }
+      from.x = sx / this.portals.length;
+      from.y = sy / this.portals.length;
+    }
+    const goals: Point[] = [];
+    if (this.map.type === 'fixed') {
+      for (const track of this.tracks) {
+        const e = track.points[track.points.length - 1];
+        goals.push({ x: Phaser.Math.Clamp(e.x, 16, GAME_W - 16), y: e.y });
+      }
+    } else if (this.grid) {
+      for (const goal of this.grid.goals) {
+        goals.push(cellCenter(cellIndex(goal.col, goal.row, this.grid.cols), this.grid));
+      }
+    }
+    if (goals.length > 0) {
+      let sx = 0;
+      let sy = 0;
+      for (const p of goals) {
+        sx += p.x;
+        sy += p.y;
+      }
+      to.x = sx / goals.length;
+      to.y = sy / goals.length;
+    }
+
+    cam.setZoom(1.16);
+    cam.centerOn(from.x, from.y);
+    const proxy = { t: 0 };
+    this.revealTween = this.tweens.add({
+      targets: proxy,
+      t: 1,
+      duration: 1300,
+      ease: 'Sine.easeInOut',
+      onUpdate: () => {
+        if (!this.revealing) return;
+        cam.centerOn(
+          from.x + (to.x - from.x) * proxy.t,
+          from.y + (to.y - from.y) * proxy.t,
+        );
+      },
+      onComplete: () => this.endReveal(),
+    });
+  }
+
+  /** Snap the camera back to the default framing (also ends the reveal). */
+  private endReveal(): void {
+    if (!this.revealing) return;
+    this.revealing = false;
+    this.revealTween?.stop();
+    this.revealTween = undefined;
+    this.cameras.main.setZoom(1);
+    this.cameras.main.centerOn(GAME_W / 2, GAME_H / 2);
   }
 
   // ---------------------------------------------------------------- visuals
@@ -746,6 +820,10 @@ export class BattleScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.gameOver || this.perkOffer) return;
+      if (this.revealing) {
+        this.endReveal(); // any click skips the battlefield pan
+        return;
+      }
       if (pointer.rightButtonDown()) {
         this.cancelPlacement();
         this.targetingSpell = null;
@@ -1389,6 +1467,30 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private floatText(x: number, y: number, text: string, color: string): void {
+    if (this.floatsActive >= 8) return; // cap concurrent floaters
+    this.floatsActive++;
+    const t = this.add
+      .text(x, y, text, {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color,
+      })
+      .setOrigin(0.5)
+      .setDepth(45);
+    this.tweens.add({
+      targets: t,
+      y: y - 26,
+      alpha: 0,
+      duration: 700,
+      ease: 'Cubic.easeOut',
+      onComplete: () => {
+        t.destroy();
+        this.floatsActive--;
+      },
+    });
+  }
+
   /** Transient light source for the darkness-mask pass (muzzle, blast, …). */
   private flashLight(x: number, y: number, size: 'light_s' | 'light_m' | 'light_l', ttl: number): void {
     this.flashLights.push({ x, y, size, ttl, max: ttl });
@@ -1766,6 +1868,7 @@ export class BattleScene extends Phaser.Scene {
         t.spin(dt);
       }
     }
+    if (this.selected) this.selected.tickRange((time / 1000) * 0.6);
 
     // projectiles
     const kept: Projectile[] = [];
@@ -2191,7 +2294,18 @@ export class BattleScene extends Phaser.Scene {
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
         this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
         this.deathBurst(e.position.x, e.position.y, e.def.color, !!e.def.boss);
-        if (e.def.boss) this.hitstopTimer = 0.12;
+        this.floatText(e.position.x, e.position.y - e.def.radius - 6, `+${reward}`, '#ffd369');
+        if (e.def.boss) {
+          this.hitstopTimer = 0.12;
+          // zoom punch on the killing blow
+          this.tweens.add({
+            targets: this.cameras.main,
+            zoom: 1.05,
+            duration: 90,
+            yoyo: true,
+            ease: 'Quad.easeOut',
+          });
+        }
         e.destroy();
         continue;
       }
@@ -2200,6 +2314,7 @@ export class BattleScene extends Phaser.Scene {
         this.integrity -= e.def.leakCost;
         bus.emit('enemy:leaked', { enemyId: e.def.id, cost: e.def.leakCost });
         audio.play('leak', { volume: 0.5 });
+        this.floatText(e.position.x, e.position.y - 14, `-${e.def.leakCost}`, '#eb4d5b');
         e.destroy();
         if (this.integrity <= 0 && !this.gameOver) this.endGame(false);
         continue;

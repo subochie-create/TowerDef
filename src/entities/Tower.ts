@@ -44,6 +44,7 @@ export class Tower {
   private readonly scorch: Phaser.GameObjects.Graphics;
   private scorched = false;
   private spinAngle = 0;
+  private rangeShown = false;
 
   constructor(
     scene: Phaser.Scene,
@@ -215,13 +216,31 @@ export class Tower {
   }
 
   showRange(show: boolean): void {
+    this.rangeShown = show;
     this.ring.clear();
     if (!show) return;
+    this.drawRangeRing(0);
+  }
+
+  /** Rotating brass dashes; called every frame by BattleScene while selected. */
+  tickRange(angle: number): void {
+    if (this.rangeShown) this.drawRangeRing(angle);
+  }
+
+  private drawRangeRing(angle: number): void {
     const radius = this.isSupport ? (this.support?.auraRadius ?? 0) : this.range;
-    this.ring.lineStyle(2, this.isSupport ? 0x9b7fc3 : 0xffffff, 0.35);
-    this.ring.strokeCircle(this.x, this.y, radius);
-    this.ring.fillStyle(this.isSupport ? 0x9b7fc3 : 0xffffff, 0.05);
-    this.ring.fillCircle(this.x, this.y, radius);
+    const color = this.isSupport ? 0x9b7fc3 : 0xd9a441;
+    const g = this.ring;
+    g.fillStyle(color, 0.05).fillCircle(this.x, this.y, radius);
+    g.lineStyle(2, color, 0.55);
+    const dashes = 26;
+    const step = (Math.PI * 2) / dashes;
+    for (let i = 0; i < dashes; i++) {
+      const a0 = angle + i * step;
+      g.beginPath();
+      g.arc(this.x, this.y, radius, a0, a0 + step * 0.55);
+      g.strokePath();
+    }
   }
 
   /** Battle wear: a permanent scorch mark after sustained fire. */
