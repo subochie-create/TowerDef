@@ -124,6 +124,13 @@ export class BattleScene extends Phaser.Scene {
   private weldPoint: Point | null = null;
   private weldTimer = 2;
 
+  // --- Tier 3: route preview, smog parallax, skybridge lightning ---
+  private pathPreview = false;
+  private pathG!: Phaser.GameObjects.Graphics;
+  private smogTop!: Phaser.GameObjects.Graphics;
+  private smog: { x: number; y: number; v: number; a: number }[] = [];
+  private lightningTimer = 8;
+
   private gold = 0;
   private integrity = 0;
   private maxIntegrity = 0;
@@ -254,6 +261,17 @@ export class BattleScene extends Phaser.Scene {
     this.lamps = [];
     this.envGearAngle = 0;
     this.weldTimer = 2;
+    this.pathPreview = false;
+    this.smog =
+      this.map.type === 'open'
+        ? Array.from({ length: 2 }, (_, i) => ({
+            x: ventRng.float(0, GAME_W),
+            y: PLAY_TOP + 120 + i * 260,
+            v: 3 + i * 2,
+            a: 0.05 - i * 0.015,
+          }))
+        : [];
+    this.lightningTimer = 6 + Math.random() * 8;
 
     this.decalG = this.add.graphics().setDepth(1);
     this.shadowG = this.add.graphics().setDepth(2);
@@ -263,6 +281,8 @@ export class BattleScene extends Phaser.Scene {
     this.vignette = this.add.graphics().setDepth(17);
     this.ghost = this.add.graphics().setDepth(30);
     this.bossG = this.add.graphics().setDepth(55);
+    this.pathG = this.add.graphics().setDepth(2);
+    this.smogTop = this.add.graphics().setDepth(16);
 
     if (this.map.type === 'open') {
       this.clouds = Array.from({ length: 3 }, (_, i) => ({
@@ -295,6 +315,14 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(1, 0)
       .setDepth(70)
       .setVisible(false);
+    this.add
+      .text(12, PLAY_BOTTOM - 8, 'P — route preview', {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        color: '#4a5878',
+      })
+      .setOrigin(0, 1)
+      .setDepth(61);
 
     // --- spells -------------------------------------------------------------
     this.spellDefs = SPELLS.filter((s) => this.unlockedSpells.includes(s.id));
@@ -552,6 +580,76 @@ export class BattleScene extends Phaser.Scene {
     g.fillStyle(0x11151d, alpha).fillCircle(x, y, r * 0.28);
   }
 
+  /** Marching-dash overlay along one enemy route (route preview). */
+  private drawDashedRoute(route: Point[], t: number): void {
+    const g = this.pathG;
+    const dash = 10;
+    const period = 20;
+    const offset = (t * 36) % period;
+    const segs: { a: Point; b: Point; len: number; start: number }[] = [];
+    let total = 0;
+    for (let i = 1; i < route.length; i++) {
+      const len = Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y);
+      segs.push({ a: route[i - 1], b: route[i], len, start: total });
+      total += len;
+    }
+    if (total <= 0) return;
+    const at = (d: number): Point => {
+      for (const s of segs) {
+        if (d <= s.start + s.len) {
+          const f = s.len > 0 ? (d - s.start) / s.len : 0;
+          return { x: s.a.x + (s.b.x - s.a.x) * f, y: s.a.y + (s.b.y - s.a.y) * f };
+        }
+      }
+      return route[route.length - 1];
+    };
+    g.lineStyle(2, 0x6ab04c, 0.55);
+    for (let d = offset - period; d < total; d += period) {
+      const d0 = Math.max(0, d);
+      const d1 = Math.min(total, d + dash);
+      if (d1 <= d0) continue;
+      const p0 = at(d0);
+      const p1 = at(d1);
+      g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+    }
+  }
+
+  /** Skybridge lightning: jagged bolt + full-screen flash + distant boom. */
+  private strikeLightning(): void {
+    const pts: Point[] = [];
+    let px = 120 + Math.random() * (GAME_W - 240);
+    let py = PLAY_TOP;
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      pts.push({ x: px, y: py });
+      px += Phaser.Math.FloatBetween(-30, 30);
+      py += ((PLAY_BOTTOM - PLAY_TOP) / steps) * Phaser.Math.FloatBetween(0.5, 1);
+    }
+    const bolt = (g: Phaser.GameObjects.Graphics, width: number, color: number, a: number): void => {
+      g.lineStyle(width, color, a);
+      g.beginPath();
+      g.moveTo(pts[0].x, pts[0].y);
+      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      g.strokePath();
+    };
+    this.effects.push({
+      ttl: 0.22,
+      max: 0.22,
+      render: (g, a) => {
+        bolt(g, 6, 0x9be7ff, a * 0.35);
+        bolt(g, 2.5, 0xeaf6ff, a);
+      },
+    });
+    this.effects.push({
+      ttl: 0.14,
+      max: 0.14,
+      render: (g, a) => {
+        g.fillStyle(0xdfeaff, a * 0.16).fillRect(0, PLAY_TOP, GAME_W, PLAY_BOTTOM - PLAY_TOP);
+      },
+    });
+    audio.play('boom', { volume: 0.1, rate: 0.5 });
+  }
+
   // ---------------------------------------------------------------- events
 
   private bindEvents(): void {
@@ -628,6 +726,9 @@ export class BattleScene extends Phaser.Scene {
     kb.on('keydown-E', () => this.hotkeySpell('e'));
     kb.on('keydown-R', () => this.hotkeySpell('r'));
     kb.on('keydown-F9', () => this.toggleDebug());
+    kb.on('keydown-P', () => {
+      this.pathPreview = !this.pathPreview;
+    });
     // debug commands (only while overlay is open)
     kb.on('keydown-G', () => this.debugOpen && this.addGold(100));
     kb.on('keydown-N', () => this.debugOpen && this.onWaveButton());
@@ -1678,6 +1779,48 @@ export class BattleScene extends Phaser.Scene {
             grav: 220,
           });
         }
+      }
+    }
+
+    // smog bands: lower layer drifts right, upper layer (over the grading)
+    // drifts left — cheap parallax over open maps
+    this.smogTop.clear();
+    for (const s of this.smog) {
+      s.x += s.v * dt;
+      if (s.x > GAME_W + 220) s.x = -220;
+      this.envG.fillStyle(0x8a93a3, s.a);
+      this.envG.fillEllipse(s.x, s.y, 420, 90);
+      this.smogTop.fillStyle(0x6b7383, s.a * 0.8);
+      this.smogTop.fillEllipse(GAME_W - s.x, s.y + 60, 460, 100);
+    }
+
+    // route preview: marching dashes along every ground route
+    this.pathG.clear();
+    if (this.pathPreview) {
+      const t = time / 1000;
+      const routes: Point[][] = [];
+      if (this.map.type === 'fixed') {
+        for (const track of this.tracks) routes.push(track.points);
+      } else if (this.grid) {
+        const goal = this.grid.goals[0];
+        const goalIdx = cellIndex(goal.col, goal.row, this.grid.cols);
+        for (const entry of this.grid.entries) {
+          const entryIdx = cellIndex(entry.col, entry.row, this.grid.cols);
+          const route = routeFor(this.grid, entryIdx, goalIdx);
+          if (!route) continue;
+          const c = cellCenter(entryIdx, this.grid);
+          routes.push([{ x: c.x - this.grid.tile, y: c.y }, ...route]);
+        }
+      }
+      for (const route of routes) this.drawDashedRoute(route, t);
+    }
+
+    // skybridge: occasional lightning strike
+    if (this.map.id === 'skybridge') {
+      this.lightningTimer -= rdt;
+      if (this.lightningTimer <= 0) {
+        this.lightningTimer = 7 + Math.random() * 9;
+        this.strikeLightning();
       }
     }
 
