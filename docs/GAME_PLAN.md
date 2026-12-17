@@ -1,0 +1,217 @@
+# Brasshold Siege — Game Plan
+
+> Working title: **Brasshold Siege** (alternates: *Steam & Spire*, *The Iron Baron*)
+> A story-driven steampunk tower defense for the browser — Phaser 3 + TypeScript + Vite.
+
+---
+
+## 1. Vision & Pillars
+
+Defend **Brasshold**, the last free city of brass and glass, against the rogue Iron Baron's clockwork armada.
+
+1. **Strategic depth** — two map styles (fixed paths *and* open-field maze building) with distinct tactics.
+2. **A proper story** — a four-act campaign told through written interludes, characters, and a lore codex.
+3. **Player growth** — dual progression: a persistent meta skill tree *plus* per-run perk choices.
+4. **Replayability** — three difficulty modes + an unlockable Ironman mode, star-rated maps.
+
+Target: single-player, desktop-first (mouse/keyboard), touch-friendly UI, 60 fps in modern browsers.
+
+---
+
+## 2. Story
+
+### Premise
+Brasshold runs on the **Great Engine**, a city-sized steam heart. When it begins to fail, **Baron Aldric Thorne** — a disgraced guild master with an iron fist and a clockwork army — marches on the city, claiming the Engine is his by right. You are **Chief Engineer Wren Halloway**, leftover command of the city guard's defense grid: turrets, dynamos, and whatever you can rig together.
+
+### Cast (placeholder names, easy to change)
+| Role | Character | Function |
+| --- | --- | --- |
+| Protagonist | Wren Halloway, Chief Engineer | Player avatar; dialogue voice, pragmatic and warm |
+| Mentor | Gideon Marlowe, retired engineer | Tutorial guidance, comic relief, dies/falls mid-act for stakes |
+| Ally | Kestrel, sky-courier pilot | Grants access to artillery spells; evacuation beats |
+| Villain | Baron Aldric Thorne, the Iron Baron | Antagonist across all acts |
+| Rival | Cogsworth, his clockwork champion | Recurring mini-boss; final-duel flavor |
+
+### Four acts across 6 maps
+| # | Act | Map | Type | Hook |
+| --- | --- | --- | --- | --- |
+| 1 | I — Outskirts | **Whistleworks Gate** | Fixed path | Tutorial: first scouts, basic towers |
+| 2 | II — Industry | **Foundry Floor** | Open field | Maze building; protect the worker district |
+| 3 | II — Industry | **Aqueduct Siege** | Fixed path, 2 lanes | First fliers (Steam Skiffs) |
+| 4 | III — Escalation | **Skybridge** | Open field + air | Ground + air combined arms |
+| 5 | III — Escalation | **The Foundry Kings** | Fixed path | Betrayal beat; Gideon's fall; unlock Overclock |
+| 6 | IV — Siege | **Great Engine / Baron's Bastion** | Both phases | Final boss: the Iron Colossus + War Zeppelin |
+
+### Delivery
+- **Text interludes**: portrait + dialogue box before wave 1, at mid-point, and after the final wave of each map. ~3–6 short exchanges each. Written in `data/story/*.json` — no code changes needed to edit.
+- **Lore codex**: entries unlock as you encounter towers, enemies, bosses, and characters. Stored in the save.
+- **End cards**: one-line act transitions on the map-select screen (no extra art required beyond map thumbnails).
+
+---
+
+## 3. Core Gameplay
+
+### 3.1 Map types
+| | Fixed paths | Open field |
+| --- | --- | --- |
+| Movement | Authored waypoint tracks | A* pathfinding on a build grid |
+| Building | Pre-defined build pads + free tiles | Free placement, grid-snapped |
+| Rules | Standard | **Must always leave a valid path** (no full-block) |
+| Later maps | Multi-lane | Narrow corridors, chokepoints |
+
+Both types share the same tower/enemy/spell systems. A map is pure data: `type`, paths or build-grid, wave table, story hooks, thumbnail.
+
+### 3.2 Towers (8; first 6 are v1-critical)
+| Tower | Role | Notes |
+| --- | --- | --- |
+| **Rivet Gun** | Cheap single-target, fast | Starter tower |
+| **Steam Cannon** | Splash damage | Good vs. clusters, useless vs. fast fliers at low tier |
+| **Arc Dynamo** | Chain lightning | Hits air; shines vs. swarms |
+| **Cryo Vent** | Slow field | Force multiplier, no damage |
+| **Chem Sprayer** | Poison DoT | Bypasses armor |
+| **Long Barrel** | Sniper, armor-piercing | Ground only |
+| **Flak Mortar** | Anti-air specialist | Stretch goal |
+| **Clockwork Workshop** | Support aura: +rate/+range to neighbors | Stretch goal |
+
+Each tower: **3 upgrade tiers** (cost-scaled), sell for 70%. Targeting modes: first / last / closest / strongest.
+
+### 3.3 Enemies
+| Enemy | Trait | Counterplay |
+| --- | --- | --- |
+| Sapper Drone | Baseline ground | Anything |
+| Clockwork Hound | Fast, fragile | Slows, splash |
+| Ironclad Walker | Flat armor (reduces per hit) | Poison, armor-pierce, big hits |
+| Gearling Swarm | Many weak units | Chain/splash |
+| Steam Skiff | Flying, ignores path | AA-capable towers only |
+| Cogsworth | Mini-boss, heals nearby units | Focus fire, Cryo |
+| Map bosses (6) | Escalating mechanics: shields, summons, air escorts | Full kit |
+
+Armor = flat reduction per hit. Resistances: poison %, frost effectiveness.
+
+### 3.4 Economy & lives
+- **Gold** (in-run): kill rewards + wave completion bonus. Spend on towers/upgrades/spell cooldowns are free (cooldown-based only).
+- **City Integrity** (lives): leaks subtract (bosses subtract more). 0 = defeat.
+- **Blueprint Points (BP)** (meta): earned per map by stars; first-clear bonus. Spent in the skill tree.
+- **Stars**: ★★★ no leaks · ★★ ≤5 leaks · ★ cleared. BP reward scales with stars; replayable for BP (diminishing after 3★).
+
+### 3.5 Spells (4, cooldown-based, unlocked/upgraded in tree)
+| Spell | Effect | Unlock |
+| --- | --- | --- |
+| **Artillery Strike** | Targeted AoE burst damage | Act I (story-gifted) |
+| **Steam Vent** | Cone knockback + brief stun (ground only) | Tree node |
+| **Overclock** | +50% tower fire rate in area, 10s | Tree node (story beat in Map 5) |
+| **Field Repair** | Restore 3 integrity | Tree node |
+
+Tree nodes reduce cooldowns and boost power/radius. Hotkeys: `Q W E R`.
+
+### 3.6 Skill tree (dual progression)
+**Meta tree (persistent, BP-funded, 4 branches, ~20 nodes):**
+- **Ordnance** — tower damage/range tiers
+- **Engineering** — cheaper builds, better sell refund, +starting gold, wave-bonus interest
+- **Artifice** — spell power/cooldown/radius
+- **Fortification** — +starting integrity, leak forgiveness (first N leaks per map ignore bosses?) → simpler: +integrity and integrity cap
+
+Free respec (encourages experimentation). Some nodes gated by stars earned.
+
+**Per-run perks (rogue-lite flavor):** after **every 3rd wave** and at **map end**, choose 1 of 3 random perks that last for the current map attempt. Pool of ~15: e.g. "+10% tower damage", "instant free tier-1 upgrade", "next wave pays double", "Cryo slow +15%". Perk pool is data-driven.
+
+### 3.7 Difficulty modes
+| Mode | Enemy HP/dmg | Gold | Integrity | Extras |
+| --- | --- | --- | --- | --- |
+| **Artificer** (easy) | ×0.8 | +30% | 25 | — |
+| **Engineer** (normal) | ×1.0 | ×1.0 | 20 | — |
+| **Master** (hard) | ×1.3 (HP ×1.3, speed ×1.1) | −20% | 15 | Earlier air rushes, tougher comps |
+| **Ironman** | Master rules | Master rules | **1** | No retries: a leak that hits 0 ends the attempt; map must be restarted. Unlocked by beating the Master campaign. |
+
+Mode chosen at campaign start (per save slot); stars/BP earned on easier modes count toward unlocks but Master-gated nodes require Master stars.
+
+---
+
+## 4. Technical Architecture
+
+### 4.1 Scene graph
+```
+Boot → Preload → MainMenu
+MainMenu → { MapSelect, SkillTree, Codex, Settings }
+MapSelect → Interlude → Battle ⇄ PauseOverlay → Result → MapSelect/MainMenu
+```
+
+### 4.2 Source layout (evolves from current scaffold)
+```
+src/
+├── core/        EventBus, RunState, SaveManager, seeded RNG, AudioManager
+├── entities/    Tower, Enemy, Projectile, SpellEffect (pooled, factory-driven)
+├── pathing/     WaypointPath (fixed), GridAStar + block-validation (open field)
+├── waves/       WaveDirector (data-driven spawn scheduling)
+├── ui/          HUD, TowerPanel, SpellBar, DialogueBox, StarRating, TreeUI
+├── scenes/      (as above)
+└── data/        ← ALL content lives here as typed JSON/TS modules
+    ├── towers.json  enemies.json  spells.json  perks.json
+    ├── skilltree.json  story/*.json  codex.json
+    └── maps/01-whistleworks.json … (paths/grid, waves, hooks, thumbnail)
+```
+
+**Principles:** content is data (add a map without touching code); systems emit events (kills, leaks, wave-end) so UI/achievements/story never poll gameplay code; seeded RNG for reproducible debugging.
+
+### 4.3 Quality & tooling
+- **Debug overlay** (hidden in prod): god mode, +gold, skip wave, show path grid, FPS.
+- **Tests (Vitest)** for pure logic: A* + block validation, wave scheduling, economy math, save migration.
+- **Performance:** object pooling for projectiles/enemies; sprite batching; canvas 1280×720 FIT scale; 2× fast-forward toggle from day one.
+- **Input:** mouse/keyboard primary (`1-8` tower select, `QWER` spells, `Space` pause, `F` fast-forward); hit targets ≥44px for touch.
+- **Saves:** versioned LocalStorage schema with migration stubs; separate slot per difficulty family (normal/master/ironman).
+
+---
+
+## 5. Art & Audio (free/open-licensed)
+
+- **Visuals:** source CC0/CC-BY steampunk-compatible packs (Kenney, OpenGameArt, itch.io free sections). Verify licenses per pack and log them in `docs/CREDITS.md`. Unify style with a single palette pass (brass/copper/oxidized teal/soot) applied during asset prep, not per-sprite.
+- **Pipeline:** pick packs → normalize tile/sprite sizes → Phaser texture atlases → swap into `public/assets/`. Greybox placeholders (current stub shapes) stay loadable until an asset lands, so art never blocks code.
+- **Audio:** CC0 SFX (Kenney audio, Sonniss GDC packs) + CC-BY/CC0 music (e.g., OpenGameArt steampunk/industrial tracks). Attribution requirements tracked in CREDITS.md.
+
+---
+
+## 6. Milestones
+
+Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L 3+ wk).
+
+| Phase | Deliverable | Key acceptance criteria | Size |
+| --- | --- | --- | --- |
+| **0. Foundation** | Conventions, EventBus, SaveManager, debug overlay, data schemas | `npm run test` green; debug commands work | S |
+| **1. Core combat loop** | Map 1 (fixed path): 3 towers, 4 enemies, 10 waves, gold/integrity, HUD, win/lose, 2× speed | Full loop playable greyboxed; leak/kill events flow | L |
+| **2. Open field + more towers** | Grid A* with no-full-block validation; Map 2; Arc Dynamo, Cryo Vent, Chem Sprayer; flying enemies + AA rules | Maze maps blockable only per rules; air/ground logic tested | L |
+| **3. Spells, perks, meta tree** | 4 spells + SpellBar; BP economy; SkillTreeScene; perk choices every 3 waves | Tree persists across sessions; respec works | M |
+| **4. Story layer** | DialogueBox + Interlude scene; all 6 maps' story data; codex with unlocks; MapSelect with stars/thumbnails | Campaign playable start→finish with narrative beats | M |
+| **5. Difficulty + Ironman** | Mode multipliers, star rules, Ironman unlock/retry rules, balance pass (sim-test economy) | All modes beatable; Ironman verified | M |
+| **6. Content & art** | Maps 3–6 + bosses; real asset packs integrated; audio | Visual identity coherent; no placeholder art in v1 | L |
+| **7. Polish & ship** | Settings (volume, speed), save migration, CREDITS.md, GitHub Pages deploy, v1.0 tag | CI green; playable end-to-end on Pages; Lighthouse-ish sanity | M |
+
+**Phase gates:** each phase ends with a playable build. Phases 1–3 constitute the MVP greybox — playable, fun, content-poor. Do not start art (Phase 6) before the loop is fun.
+
+---
+
+## 7. Risks & Mitigations
+
+| Risk | Mitigation |
+| --- | --- |
+| MazeTD blocking exploits / pathing edge cases | Hard no-full-block validation + A* unit tests; fallback: allow only pads near path |
+| Balance surface too big (2 map types × 4 modes × tree × perks) | Data-driven tuning + simulation tests for economy; tune on Engineer first |
+| Art style incoherence across free packs | One primary pack family; palette grading pass; greybox-first pipeline |
+| Scope creep (6 maps, both types, dual trees) | Phase gates above; stretch-goal items (Flak Mortar, Workshop) explicitly deferred |
+| Story interruptions hurt pacing | Interludes skippable after first read; short exchanges only |
+| Phaser major-version churn | Stay on Phaser 3.90.x for v1; revisit Phaser 4 post-launch |
+
+---
+
+## 8. Definition of Done — v1.0
+
+- [ ] 6 campaign maps (3 fixed-path, 2 open-field, 1 hybrid), each with interludes + boss
+- [ ] 8 towers with 3 tiers + targeting modes; 7+ enemy types incl. flying and 6 bosses
+- [ ] 4 spells; meta tree (4 branches) + per-run perks; BP/star economy
+- [ ] 3 difficulty modes + Ironman unlock; free respec
+- [ ] Codex, settings (audio/speed), versioned saves, credits
+- [ ] CI green, deployed to GitHub Pages, playable end-to-end at 60 fps
+- [ ] `docs/CREDITS.md` complete with all asset licenses
+
+---
+
+*Next step: Phase 0 — define data schemas (`towers.json`, `maps/*.json`, `story/*.json`) and the EventBus/SaveManager skeletons on top of the current Phaser scaffold.*

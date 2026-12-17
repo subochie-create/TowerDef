@@ -47,13 +47,16 @@ TowerDef/
 
 ## Roadmap
 
-- [ ] Enemy pathfinding along a track
-- [ ] Tower placement, targeting & projectiles
-- [ ] Wave system with increasing difficulty
-- [ ] Economy: gold, tower upgrades, sell
-- [ ] HUD: lives, gold, wave counter
-- [ ] Real art & audio assets in `public/assets/`
-- [ ] Deploy to GitHub Pages
+Full game design and milestones: **[docs/GAME_PLAN.md](./docs/GAME_PLAN.md)** — steampunk campaign "Brasshold Siege": 6 maps (fixed-path + open-field maze), 8 towers, story interludes, dual skill tree, 4 spells, 3 difficulty modes + Ironman.
+
+- [ ] Phase 0: Foundation (data schemas, EventBus, SaveManager, debug overlay)
+- [ ] Phase 1: Core combat loop (map 1, greybox)
+- [ ] Phase 2: Open field + pathfinding
+- [ ] Phase 3: Spells, perks, meta skill tree
+- [ ] Phase 4: Story layer
+- [ ] Phase 5: Difficulty + Ironman
+- [ ] Phase 6: Content & art
+- [ ] Phase 7: Polish & ship (GitHub Pages deploy)
 
 ## Assets
 
