@@ -13,6 +13,8 @@ export class Enemy {
   readonly def: EnemyDef;
   readonly sprite: Phaser.GameObjects.Image;
   private readonly bar: Phaser.GameObjects.Graphics;
+  /** scuttle legs (ground) / rotor blur (flyers), under the sprite */
+  private readonly legs: Phaser.GameObjects.Graphics;
 
   track: WaypointPath;
   dist = 0;
@@ -54,6 +56,7 @@ export class Enemy {
 
     this.sprite = scene.add.image(0, 0, texture).setScale(scale).setDepth(10);
     this.bar = scene.add.graphics().setDepth(11);
+    this.legs = scene.add.graphics().setDepth(9);
     this.syncVisual();
   }
 
@@ -140,6 +143,7 @@ export class Enemy {
     const sy = p.y + bob;
     this.sprite.setPosition(p.x, sy);
     this.sprite.setTint(this.statusTint());
+    this.drawLimbs(p.x, sy, p.angle);
 
     const pct = Math.max(0, this.hp / this.maxHp);
     const w = this.def.boss ? this.def.radius * 3 : this.def.radius * 2.5;
@@ -154,6 +158,47 @@ export class Enemy {
       this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
       const color = pct > 0.6 ? 0x6ab04c : pct > 0.3 ? 0xf6c744 : 0xeb4d5b;
       this.bar.fillStyle(color, 1).fillRect(p.x - w / 2, y, w * pct, h);
+    }
+  }
+
+  /** Two-segment scuttle legs (ground) or a spinning rotor blur (flyers). */
+  private drawLimbs(x: number, y: number, heading: number): void {
+    const g = this.legs;
+    g.clear();
+    const r = this.def.radius;
+    if (this.def.flying) {
+      const spin = this.t * 14 + this.phase;
+      g.lineStyle(1.5, 0x1b1410, 0.3);
+      for (const off of [0, Math.PI / 2]) {
+        const a = spin + off;
+        g.lineBetween(
+          x - Math.cos(a) * r * 1.15,
+          y - Math.sin(a) * r * 1.15,
+          x + Math.cos(a) * r * 1.15,
+          y + Math.sin(a) * r * 1.15,
+        );
+      }
+      return;
+    }
+    // gait follows distance-along-track, so stunned units freeze mid-stride
+    const gait = this.dist * 0.12 + this.phase;
+    g.lineStyle(2, 0x14100c, 0.5);
+    for (let i = 0; i < 4; i++) {
+      const side = i < 2 ? -1 : 1;
+      const fore = i % 2 === 0 ? 1 : -1;
+      const swing = Math.sin(gait + (fore > 0 ? 0 : Math.PI) + (side > 0 ? Math.PI / 2 : 0)) * 0.35;
+      const hipA = heading + side * 1.2 + fore * 0.55;
+      const hx = x + Math.cos(hipA) * r * 0.5;
+      const hy = y + Math.sin(hipA) * r * 0.5;
+      const fx = x + Math.cos(hipA + swing) * r * 1.25;
+      const fy = y + Math.sin(hipA + swing) * r * 1.25;
+      const mx = (hx + fx) / 2 + Math.cos(hipA) * 2;
+      const my = (hy + fy) / 2 + Math.sin(hipA) * 2;
+      g.beginPath();
+      g.moveTo(hx, hy);
+      g.lineTo(mx, my);
+      g.lineTo(fx, fy);
+      g.strokePath();
     }
   }
 
@@ -174,6 +219,7 @@ export class Enemy {
   destroy(): void {
     this.sprite.destroy();
     this.bar.destroy();
+    this.legs.destroy();
   }
 }
 

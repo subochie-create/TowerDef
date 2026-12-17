@@ -45,6 +45,12 @@ export class WaveDirector {
     return this.pending.length === 0;
   }
 
+  /** Seconds until the next pending spawn (null when nothing is queued). */
+  get nextSpawnIn(): number | null {
+    if (this.state !== 'spawning' || this.pending.length === 0) return null;
+    return Math.max(0, this.pending[0].at - this.clock);
+  }
+
   /** Queue the next wave. False when the campaign wave list is exhausted. */
   startNextWave(): boolean {
     if (this.waveIndex + 1 >= this.waves.length) {

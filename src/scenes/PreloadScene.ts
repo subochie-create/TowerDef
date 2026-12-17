@@ -54,75 +54,108 @@ export class PreloadScene extends Phaser.Scene {
     const BODY = 0xffffff; // tints to exact def color
     const DARK = 0x39415a;
 
+    // Three variants per tower: muzzles point right (rotation 0 = aimAt),
+    // tier 1 adds side armor, tier 2 adds a glowing core + muzzle flare.
     for (const def of TOWERS) {
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      for (let tier = 0; tier <= 2; tier++) {
+        const g = this.make.graphics({ x: 0, y: 0 }, false);
 
-      // base plate
-      g.fillStyle(STEEL, 1);
-      g.fillRoundedRect(3, 3, SIZE - 6, SIZE - 6, 5);
-      g.lineStyle(2, EDGE, 1);
-      g.strokeRoundedRect(3, 3, SIZE - 6, SIZE - 6, 5);
-      // corner rivets
-      g.fillStyle(RIVET, 1);
-      for (const [rx, ry] of [
-        [8, 8],
-        [SIZE - 8, 8],
-        [8, SIZE - 8],
-        [SIZE - 8, SIZE - 8],
-      ]) {
-        g.fillCircle(rx, ry, 1.6);
+        // base plate
+        g.fillStyle(STEEL, 1);
+        g.fillRoundedRect(3, 3, SIZE - 6, SIZE - 6, 5);
+        g.lineStyle(2, EDGE, 1);
+        g.strokeRoundedRect(3, 3, SIZE - 6, SIZE - 6, 5);
+        g.fillStyle(RIVET, 1);
+        for (const [rx, ry] of [
+          [8, 8],
+          [SIZE - 8, 8],
+          [8, SIZE - 8],
+          [SIZE - 8, SIZE - 8],
+        ]) {
+          g.fillCircle(rx, ry, 1.6);
+        }
+
+        // tier 1: side armor plates + rear treads
+        if (tier >= 1) {
+          g.fillStyle(EDGE, 1);
+          g.fillRect(5, C - 14, 9, 5);
+          g.fillRect(5, C + 9, 9, 5);
+          g.fillStyle(DARK, 1);
+          g.fillRect(4, C - 6, 4, 12);
+          g.fillStyle(RIVET, 1);
+          g.fillCircle(9.5, C - 11.5, 1.2);
+          g.fillCircle(9.5, C + 11.5, 1.2);
+        }
+
+        // type silhouette
+        switch (def.id) {
+          case 'rivet':
+            g.fillStyle(BODY, 1).fillCircle(C - 2, C, 7);
+            g.fillStyle(DARK, 1).fillRect(C + 2, C - 2.5, 12, 5);
+            g.fillStyle(RIVET, 1).fillRect(C + 12, C - 3.5, 3, 7);
+            break;
+          case 'cannon':
+            g.fillStyle(BODY, 1).fillCircle(C - 3, C, 9);
+            g.fillStyle(DARK, 1).fillRect(C + 2, C - 3.5, 14, 7);
+            g.fillStyle(STEEL, 1).fillRect(C + 4, C - 5.5, 8, 2); // piston
+            g.fillStyle(RIVET, 1).fillRect(C + 14, C - 4.5, 3, 9); // muzzle brake
+            break;
+          case 'arc':
+            g.fillStyle(BODY, 1).fillCircle(C, C, 6);
+            g.lineStyle(2, 0xffffff, 0.85).strokeCircle(C, C, 9);
+            g.lineStyle(1.5, 0xffffff, 0.6).strokeCircle(C, C, 12);
+            g.lineStyle(2, DARK, 0.9);
+            for (const dy of [-4, 0, 4]) g.lineBetween(C + 6, C + dy, C + 13, C + dy);
+            g.fillStyle(0xffffff, 1).fillCircle(C + 1, 6, 2.5); // top spark
+            break;
+          case 'cryo':
+            g.fillStyle(BODY, 1).fillCircle(C - 3, C, 8);
+            g.lineStyle(2, DARK, 0.9);
+            for (const dy of [-4, 0, 4]) g.lineBetween(C - 8, C + dy, C + 2, C + dy);
+            g.fillStyle(BODY, 1).fillTriangle(C + 4, C - 4, C + 4, C + 4, C + 15, C); // frost tip
+            g.fillStyle(STEEL, 1).fillCircle(C - 9, C - 7, 3); // tank
+            break;
+          case 'chem':
+            g.fillStyle(BODY, 1).fillCircle(C - 1, C + 2, 8);
+            g.fillStyle(0xffffff, 0.9).fillCircle(C - 1, C - 9, 4); // flask bubble
+            g.fillStyle(DARK, 1).fillRect(C + 5, C, 10, 4); // nozzle
+            g.fillStyle(BODY, 1).fillCircle(C + 16, C + 5, 1.8); // drip
+            break;
+          case 'longbarrel':
+            g.fillStyle(BODY, 1).fillCircle(C - 5, C, 6);
+            g.fillStyle(RIVET, 1).fillRect(C - 2, C - 1.5, 19, 3); // long spike
+            g.lineStyle(1.5, DARK, 0.9);
+            g.lineBetween(C + 2, C - 1.5, C + 6, C - 6); // struts
+            g.lineBetween(C + 2, C + 1.5, C + 6, C + 6);
+            break;
+          case 'flak':
+            g.fillStyle(BODY, 1).fillCircle(C - 4, C + 2, 8);
+            g.fillStyle(DARK, 1).fillRect(C - 2, C - 5, 13, 10); // fat tube
+            g.lineStyle(2, BODY, 1).strokeCircle(C + 11, C, 4.5); // muzzle ring
+            break;
+          case 'workshop':
+            g.lineStyle(3, BODY, 1).strokeCircle(C, C, 10);
+            g.fillStyle(BODY, 1);
+            for (let a = 0; a < 8; a++) {
+              const ang = (a / 8) * Math.PI * 2;
+              g.fillRect(C + Math.cos(ang) * 12 - 2, C + Math.sin(ang) * 12 - 2, 4, 4);
+            }
+            g.fillStyle(DARK, 1).fillCircle(C, C, 4);
+            break;
+          default:
+            g.fillStyle(BODY, 1).fillCircle(C, C, 9);
+        }
+
+        // tier 2: glowing core + muzzle flare
+        if (tier === 2) {
+          g.fillStyle(BODY, 0.95).fillCircle(C, C, 3.5);
+          g.lineStyle(1.5, 0xffffff, 0.8).strokeCircle(C, C, 6);
+          g.fillStyle(BODY, 0.9).fillTriangle(SIZE - 6, C - 3, SIZE - 6, C + 3, SIZE - 1, C);
+        }
+
+        g.generateTexture(`tower-${def.id}-t${tier}`, SIZE, SIZE);
+        g.destroy();
       }
-
-      switch (def.id) {
-        case 'rivet':
-          g.fillStyle(BODY, 1).fillCircle(C, C, 8);
-          g.fillStyle(DARK, 1).fillRect(C + 4, C - 3, 12, 6);
-          break;
-        case 'cannon':
-          g.fillStyle(BODY, 1).fillCircle(C, C, 10);
-          g.fillStyle(DARK, 1).fillRect(C + 4, C - 4, 13, 8);
-          g.fillStyle(STEEL, 1).fillCircle(C, C, 4);
-          break;
-        case 'arc':
-          g.fillStyle(BODY, 1).fillCircle(C, C, 9);
-          g.lineStyle(2, 0xffffff, 0.9).strokeCircle(C, C, 12);
-          g.fillStyle(0xffffff, 1).fillCircle(C, 6, 3); // spark
-          break;
-        case 'cryo':
-          g.fillStyle(BODY, 1).fillCircle(C, C, 9);
-          g.lineStyle(2, DARK, 0.9);
-          for (const dy of [-5, 0, 5]) g.lineBetween(C - 6, C + dy, C + 6, C + dy);
-          break;
-        case 'chem':
-          g.fillStyle(BODY, 1).fillCircle(C, C + 2, 9);
-          g.fillStyle(0xffffff, 0.85).fillCircle(C, C - 8, 4); // flask bubble
-          g.fillStyle(DARK, 1).fillRect(C + 5, C - 2, 9, 4); // nozzle
-          break;
-        case 'longbarrel':
-          g.fillStyle(BODY, 1).fillCircle(C - 2, C, 7);
-          g.fillStyle(RIVET, 1).fillRect(C, C - 2, 17, 4); // long spike
-          break;
-        case 'flak':
-          g.fillStyle(BODY, 1).fillCircle(C, C + 4, 8);
-          g.fillStyle(DARK, 1).fillRect(C - 4, 4, 8, 16); // mortar tube
-          g.fillStyle(BODY, 1).fillRect(C - 5, 2, 10, 4);
-          break;
-        case 'workshop':
-          g.lineStyle(3, BODY, 1).strokeCircle(C, C, 10);
-          g.fillStyle(BODY, 1);
-          for (let a = 0; a < 8; a++) {
-            // gear teeth
-            const ang = (a / 8) * Math.PI * 2;
-            g.fillRect(C + Math.cos(ang) * 12 - 2, C + Math.sin(ang) * 12 - 2, 4, 4);
-          }
-          g.fillStyle(DARK, 1).fillCircle(C, C, 4);
-          break;
-        default:
-          g.fillStyle(BODY, 1).fillCircle(C, C, 9);
-      }
-
-      g.generateTexture(`tower-${def.id}`, SIZE, SIZE);
-      g.destroy();
     }
   }
 

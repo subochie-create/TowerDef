@@ -55,7 +55,7 @@ export class Tower {
     this.y = y;
     this.cell = cell;
     this.invested = def.buildCost;
-    const texture = scene.textures.exists(`tower-${def.id}`) ? `tower-${def.id}` : 'square';
+    const texture = this.pickTexture(scene, 0);
     this.sprite = scene.add
       .image(x, y, texture)
       .setTint(def.color)
@@ -64,6 +64,13 @@ export class Tower {
     this.ring = scene.add.graphics().setDepth(4);
     this.deco = scene.add.graphics().setDepth(6);
     this.refreshDeco();
+  }
+
+  /** Newest tier texture that exists, falling back to the plain plate. */
+  private pickTexture(scene: Phaser.Scene, tier: number): string {
+    const key = `tower-${this.def.id}-t${tier}`;
+    if (scene.textures.exists(key)) return key;
+    return scene.textures.exists(`tower-${this.def.id}`) ? `tower-${this.def.id}` : 'square';
   }
 
   /** Rotate the turret toward a world point. */
@@ -148,6 +155,7 @@ export class Tower {
     if (cost === null) return;
     this.invested += cost;
     this.tier++;
+    this.sprite.setTexture(this.pickTexture(this.sprite.scene, this.tier));
     this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
     this.refreshDeco();
   }

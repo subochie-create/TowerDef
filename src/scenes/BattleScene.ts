@@ -133,6 +133,9 @@ export class BattleScene extends Phaser.Scene {
   /** aqueduct easter egg: a steam locomotive crosses between waves */
   private trainX = -1;
   private trainTimer = 12;
+  /** spawn portals: swirling gear rings that charge before each spawn */
+  private portals: Point[] = [];
+  private portalGlow = 0;
 
   private gold = 0;
   private integrity = 0;
@@ -277,6 +280,21 @@ export class BattleScene extends Phaser.Scene {
     this.lightningTimer = 6 + Math.random() * 8;
     this.trainX = -1;
     this.trainTimer = 8 + Math.random() * 8;
+
+    // spawn portals (fixed: track heads; open: entry cells)
+    this.portals = [];
+    if (this.map.type === 'fixed') {
+      for (const track of this.tracks) {
+        const s = track.points[0];
+        this.portals.push({ x: Phaser.Math.Clamp(s.x, 16, GAME_W - 16), y: s.y });
+      }
+    } else if (this.grid) {
+      for (const e of this.grid.entries) {
+        const p = cellCenter(cellIndex(e.col, e.row, this.grid.cols), this.grid);
+        this.portals.push({ x: p.x, y: p.y });
+      }
+    }
+    this.portalGlow = 0;
 
     this.decalG = this.add.graphics().setDepth(1);
     this.shadowG = this.add.graphics().setDepth(2);
@@ -1061,6 +1079,31 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.enemies.push(new Enemy(this, def, track));
+
+    // portal discharge: ring + steam at the spawn point
+    const pp = this.portalPos(entryIndex);
+    if (pp) {
+      this.effects.push({
+        ttl: 0.25,
+        max: 0.25,
+        render: (g, a) => {
+          g.lineStyle(2, 0x6ab04c, a * 0.8).strokeCircle(pp.x, pp.y, 10 + (1 - a) * 9);
+        },
+      });
+      this.burstPuffs(pp.x, pp.y);
+    }
+  }
+
+  /** World position of the portal an entry index spawns from. */
+  private portalPos(entryIndex: number): Point | null {
+    if (this.map.type === 'fixed') {
+      const track = this.tracks[entryIndex % this.tracks.length];
+      const s = track.points[0];
+      return { x: Phaser.Math.Clamp(s.x, 16, GAME_W - 16), y: s.y };
+    }
+    if (!this.grid || this.grid.entries.length === 0) return null;
+    const e = this.grid.entries[entryIndex % this.grid.entries.length];
+    return cellCenter(cellIndex(e.col, e.row, this.grid.cols), this.grid);
   }
 
   // ------------------------------------------------------------------ firing
@@ -1769,6 +1812,21 @@ export class BattleScene extends Phaser.Scene {
         0.5,
       );
     }
+
+    // spawn portals: swirl faster + brighter as the next spawn approaches
+    const nextIn = this.director.nextSpawnIn;
+    this.portalGlow = nextIn !== null && nextIn < 1.2 ? 1 - nextIn / 1.2 : 0;
+    for (const pt of this.portals) {
+      const spin = (time / 1000) * (1.5 + this.portalGlow * 6);
+      this.envG.fillStyle(0x0c0f16, 0.85).fillCircle(pt.x, pt.y, 9);
+      this.envG.lineStyle(2, 0x6ab04c, 0.3 + this.portalGlow * 0.45);
+      this.envG.strokeCircle(pt.x, pt.y, 12);
+      this.envG.fillStyle(0x6ab04c, 0.45 + this.portalGlow * 0.5);
+      for (let i = 0; i < 6; i++) {
+        const a = spin + (i / 6) * Math.PI * 2;
+        this.envG.fillCircle(pt.x + Math.cos(a) * 12, pt.y + Math.sin(a) * 12, 2);
+      }
+    }
     for (const c of this.clouds) {
       c.x += c.v * dt;
       if (c.x > GAME_W + 140) c.x = -140;
@@ -1925,6 +1983,10 @@ export class BattleScene extends Phaser.Scene {
     for (const lamp of this.lamps) {
       this.glow.fillStyle(0xffd369, 0.12 + 0.02 * Math.sin(now * 3.3 + lamp.x));
       this.glow.fillCircle(lamp.x, lamp.y - 10, 16);
+    }
+    for (const pt of this.portals) {
+      this.glow.fillStyle(0x6ab04c, 0.07 + this.portalGlow * 0.22);
+      this.glow.fillCircle(pt.x, pt.y, 15 + this.portalGlow * 9);
     }
 
     // low-integrity pulse vignette
