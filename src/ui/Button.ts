@@ -16,6 +16,8 @@ interface ButtonOpts {
   fontSize?: number;
   color?: number;
   bg?: number;
+  /** depth for the background (label gets depth+1); use for overlay scenes */
+  depth?: number;
 }
 
 /** Minimal themed button factory (greybox UI). */
@@ -43,6 +45,11 @@ export function makeButton(
     })
     .setOrigin(0.5)
     .setDepth(62);
+
+  if (opts.depth !== undefined) {
+    bg.setDepth(opts.depth);
+    label.setDepth(opts.depth + 1);
+  }
 
   bg.on('pointerdown', () => {
     if (bg.alpha > 0.4) {

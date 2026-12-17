@@ -47,8 +47,8 @@ export class PauseScene extends Phaser.Scene {
         this.scene.stop();
         this.scene.resume('BattleScene');
       },
-      { width: 220, height: 44, fontSize: 18 },
-    ).bg.setDepth(102);
+      { width: 220, height: 44, fontSize: 18, depth: 102 },
+    );
 
     makeButton(
       this,
@@ -60,8 +60,8 @@ export class PauseScene extends Phaser.Scene {
         this.scene.stop('BattleScene');
         this.scene.start('BattleScene', battleData);
       },
-      { width: 220, height: 44, fontSize: 18 },
-    ).bg.setDepth(102);
+      { width: 220, height: 44, fontSize: 18, depth: 102 },
+    );
 
     makeButton(
       this,
@@ -72,8 +72,8 @@ export class PauseScene extends Phaser.Scene {
         this.scene.stop('BattleScene');
         this.scene.start('MapSelectScene');
       },
-      { width: 220, height: 44, fontSize: 18 },
-    ).bg.setDepth(102);
+      { width: 220, height: 44, fontSize: 18, depth: 102 },
+    );
 
     this.input.keyboard?.once('keydown-ESC', () => {
       this.scene.stop();
