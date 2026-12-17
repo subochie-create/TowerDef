@@ -1,22 +1,30 @@
 import { defineConfig } from 'vite';
 
+// Extra hostnames permitted by the dev/preview servers (comma-separated env var),
+// e.g. VITE_ALLOWED_HOSTS=mygame.local,towerdef.internal
+// IP-literal Host headers (e.g. http://192.168.x.x:5173) are allowed by Vite
+// by default, so LAN access needs no hardcoded entries here.
+const allowedHosts = (process.env.VITE_ALLOWED_HOSTS ?? '')
+  .split(',')
+  .map((h) => h.trim())
+  .filter(Boolean);
+
 // https://vite.dev/config/
 export default defineConfig({
   // Relative base so the build also works on GitHub Pages subpaths.
   base: './',
   server: {
     // Listen on all interfaces (0.0.0.0) so the game is reachable via
-    // localhost AND any LAN address, e.g. http://192.168.50.50:5173
+    // localhost AND any LAN address: http://<your-lan-ip>:5173
     host: true,
     port: 5173,
     open: false,
-    // Allow LAN access by IP/hostname (Vite's host-header check).
-    allowedHosts: ['localhost', '192.168.50.50'],
+    allowedHosts,
   },
   preview: {
     host: true,
     port: 4173,
-    allowedHosts: ['localhost', '192.168.50.50'],
+    allowedHosts,
   },
   build: {
     target: 'es2022',
