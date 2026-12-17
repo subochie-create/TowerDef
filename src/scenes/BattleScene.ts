@@ -650,6 +650,19 @@ export class BattleScene extends Phaser.Scene {
       throttleMs: 45,
       rate: 0.9 + Math.random() * 0.2,
     });
+
+    // procedural feedback: recoil pulse + muzzle flash
+    if (tower.sprite.active) {
+      this.tweens.add({ targets: tower.sprite, scale: 1.12, duration: 60, yoyo: true });
+    }
+    this.effects.push({
+      ttl: 0.07,
+      max: 0.07,
+      render: (g, alpha) => {
+        g.fillStyle(tower.def.color, alpha * 0.85).fillCircle(tower.x, tower.y, 8);
+      },
+    });
+
     if (tower.def.instant) {
       this.fireChain(tower, target);
       return;

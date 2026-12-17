@@ -31,10 +31,11 @@ export class Enemy {
     this.def = def;
     this.track = track;
     this.hp = this.maxHp = def.hp;
+    const texture = scene.textures.exists(`enemy-${def.id}`) ? `enemy-${def.id}` : 'circle';
     this.sprite = scene.add
-      .image(0, 0, 'circle')
+      .image(0, 0, texture)
       .setTint(def.color)
-      .setScale(def.radius / 16)
+      .setScale(def.radius / 12)
       .setDepth(10);
     this.bar = scene.add.graphics().setDepth(11);
     this.syncVisual();
@@ -122,6 +123,10 @@ export class Enemy {
     const h = this.def.boss ? 6 : 4;
     const y = p.y - this.def.radius - 9;
     this.bar.clear();
+    if (this.def.boss) {
+      // gold ring marks bosses
+      this.bar.lineStyle(2, 0xd9a441, 0.8).strokeCircle(p.x, p.y, this.def.radius + 6);
+    }
     if (pct < 1) {
       this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
       const color = pct > 0.6 ? 0x6ab04c : pct > 0.3 ? 0xf6c744 : 0xeb4d5b;

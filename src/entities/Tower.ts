@@ -53,10 +53,10 @@ export class Tower {
     this.y = y;
     this.cell = cell;
     this.invested = def.buildCost;
+    const texture = scene.textures.exists(`tower-${def.id}`) ? `tower-${def.id}` : 'square';
     this.sprite = scene.add
-      .image(x, y, 'square')
+      .image(x, y, texture)
       .setTint(def.color)
-      .setScale(1.05)
       .setDepth(5)
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);
