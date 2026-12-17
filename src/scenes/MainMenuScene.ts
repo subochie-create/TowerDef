@@ -49,21 +49,25 @@ export class MainMenuScene extends Phaser.Scene {
       .setDepth(1);
 
     const save = saveManager.load();
-    makeButton(this, GAME_W / 2, 420, 'Campaign', () => {
+    makeButton(this, GAME_W / 2, 396, 'Campaign', () => {
       this.scene.start('MapSelectScene');
     }, { width: 260, height: 52, fontSize: 22 });
 
-    makeButton(this, GAME_W / 2, 492, 'Skill Tree', () => {
+    makeButton(this, GAME_W / 2, 462, 'Skill Tree', () => {
       this.scene.start('SkillTreeScene');
     }, { width: 260, height: 44, fontSize: 18 });
 
-    makeButton(this, GAME_W / 2, 552, 'Codex', () => {
+    makeButton(this, GAME_W / 2, 522, 'Codex', () => {
       this.scene.start('CodexScene');
+    }, { width: 260, height: 44, fontSize: 18 });
+
+    makeButton(this, GAME_W / 2, 582, 'Settings', () => {
+      this.scene.start('SettingsScene');
     }, { width: 260, height: 44, fontSize: 18 });
 
     if (save.bp > 0) {
       this.add
-        .text(GAME_W / 2, 610, `Blueprint Points: ${save.bp}`, {
+        .text(GAME_W / 2, 634, `Blueprint Points: ${save.bp}`, {
           fontFamily: 'monospace',
           fontSize: '15px',
           color: '#6fc3df',

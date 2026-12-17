@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
+import { audio, SFX_KEYS } from '../core/AudioManager';
 
 /**
- * Generates the greybox texture set used by entities and effects.
- * Real art (Phase 6) will replace these via this.load.* + atlases.
+ * Generates the greybox texture set and loads sfx.
+ * Real art/audio (Phase 6+) can replace these via this.load.* + atlases.
  */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
@@ -25,6 +26,14 @@ export class PreloadScene extends Phaser.Scene {
 
     g.destroy();
 
-    this.scene.start('MainMenuScene');
+    // greybox sfx (scripts/gen-audio.mjs)
+    for (const key of SFX_KEYS) {
+      this.load.audio(key, `assets/audio/${key}.wav`);
+    }
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      audio.init(this.sound, [...SFX_KEYS]);
+      this.scene.start('MainMenuScene');
+    });
+    this.load.start();
   }
 }

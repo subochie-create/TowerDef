@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../core/AudioManager';
 
 export interface UiButton {
   bg: Phaser.GameObjects.Rectangle;
@@ -44,7 +45,10 @@ export function makeButton(
     .setDepth(62);
 
   bg.on('pointerdown', () => {
-    if (bg.alpha > 0.4) onClick();
+    if (bg.alpha > 0.4) {
+      audio.play('click', { volume: 0.25 });
+      onClick();
+    }
   });
   bg.on('pointerover', () => {
     if (bg.alpha > 0.4) bg.setFillStyle(0x38466b, 1);

@@ -47,6 +47,26 @@ describe('SaveManager', () => {
     expect(migrated.bp).toBe(7);
   });
 
+  it('migrates v1 saves by adding default settings', () => {
+    const v1 = {
+      version: 1,
+      bp: 12,
+      stars: { a: 2 },
+      tree: [],
+      unlockedSpells: [],
+      codex: [],
+      seenStories: [],
+      ironmanUnlocked: false,
+      difficulty: 'engineer',
+      completedMaps: ['a'],
+    };
+    const migrated = migrate(v1 as ReturnType<typeof defaultSave>);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.settings).toEqual({ sfx: 0.7 });
+    expect(migrated.bp).toBe(12);
+    expect(migrated.completedMaps).toEqual(['a']);
+  });
+
   it('reset clears storage', () => {
     const sm = new SaveManager(memoryStorage());
     sm.update((d) => (d.bp = 5));

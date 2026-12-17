@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../core/AudioManager';
 import { bus } from '../core/bus';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
 import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
@@ -475,6 +476,7 @@ export class BattleScene extends Phaser.Scene {
     }
     bus.emit('tower:placed', { towerId: def.id });
     bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
+    audio.play('place', { volume: 0.4 });
     this.updateGhost(x, y);
   }
 
@@ -541,6 +543,7 @@ export class BattleScene extends Phaser.Scene {
     this.gold -= cost;
     bus.emit('gold:changed', { gold: this.gold, delta: -cost });
     t.applyUpgrade();
+    audio.play('upgrade', { volume: 0.35 });
     this.selectionPanel.refresh();
   }
 
@@ -551,6 +554,7 @@ export class BattleScene extends Phaser.Scene {
     this.gold += refund;
     bus.emit('gold:changed', { gold: this.gold, delta: refund });
     bus.emit('tower:sold', { refund });
+    audio.play('sell', { volume: 0.35 });
     if (t.cell >= 0 && this.grid) this.grid.towers.delete(t.cell);
     t.destroy();
     this.towers = this.towers.filter((x) => x !== t);
@@ -574,6 +578,7 @@ export class BattleScene extends Phaser.Scene {
       index: this.director.waveIndex,
       total: this.director.totalWaves,
     });
+    audio.play('wave', { volume: 0.4 });
     this.refreshHud();
   }
 
@@ -613,6 +618,11 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ firing
 
   private fire(tower: Tower, target: Enemy): void {
+    audio.play('shoot', {
+      volume: 0.08,
+      throttleMs: 45,
+      rate: 0.9 + Math.random() * 0.2,
+    });
     if (tower.def.instant) {
       this.fireChain(tower, target);
       return;
@@ -709,6 +719,7 @@ export class BattleScene extends Phaser.Scene {
         }
       }
       this.explosion(p.x, p.y, spec.splashRadius, spec.color);
+      audio.play('boom', { volume: 0.18, throttleMs: 90 });
     } else if (p.target && p.target.alive) {
       p.target.applyHit(spec.damage, spec.pierce);
       this.applyStatus(p.target, spec);
@@ -767,6 +778,7 @@ export class BattleScene extends Phaser.Scene {
     this.spellCdTotal.set(def.id, total);
     bus.emit('spell:cast', { spellId: def.id });
     bus.emit('codex:unlock', { entryId: `spell-${def.id}` });
+    audio.play('cast', { volume: 0.4 });
 
     switch (def.id) {
       case 'artillery':
@@ -821,6 +833,7 @@ export class BattleScene extends Phaser.Scene {
     }
     this.explosion(blast.x, blast.y, blast.radius, 0xff8c42);
     this.cameras.main.shake(120, 0.004);
+    audio.play('boom', { volume: 0.45 });
   }
 
   private ringEffect(x: number, y: number, radius: number, color: number): void {
@@ -880,6 +893,7 @@ export class BattleScene extends Phaser.Scene {
         perk.name,
         () => {
           this.applyPerk(perk);
+          audio.play('upgrade', { volume: 0.3 });
           this.clearPerkOverlay();
           this.perkOffer = null;
           this.refreshHud();
@@ -1052,6 +1066,7 @@ export class BattleScene extends Phaser.Scene {
         const reward = Math.round(e.def.gold * this.diff.gold);
         this.gold += reward;
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
+        audio.play('hit', { volume: 0.12, throttleMs: 50 });
         e.destroy();
         continue;
       }
@@ -1059,6 +1074,7 @@ export class BattleScene extends Phaser.Scene {
         this.leaks++;
         this.integrity -= e.def.leakCost;
         bus.emit('enemy:leaked', { enemyId: e.def.id, cost: e.def.leakCost });
+        audio.play('leak', { volume: 0.5 });
         e.destroy();
         if (this.integrity <= 0 && !this.gameOver) this.endGame(false);
         continue;
@@ -1120,6 +1136,7 @@ export class BattleScene extends Phaser.Scene {
     this.gameOver = true;
     const stars = won ? starsForRun(this.leaks) : 0;
     bus.emit('game:over', { won, stars });
+    audio.play(won ? 'victory' : 'defeat', { volume: 0.5 });
     this.hud.setNextWave(null);
     this.time.delayedCall(900, () => {
       this.scene.start('ResultScene', {

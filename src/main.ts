@@ -10,6 +10,7 @@ import { PauseScene } from './scenes/PauseScene';
 import { SkillTreeScene } from './scenes/SkillTreeScene';
 import { DialogueScene } from './scenes/DialogueScene';
 import { CodexScene } from './scenes/CodexScene';
+import { SettingsScene } from './scenes/SettingsScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -28,6 +29,7 @@ const config: Phaser.Types.Core.GameConfig = {
     SkillTreeScene,
     DialogueScene,
     CodexScene,
+    SettingsScene,
   ],
   scale: {
     mode: Phaser.Scale.FIT,
