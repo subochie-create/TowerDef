@@ -22,6 +22,7 @@ import { Tower, type TowerPerkMults } from '../entities/Tower';
 import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
+import { BRASS, drawBrassFrame } from '../ui/panel';
 import { GROUND_KEYS, GRADING_ALPHA, GRADING_COLOR } from '../art/config';
 import {
   cellCenter,
@@ -110,6 +111,9 @@ export class BattleScene extends Phaser.Scene {
   private vignette!: Phaser.GameObjects.Graphics;
   private bannerText?: Phaser.GameObjects.Text;
   private bannerSub?: Phaser.GameObjects.Text;
+  private bossG!: Phaser.GameObjects.Graphics;
+  private bossName?: Phaser.GameObjects.Text;
+  private bossNameLast = '';
 
   // --- environment & decor (Tier 2) ---
   private envG!: Phaser.GameObjects.Graphics;
@@ -198,6 +202,11 @@ export class BattleScene extends Phaser.Scene {
     this.midShown = false;
     this.lastRewardedWave = -1;
     this.midWave = Math.ceil(this.map.waves.length / 2);
+    // scene instances are reused across restarts: drop stale display refs
+    this.bannerText = undefined;
+    this.bannerSub = undefined;
+    this.bossName = undefined;
+    this.bossNameLast = '';
 
     // --- routes -----------------------------------------------------------
     if (this.map.type === 'fixed') {
@@ -253,6 +262,7 @@ export class BattleScene extends Phaser.Scene {
     this.glow = this.add.graphics().setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
     this.vignette = this.add.graphics().setDepth(17);
     this.ghost = this.add.graphics().setDepth(30);
+    this.bossG = this.add.graphics().setDepth(55);
 
     if (this.map.type === 'open') {
       this.clouds = Array.from({ length: 3 }, (_, i) => ({
@@ -1394,6 +1404,7 @@ export class BattleScene extends Phaser.Scene {
       .rectangle(GAME_W / 2, 370, 1000, 250, 0x1b2333, 1)
       .setStrokeStyle(1, 0xd9a441, 1)
       .setDepth(81);
+    const frame = drawBrassFrame(this, GAME_W / 2, 370, 1000, 250, 81);
     const title = this.add
       .text(GAME_W / 2, 280, 'FIELD UPGRADES — choose one', {
         fontFamily: 'monospace',
@@ -1402,7 +1413,7 @@ export class BattleScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(82);
-    this.perkObjects.push(dim, panel, title);
+    this.perkObjects.push(dim, panel, frame, title);
 
     options.forEach((perk, i) => {
       const x = GAME_W / 2 + (i - 1) * 330;
@@ -1744,7 +1755,46 @@ export class BattleScene extends Phaser.Scene {
     }
 
     this.updateSpellBar();
+    this.hud.tick(rdt);
+    this.updateBossBar();
     this.checkWaveEnd();
+  }
+
+  /** Named boss HP bar, top-center, while a boss is alive. */
+  private updateBossBar(): void {
+    const boss = this.enemies.find((e) => e.alive && e.def.boss);
+    if (!boss) {
+      this.bossG.clear();
+      this.bossName?.setVisible(false);
+      return;
+    }
+    if (this.bossNameLast !== boss.def.name) {
+      this.bossNameLast = boss.def.name;
+      if (!this.bossName) {
+        this.bossName = this.add
+          .text(GAME_W / 2, PLAY_TOP + 16, '', {
+            fontFamily: 'monospace',
+            fontSize: '13px',
+            color: '#eb4d5b',
+          })
+          .setOrigin(0.5, 1)
+          .setDepth(56);
+      }
+      this.bossName.setText(boss.def.name.toUpperCase());
+    }
+    this.bossName?.setVisible(true);
+    const g = this.bossG;
+    g.clear();
+    const w = 420;
+    const h = 10;
+    const x = GAME_W / 2 - w / 2;
+    const y = PLAY_TOP + 22;
+    const pct = Phaser.Math.Clamp(boss.hp / boss.maxHp, 0, 1);
+    g.fillStyle(0x11151f, 0.9).fillRect(x - 3, y - 3, w + 6, h + 6);
+    g.fillStyle(0x3a1520, 1).fillRect(x, y, w, h);
+    g.fillStyle(0xeb4d5b, 1).fillRect(x, y, w * pct, h);
+    g.fillStyle(0xff8c42, 0.6).fillRect(x, y, w * pct, 3);
+    g.lineStyle(1.5, BRASS, 0.9).strokeRect(x - 3, y - 3, w + 6, h + 6);
   }
 
   private sweepEnemies(): void {

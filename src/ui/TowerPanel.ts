@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { TowerDef } from '../core/types';
 import { GAME_W, GAME_H } from '../core/types';
+import { drawBrassFrame, drawGearIcon } from './panel';
 
 export interface TowerPanelCallbacks {
   onSelect(towerId: string): void;
@@ -19,6 +20,7 @@ interface TowerButton {
 /** Bottom bar with one button per tower type. */
 export class TowerPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly iconG: Phaser.GameObjects.Graphics;
   private readonly buttons = new Map<string, TowerButton>();
   private selectedId: string | null = null;
   private gold = 0;
@@ -35,12 +37,19 @@ export class TowerPanel {
     this.bg = scene.add
       .rectangle(GAME_W / 2, 640 + h / 2, GAME_W, h, 0x11151f, 0.95)
       .setDepth(60);
-    scene.add.rectangle(GAME_W / 2, 641, GAME_W, 2, 0x4a5878, 1).setDepth(60);
+    drawBrassFrame(scene, GAME_W / 2, 640 + h / 2, GAME_W, h, 60, {
+      rivets: false,
+      rivetEvery: 64,
+    });
 
     // Layout: reserve a left strip for the SpellBar, then split the rest.
     const SPELL_STRIP = 180;
     const slotW = Math.floor((GAME_W - SPELL_STRIP) / towers.length);
     const startX = SPELL_STRIP + slotW / 2;
+
+    // gear accent on every tower icon (one shared graphics, above the plates)
+    const iconG = scene.add.graphics().setDepth(63);
+    this.iconG = iconG;
 
     towers.forEach((def, i) => {
       const x = startX + i * slotW;
@@ -56,6 +65,7 @@ export class TowerPanel {
       const icon = scene.add
         .rectangle(x - slotW / 2 + 24, y, 20, 20, def.color, 1)
         .setDepth(62);
+      drawGearIcon(iconG, x - slotW / 2 + 24, y, 7, 0x1b1410, 0.6);
       const name = scene.add
         .text(x - slotW / 2 + 40, y - 13, def.name, {
           fontFamily: 'monospace',
@@ -121,6 +131,7 @@ export class TowerPanel {
 
   destroy(): void {
     this.bg.destroy();
+    this.iconG.destroy();
     for (const btn of this.buttons.values()) {
       btn.bg.destroy();
       btn.icon.destroy();

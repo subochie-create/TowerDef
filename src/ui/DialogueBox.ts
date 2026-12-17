@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { DialogueLine } from '../core/types';
+import { drawBrassFrame } from './panel';
 
 const SPEAKER_COLORS: Record<string, string> = {
   'Wren Halloway': '#4ecca3',
@@ -29,8 +30,10 @@ export class DialogueBox {
   private finished = false;
 
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly frame: Phaser.GameObjects.Graphics;
   private readonly titleText: Phaser.GameObjects.Text;
   private readonly portrait: Phaser.GameObjects.Rectangle;
+  private readonly portraitFrame: Phaser.GameObjects.Graphics;
   private readonly speakerText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
@@ -41,8 +44,8 @@ export class DialogueBox {
 
     this.bg = scene.add
       .rectangle(640, boxY, 1180, boxH, 0x11151f, 0.97)
-      .setStrokeStyle(2, 0x4a5878, 1)
       .setDepth(120);
+    this.frame = drawBrassFrame(scene, 640, boxY, 1180, boxH, 120);
 
     this.titleText = scene.add
       .text(640, 720 - boxH - 22, opts.title ?? '', {
@@ -55,8 +58,8 @@ export class DialogueBox {
 
     this.portrait = scene.add
       .rectangle(110, boxY - 20, 56, 56, 0x2a3550, 1)
-      .setStrokeStyle(1, 0x4a5878, 1)
       .setDepth(121);
+    this.portraitFrame = drawBrassFrame(scene, 110, boxY - 20, 60, 60, 121, { rivets: false });
 
     this.speakerText = scene.add
       .text(160, boxY - 52, '', {
@@ -89,8 +92,10 @@ export class DialogueBox {
 
     this.objects.push(
       this.bg,
+      this.frame,
       this.titleText,
       this.portrait,
+      this.portraitFrame,
       this.speakerText,
       this.bodyText,
       this.hint,

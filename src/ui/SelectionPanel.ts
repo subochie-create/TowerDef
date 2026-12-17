@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Tower } from '../entities/Tower';
 import { TARGETING_MODES } from '../entities/Tower';
 import { makeButton, type UiButton } from './Button';
+import { drawBrassFrame } from './panel';
 
 export interface SelectionPanelCallbacks {
   onUpgrade(): void;
@@ -17,6 +18,7 @@ const PANEL_Y = 64 + 16 + PANEL_H / 2;
 /** Right-side panel for the selected tower: stats, upgrade, sell, targeting. */
 export class SelectionPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly frame: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
   private readonly targetingBtn: UiButton;
@@ -27,9 +29,9 @@ export class SelectionPanel {
   constructor(scene: Phaser.Scene, cb: SelectionPanelCallbacks) {
     this.bg = scene.add
       .rectangle(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 0x11151f, 0.95)
-      .setStrokeStyle(1, 0x4a5878, 1)
       .setDepth(60)
       .setVisible(false);
+    this.frame = drawBrassFrame(scene, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 60).setVisible(false);
 
     this.title = scene.add
       .text(PANEL_X, PANEL_Y - PANEL_H / 2 + 22, '', {
@@ -78,6 +80,7 @@ export class SelectionPanel {
   show(tower: Tower): void {
     this.tower = tower;
     this.bg.setVisible(true);
+    this.frame.setVisible(true);
     this.title.setVisible(true);
     this.stats.setVisible(true);
     this.setButtonsVisible(true);
@@ -87,6 +90,7 @@ export class SelectionPanel {
   hide(): void {
     this.tower = null;
     this.bg.setVisible(false);
+    this.frame.setVisible(false);
     this.title.setVisible(false);
     this.stats.setVisible(false);
     this.setButtonsVisible(false);
@@ -158,6 +162,7 @@ export class SelectionPanel {
 
   destroy(): void {
     this.bg.destroy();
+    this.frame.destroy();
     this.title.destroy();
     this.stats.destroy();
     this.targetingBtn.destroy();

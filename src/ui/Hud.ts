@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_W, PLAY_TOP } from '../core/types';
 import { makeButton, type UiButton } from './Button';
+import { BRASS, BRASS_DARK, drawBrassFrame } from './panel';
 
 export interface HudCallbacks {
   onToggleSpeed(): void;
@@ -8,33 +9,45 @@ export interface HudCallbacks {
   onNextWave(): void;
 }
 
-/** Top bar: gold, integrity, wave counter, next-wave, speed, pause. */
+const GAUGE_X = 190;
+const GAUGE_R = 17;
+
+/** Top bar: gold, integrity gauge, wave counter, next-wave, speed, pause. */
 export class Hud {
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly frame: Phaser.GameObjects.Graphics;
   private readonly goldText: Phaser.GameObjects.Text;
+  private readonly gaugeG: Phaser.GameObjects.Graphics;
   private readonly integrityText: Phaser.GameObjects.Text;
   private readonly waveText: Phaser.GameObjects.Text;
   private readonly nextBtn: UiButton;
   private readonly speedBtn: UiButton;
   private readonly pauseBtn: UiButton;
+  private goldTarget = 0;
+  private goldShown = 0;
   private destroyed = false;
 
   constructor(scene: Phaser.Scene, cb: HudCallbacks) {
     this.bg = scene.add
       .rectangle(GAME_W / 2, PLAY_TOP / 2, GAME_W, PLAY_TOP, 0x11151f, 0.95)
       .setDepth(60);
-    scene.add
-      .rectangle(GAME_W / 2, PLAY_TOP - 1, GAME_W, 2, 0x4a5878, 1)
-      .setDepth(60);
+    this.frame = drawBrassFrame(scene, GAME_W / 2, PLAY_TOP / 2, GAME_W, PLAY_TOP, 60, {
+      rivets: false,
+      rivetEvery: 64,
+    });
 
     const style = { fontFamily: 'monospace', fontSize: '18px', color: '#eaf6f6' };
-    this.goldText = scene.add.text(20, PLAY_TOP / 2, '⚙ 0', style).setOrigin(0, 0.5).setDepth(61);
+    this.goldText = scene.add
+      .text(20, PLAY_TOP / 2, '⚙ 0', { ...style, color: '#ffd369' })
+      .setOrigin(0, 0.5)
+      .setDepth(61);
+    this.gaugeG = scene.add.graphics().setDepth(61);
     this.integrityText = scene.add
-      .text(170, PLAY_TOP / 2, '♥ 0', { ...style, color: '#eb4d5b' })
+      .text(GAUGE_X + GAUGE_R + 10, PLAY_TOP / 2, '', { ...style, color: '#eb4d5b', fontSize: '15px' })
       .setOrigin(0, 0.5)
       .setDepth(61);
     this.waveText = scene.add
-      .text(320, PLAY_TOP / 2, 'Wave 0/0', style)
+      .text(330, PLAY_TOP / 2, 'Wave 0/0', style)
       .setOrigin(0, 0.5)
       .setDepth(61);
 
@@ -55,12 +68,62 @@ export class Hud {
     });
   }
 
+  /** Gold counts up/down toward the target instead of snapping. */
   setGold(gold: number): void {
-    this.goldText.setText(`⚙ ${Math.floor(gold)}`);
+    this.goldTarget = gold;
   }
 
+  /** Per-frame: animate the gold counter. */
+  tick(dt: number): void {
+    const diff = this.goldTarget - this.goldShown;
+    if (Math.abs(diff) < 0.5) {
+      if (this.goldShown !== this.goldTarget) {
+        this.goldShown = this.goldTarget;
+        this.goldText.setText(`⚙ ${Math.floor(this.goldShown)}`);
+        this.goldText.setColor('#ffd369');
+      }
+      return;
+    }
+    const step = Math.max(24, Math.abs(diff) * 8) * dt;
+    this.goldShown += Math.sign(diff) * Math.min(Math.abs(diff), step);
+    this.goldText.setText(`⚙ ${Math.floor(this.goldShown)}`);
+    this.goldText.setColor(diff > 0 ? '#b8e986' : '#eb9b5b');
+  }
+
+  /** Integrity as a pressure gauge: red/amber/green arc + needle. */
   setIntegrity(integrity: number, max: number): void {
-    this.integrityText.setText(`♥ ${Math.max(0, Math.ceil(integrity))}/${max}`);
+    const ratio = max > 0 ? Phaser.Math.Clamp(integrity / max, 0, 1) : 0;
+    const g = this.gaugeG;
+    g.clear();
+    const cx = GAUGE_X;
+    const cy = PLAY_TOP / 2;
+    // dial
+    g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
+    g.lineStyle(2, BRASS, 1).strokeCircle(cx, cy, GAUGE_R + 3);
+    // zone arc: 270° sweep from 135°, red → amber → green
+    const start = Math.PI * 0.75;
+    const sweep = Math.PI * 1.5;
+    const zones: [number, number, number][] = [
+      [0, 0.3, 0xeb4d5b],
+      [0.3, 0.7, BRASS],
+      [0.7, 1, 0x6ab04c],
+    ];
+    for (const [z0, z1, color] of zones) {
+      g.lineStyle(3.5, color, 0.9);
+      g.beginPath();
+      g.arc(cx, cy, GAUGE_R - 2, start + sweep * z0, start + sweep * z1);
+      g.strokePath();
+    }
+    // needle
+    const ang = start + sweep * ratio;
+    g.lineStyle(2, 0xeaf6f6, 1).lineBetween(
+      cx,
+      cy,
+      cx + Math.cos(ang) * (GAUGE_R - 4),
+      cy + Math.sin(ang) * (GAUGE_R - 4),
+    );
+    g.fillStyle(BRASS_DARK, 1).fillCircle(cx, cy, 3);
+    this.integrityText.setText(`${Math.max(0, Math.ceil(integrity))}/${max}`);
   }
 
   setWave(index: number, total: number): void {
@@ -88,7 +151,9 @@ export class Hud {
     if (this.destroyed) return;
     this.destroyed = true;
     this.bg.destroy();
+    this.frame.destroy();
     this.goldText.destroy();
+    this.gaugeG.destroy();
     this.integrityText.destroy();
     this.waveText.destroy();
     this.nextBtn.destroy();

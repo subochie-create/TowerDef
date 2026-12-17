@@ -3,6 +3,7 @@ import { GAME_W, GAME_H, type SkillBranch, type SkillNodeDef } from '../core/typ
 import { SKILL_NODES, SPELLS, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { BRASS, drawGearIcon } from '../ui/panel';
 
 const BRANCHES: { id: SkillBranch; label: string; color: number }[] = [
   { id: 'ordnance', label: 'ORDNANCE', color: 0xe07a3f },
@@ -44,6 +45,31 @@ export class SkillTreeScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
+    // card positions (needed for prerequisite connector wires)
+    const pos = new Map<string, { cx: number; top: number }>();
+    BRANCHES.forEach((branch, col) => {
+      const cx = 20 + col * COL_W + COL_W / 2;
+      const nodes = SKILL_NODES.filter((n) => n.branch === branch.id);
+      nodes.forEach((node, i) => pos.set(node.id, { cx, top: 168 + i * (CARD_H + 12) }));
+    });
+
+    // prerequisite wires behind the cards, gear joint at the midpoint
+    const wires = this.add.graphics().setDepth(0);
+    for (const node of SKILL_NODES) {
+      for (const reqId of node.requires ?? []) {
+        const a = pos.get(reqId);
+        const b = pos.get(node.id);
+        if (!a || !b) continue;
+        const lit = owned.has(reqId) && owned.has(node.id);
+        wires.lineStyle(2, lit ? 0x6ab04c : 0x2a3550, 1);
+        wires.lineBetween(a.cx, a.top + CARD_H, b.cx, b.top);
+        drawGearIcon(wires, (a.cx + b.cx) / 2, (a.top + CARD_H + b.top) / 2, 4, lit ? 0x6ab04c : 0x3a4664);
+      }
+    }
+
+    // shared graphics for the per-card gear icons
+    const icons = this.add.graphics().setDepth(2);
+
     BRANCHES.forEach((branch, col) => {
       const cx = 20 + col * COL_W + COL_W / 2;
       this.add
@@ -57,7 +83,7 @@ export class SkillTreeScene extends Phaser.Scene {
 
       const nodes = SKILL_NODES.filter((n) => n.branch === branch.id);
       nodes.forEach((node, i) => {
-        this.renderNode(node, cx, 168 + i * (CARD_H + 12), owned, save.bp, totalStars);
+        this.renderNode(node, cx, 168 + i * (CARD_H + 12), owned, save.bp, totalStars, icons);
       });
     });
 
@@ -98,6 +124,7 @@ export class SkillTreeScene extends Phaser.Scene {
     owned: Set<string>,
     bp: number,
     totalStars: number,
+    icons: Phaser.GameObjects.Graphics,
   ): void {
     const isOwned = owned.has(node.id);
     const reqsMet = (node.requires ?? []).every((r) => owned.has(r));
@@ -113,8 +140,18 @@ export class SkillTreeScene extends Phaser.Scene {
     const alpha = isOwned || available ? 1 : 0.55;
     bg.setAlpha(alpha);
 
+    // gear badge: green = owned, brass = buyable, dim = locked
+    drawGearIcon(
+      icons,
+      cx - CARD_W / 2 + 20,
+      top + 18,
+      7,
+      isOwned ? 0x6ab04c : available ? BRASS : 0x2a3550,
+      alpha,
+    );
+
     this.add
-      .text(cx - CARD_W / 2 + 12, top + 10, node.name, {
+      .text(cx - CARD_W / 2 + 34, top + 10, node.name, {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#eaf6f6',
