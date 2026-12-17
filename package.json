@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "balance": "node scripts/balance-sim.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },
