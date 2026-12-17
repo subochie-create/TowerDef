@@ -20,9 +20,12 @@ export interface DialogueBoxOptions {
   onDone: () => void;
 }
 
+const TYPE_MS = 16; // one character per tick (~60 chars/s)
+
 /**
- * Bottom-anchored dialogue box: title bar, speaker portrait chip, wrapped
- * text, advance indicator. Click / SPACE / ENTER advances; last line closes.
+ * Bottom-anchored dialogue box: brass frame, procedural speaker portrait,
+ * typewriter text, spotlight wash. Click / SPACE / ENTER finishes the
+ * current line first, then advances; the last line closes the box.
  */
 export class DialogueBox {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
@@ -31,21 +34,33 @@ export class DialogueBox {
 
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly spot: Phaser.GameObjects.Graphics;
   private readonly titleText: Phaser.GameObjects.Text;
   private readonly portrait: Phaser.GameObjects.Rectangle;
   private readonly portraitFrame: Phaser.GameObjects.Graphics;
+  private readonly portraitArt: Phaser.GameObjects.Graphics;
   private readonly speakerText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
 
+  /** typewriter state */
+  private readonly boxY: number;
+  private fullText = '';
+  private shown = 0;
+  private typing = false;
+  private typeTimer?: Phaser.Time.TimerEvent;
+
   constructor(private scene: Phaser.Scene, private opts: DialogueBoxOptions) {
     const boxH = 170;
-    const boxY = 720 - boxH / 2;
+    this.boxY = 720 - boxH / 2;
 
     this.bg = scene.add
-      .rectangle(640, boxY, 1180, boxH, 0x11151f, 0.97)
+      .rectangle(640, this.boxY, 1180, boxH, 0x11151f, 0.97)
       .setDepth(120);
-    this.frame = drawBrassFrame(scene, 640, boxY, 1180, boxH, 120);
+    this.frame = drawBrassFrame(scene, 640, this.boxY, 1180, boxH, 120);
+
+    // soft spotlight wash tinted by the current speaker
+    this.spot = scene.add.graphics().setDepth(119);
 
     this.titleText = scene.add
       .text(640, 720 - boxH - 22, opts.title ?? '', {
@@ -57,12 +72,15 @@ export class DialogueBox {
       .setDepth(120);
 
     this.portrait = scene.add
-      .rectangle(110, boxY - 20, 56, 56, 0x2a3550, 1)
+      .rectangle(110, this.boxY - 20, 56, 56, 0x0c0f16, 1)
       .setDepth(121);
-    this.portraitFrame = drawBrassFrame(scene, 110, boxY - 20, 60, 60, 121, { rivets: false });
+    this.portraitFrame = drawBrassFrame(scene, 110, this.boxY - 20, 60, 60, 121, {
+      rivets: false,
+    });
+    this.portraitArt = scene.add.graphics().setDepth(121);
 
     this.speakerText = scene.add
-      .text(160, boxY - 52, '', {
+      .text(160, this.boxY - 52, '', {
         fontFamily: 'monospace',
         fontSize: '16px',
         color: '#eaf6f6',
@@ -71,7 +89,7 @@ export class DialogueBox {
       .setDepth(121);
 
     this.bodyText = scene.add
-      .text(160, boxY - 14, '', {
+      .text(160, this.boxY - 14, '', {
         fontFamily: 'monospace',
         fontSize: '15px',
         color: '#cfd8e6',
@@ -82,7 +100,7 @@ export class DialogueBox {
       .setDepth(121);
 
     this.hint = scene.add
-      .text(1180, 720 - 18, '▼ click / space', {
+      .text(1180, 720 - 18, '▼ …', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#4a5878',
@@ -93,9 +111,11 @@ export class DialogueBox {
     this.objects.push(
       this.bg,
       this.frame,
+      this.spot,
       this.titleText,
       this.portrait,
       this.portraitFrame,
+      this.portraitArt,
       this.speakerText,
       this.bodyText,
       this.hint,
@@ -114,17 +134,111 @@ export class DialogueBox {
       this.close();
       return;
     }
-    this.portrait.setFillStyle(
-      Phaser.Display.Color.HexStringToColor(speakerColor(line.speaker)).color,
-      0.35,
-    );
+    const color = Phaser.Display.Color.HexStringToColor(speakerColor(line.speaker)).color;
+    this.drawPortrait(line.speaker, color);
+    this.drawSpotlight(color);
     this.speakerText.setText(line.speaker).setColor(speakerColor(line.speaker));
-    this.bodyText.setText(line.text);
+
+    // typewriter
+    this.stopTyping();
+    this.fullText = line.text;
+    this.shown = 0;
+    this.typing = true;
+    this.bodyText.setText('');
+    this.hint.setText('▼ …');
+    this.typeTimer = this.scene.time.addEvent({
+      delay: TYPE_MS,
+      loop: true,
+      callback: () => {
+        this.shown++;
+        if (this.shown >= this.fullText.length) this.finishTyping();
+        this.bodyText.setText(this.fullText.slice(0, this.shown));
+      },
+    });
+  }
+
+  private finishTyping(): void {
+    this.typing = false;
+    this.stopTyping();
+    this.shown = this.fullText.length;
+    this.bodyText.setText(this.fullText);
     this.hint.setText(this.index === this.opts.lines.length - 1 ? '▼ close' : '▼ click / space');
+  }
+
+  private stopTyping(): void {
+    this.typeTimer?.remove();
+    this.typeTimer = undefined;
+  }
+
+  /** Goggled-silhouette portrait, varied per character. */
+  private drawPortrait(speaker: string, color: number): void {
+    const g = this.portraitArt;
+    g.clear();
+    const x = 110;
+    const y = this.boxY - 20;
+    const dark = 0x05070c;
+    const trim = 0x1a2233;
+
+    // shoulders + head
+    g.fillStyle(dark, 1);
+    g.fillEllipse(x, y + 24, 46, 26);
+    if (speaker === 'Cogsworth') g.fillRect(x - 12, y - 14, 24, 26);
+    else g.fillCircle(x, y - 2, 13);
+
+    // headwear
+    switch (speaker) {
+      case 'Wren Halloway': // flat cap
+        g.fillStyle(trim, 1).fillRect(x - 13, y - 13, 26, 6);
+        break;
+      case 'Gideon Marlowe': // bowler
+        g.fillStyle(trim, 1).fillRect(x - 15, y - 12, 30, 4).fillRect(x - 9, y - 20, 18, 9);
+        break;
+      case 'Kestrel': // aviator hood
+        g.lineStyle(3, trim, 1).strokeCircle(x, y - 3, 15);
+        break;
+      case 'Baron Aldric Thorne': // high collar
+        g.fillStyle(trim, 1);
+        g.fillTriangle(x - 14, y + 12, x - 4, y + 12, x - 9, y + 2);
+        g.fillTriangle(x + 14, y + 12, x + 4, y + 12, x + 9, y + 2);
+        break;
+      case 'Cogsworth': // antenna
+        g.lineStyle(2, trim, 1).lineBetween(x, y - 14, x, y - 22);
+        g.fillStyle(color, 1).fillCircle(x, y - 23, 2.5);
+        break;
+    }
+
+    // optics in the speaker color
+    if (speaker === 'Baron Aldric Thorne') {
+      g.fillStyle(color, 0.95).fillCircle(x + 6, y - 4, 4);
+      g.lineStyle(1, 0xd9a441, 0.9).strokeCircle(x + 6, y - 4, 5);
+      g.lineStyle(1, 0xd9a441, 0.6).lineBetween(x + 6, y + 1, x + 10, y + 10);
+    } else if (speaker === 'Cogsworth') {
+      g.fillStyle(color, 0.95).fillRect(x - 9, y - 6, 18, 5);
+    } else {
+      g.fillStyle(color, 0.95).fillCircle(x - 5, y - 4, 3.5).fillCircle(x + 5, y - 4, 3.5);
+      g.lineStyle(1, 0xd9a441, 0.8)
+        .strokeCircle(x - 5, y - 4, 4.5)
+        .strokeCircle(x + 5, y - 4, 4.5);
+    }
+  }
+
+  private drawSpotlight(color: number): void {
+    const g = this.spot;
+    g.clear();
+    const x = 110;
+    const y = this.boxY - 20;
+    for (let i = 5; i >= 1; i--) {
+      g.fillStyle(color, 0.03);
+      g.fillCircle(x, y, 18 + i * 16);
+    }
   }
 
   private advance(): void {
     if (this.finished) return;
+    if (this.typing) {
+      this.finishTyping(); // first click completes the line
+      return;
+    }
     this.index++;
     if (this.index >= this.opts.lines.length) {
       this.close();
@@ -136,6 +250,7 @@ export class DialogueBox {
   private close(): void {
     if (this.finished) return;
     this.finished = true;
+    this.stopTyping();
     this.scene.input.off('pointerdown', this.advance, this);
     this.scene.input.keyboard?.off('keydown-SPACE', this.advance, this);
     this.scene.input.keyboard?.off('keydown-ENTER', this.advance, this);
@@ -144,6 +259,7 @@ export class DialogueBox {
 
   destroy(): void {
     this.finished = true;
+    this.stopTyping();
     this.scene.input.off('pointerdown', this.advance, this);
     this.scene.input.keyboard?.off('keydown-SPACE', this.advance, this);
     this.scene.input.keyboard?.off('keydown-ENTER', this.advance, this);
