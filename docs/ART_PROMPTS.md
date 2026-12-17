@@ -1,0 +1,264 @@
+# ART_PROMPTS.md — Custom Graphics Prompt Pack
+
+Prompt pack for replacing the Kenney/procedural base art with custom graphics.
+Every prompt below is copy-paste ready. Placeholders: prepend **[STYLE]** to every
+prompt and append **[NEG]** (or its negative-prompt field) to every generation.
+
+---
+
+## 1. Workflow (ChatGPT / DALL-E)
+
+1. **Vertical slice first.** Generate ONE tower sheet, ONE enemy, ONE tile, ONE
+   portrait. Review, pick the look you want, then use that image as the style
+   anchor for everything else.
+2. **Consistency:** ChatGPT matches styles from references — attach your hero
+   image to every generation and say "match this exact style, palette and
+   viewpoint". Keep the same chat/thread per family (towers, enemies, …) so the
+   model retains context.
+3. **Transparency:** current ChatGPT image generation exports transparent PNGs —
+   ask for a `transparent background` in every sprite prompt (the green-screen
+   fallback in [STYLE] is only for other tools; if you do get a flat background,
+   `keyout` removes it).
+4. **Resolution:** generate at ChatGPT's max, then run the post-processing
+   pipeline (§12) to downscale, optionally palette-quantize, and cut sheets.
+   Downscaling plus quantization is the single most effective way to make mixed
+   generations look like one hand.
+
+## 2. Art direction
+
+- **Setting:** Brasshold Siege — Victorian alt-history steampunk siege. An
+  engineer militia defends brass railways against the Baron's clockwork army.
+- **Mood:** industrial dusk. Warm brass/ember light against cool smog-blue
+  shadows. Soot on everything. Handmade, riveted, mechanical.
+- **Viewpoint:** strict **top-down orthographic**. No isometric, no 3/4, no
+  side view — the railway, walls and current sprites are all top-down, and
+  drop-in replacement depends on this.
+- **Render feel:** hand-painted game art, chunky readable silhouettes,
+  painterly detail with crisp edges, soft baked ambient occlusion where parts
+  meet the ground, **no cast shadows** (the game renders its own shadows,
+  grading and lighting).
+
+## 3. Locked palette
+
+| Role | Hex |
+| --- | --- |
+| Brass | `#d9a441` · light `#ffd369` · dark `#8a6a3f` |
+| Copper/rust | `#b06a3a` · `#6e4f2f` |
+| Iron/steel | `#39415a` · `#6a7484` · `#9aa4b8` |
+| Soot | `#17110b` · `#241a12` |
+| Patina / signal green | `#4f7a6a` · `#6ab04c` |
+| Smog blue | `#2a3550` · `#8292b0` |
+| Accents | ember `#ff7a3c` · frost `#9be7ff` · acid `#9ee060` · crimson `#eb4d5b` |
+| Paper/cream | `#eaf6f6` · `#cfd8e6` |
+
+## 4. Universal style block & negative
+
+**[STYLE]**
+
+```
+hand-painted 2D game sprite, strict top-down orthographic view, Victorian
+steampunk, riveted brass and iron, chunky readable silhouette, painterly
+detail with crisp edges, soot-stained muted palette with warm brass accents,
+soft baked ambient occlusion at contact points, flat even lighting from the
+upper left, no cast shadow, centered composition, flat pure-green #00FF00
+background
+```
+
+(For ChatGPT, end with `transparent background` instead of the green clause —
+it exports real alpha. The green clause is the fallback for other tools;
+`keyout` removes it afterwards.)
+
+**[NEG]**
+
+```
+text, letters, numbers, watermark, signature, logo, isometric, three-quarter
+view, side view, perspective, 3D render, photorealistic, photograph, cast
+shadow, outline glow, blurry, noisy, cropped, frame, border, multiple
+characters unless requested
+```
+
+---
+
+## 5. Terrain tiles (seamless)
+
+Midjourney: add `--tile --ar 1:1`. Others: keep "seamless tileable texture" and
+**verify tiling** (offset the image by half; regenerate or fix if seams show).
+Fallback if a tile won't tile: keep the Kenney seamless tiles for that biome and
+use AI art only for feature props on top.
+
+- **Whistleworks courtyard** — `seamless tileable texture, top-down view, worn
+  cobblestone courtyard with old brass tram rails set into the stones, soot
+  stains, scattered rivets and small gear fragments, gray-brown with warm brass
+  glints`
+- **Foundry floor** — `seamless tileable texture, top-down view, charred iron
+  floor plates with glowing ember-orange seams between the plates, ash and
+  cinders, riveted steel, dark charcoal with ember cracks`
+- **Aqueduct** — `seamless tileable texture, top-down view, weathered pale
+  stone slabs over a water channel, water stains and green patina in the
+  cracks, mossy edges, cool blue-gray palette`
+- **Skybridge** — `seamless tileable texture, top-down view, riveted iron plank
+  decking high above the clouds, pale smog light, faint wood grain beneath the
+  planks, cool grays with brass fasteners`
+- **Bastion** — `seamless tileable texture, top-down view, dark reinforced
+  fortress flooring, heavy iron plates with bolt grids, faded crimson warning
+  stripes, soot and oil stains`
+
+In-game size: 64 px tiles. Generate ≥512, downscale.
+
+## 6. Towers (8 sheets × 3 tiers)
+
+Sheet format — generate one image per tower, three variants side by side:
+
+```
+character sheet layout: three variants of the same turret side by side on one
+image, left to right base / upgraded / elite, identical scale and top-down
+view, barrel pointing right, [STYLE]
+```
+
+Tier suffix (append to each tower prompt):
+
+```
+Base: weathered iron, matte brass, single functional form. Upgraded: adds side
+armor plates, polished brass trim, exhaust pipes. Elite: glowing amber energy
+core, twin barrels, ornate brass filigree, small pennant.
+```
+
+Subjects (barrel always points **right** — the game rotates sprites toward
+targets):
+
+| Tower | Prompt subject |
+| --- | --- |
+| Rivet Gun (`rivet`) | compact brass turret, single short rivet-driver barrel, round rivet hopper on the back |
+| Steam Cannon (`cannon`) | heavy brass cannon, wide barrel, visible recoil pistons, reinforced iron mount |
+| Arc Dynamo (`arc`) | Tesla coil turret, brass coil with copper windings, glass insulator tops, tiny electric arcs between prongs |
+| Cryo Vent (`cryo`) | frost turret, brass radiator fins, frosted vents, glass coolant tubes, pale blue mist at the nozzle |
+| Chem Sprayer (`chem`) | acid sprayer turret, brass pressure tank with a glass flask bubble, corroded nozzle, green drips |
+| Long Barrel (`longbarrel`) | railgun turret, slender extended spike barrel with stabilizing struts, precision lens scope |
+| Flak Mortar (`flak`) | flak mortar turret, fat short iron mortar tube on a brass swivel mount, shell magazine |
+| Clockwork Workshop (`workshop`) | support turret, no weapon, rotating brass gear assembly, flywheel and small steam pipes, warm inner glow |
+
+In-game size: 40×40 textures. Cut each variant out of the sheet (~170 px
+square), downscale to 80.
+
+## 7. Enemies (12)
+
+Family header for all ground units:
+
+```
+clockwork automaton soldier of the Baron's army, wind-up key on the back,
+riveted brass and iron plating, glowing lens eye, [subject]
+```
+
+| Enemy | Subject | In-game size |
+| --- | --- | --- |
+| Sapper Drone (`sapper`) | small round bomber automaton carrying a bomb bundle with a sparking fuse | ~40 px |
+| Clockwork Hound (`hound`) | four-legged brass hound, low-slung, amber lens eyes, racing pose | ~36 px |
+| Ironclad Walker (`ironclad`) | bipedal armored walker with a plated bulwark front | ~48 px |
+| Gearling Swarm (`gearling`) | single tiny one-wheeled gear creature (the swarm spawns many) | ~24 px |
+| Steam Skiff (`skiff`, air) | tiny personal airship, wooden hull, brass propeller, goggle windshield | ~40 px |
+| Storm Ravn (`raven`, air, boss) | large mechanical crow, storm-blue plating, lightning-etched wings | ~64 px |
+| Foreman Grist (`foreman`, boss) | heavy overseer automaton, furnace backpack, rivet-flail arm, brass goggles | ~96 px |
+| Foundry Brute (`brute`, boss) | siege automaton with battering-ram fists, ember glow in the chest furnace | ~96 px |
+| Aqueduct Warden (`warden`, boss) | gatekeeper automaton carrying a flood-gate shield door, water-stained pale brass | ~96 px |
+| Cogsworth (`cogsworth`, boss) | rival arch-automaton, violet lens array, crossed scars on the plating | ~96 px |
+| Iron Colossus (`colossus`, boss) | colossal multi-legged fortress walker, cathedral-scale, riveted cathedral gray | ~128 px |
+| War Zeppelin Leviathan (`leviathan`, air, boss) | armored war zeppelin, gondola underneath, propellers and gun decks | ~160 px |
+
+## 8. FX & decals (optional — current procedural FX are decent)
+
+- **Explosion sheet:** `sprite sheet, 6-frame radial explosion sequence, ember
+  orange core to soot-gray smoke, top-down, on flat green background`
+- **Steam puffs:** `soft painterly steam puff clusters, white-gray, top-down,
+  transparent background`
+- **Scorch decal:** `irregular dark scorch mark decal, top-down ground stain,
+  transparent background`
+- **Spawn portal:** `ornate brass gear ring with green energy glow, top-down
+  portal, transparent background`
+- Frost/acid/spark bursts: keep procedural (they already read well).
+
+## 9. UI kit (do last — current vector UI is coherent)
+
+- **Brass panel 9-slice:** `Victorian brass panel frame for game UI, 9-slice
+  layout: riveted corner plates, edge strips, dark iron center field, ornate
+  but readable`
+- **Button states:** base / hover / pressed / disabled, brass-on-iron.
+- **Pressure gauge:** `brass-rimmed pressure gauge dial, cream face, red zone
+  arc, needle`
+- **Gear node icons:** owned (green-lit), buyable (brass), locked (dim).
+- **HP bar frame + rivet strip**, **portrait frame**.
+
+## 10. Character portraits (5 busts)
+
+```
+painted bust portrait for a game dialogue box, Victorian steampunk character,
+smoky dark background, warm brass rim light, square composition, [STYLE-minus-topdown]
+```
+
+(For portraits drop the "strict top-down" clause — portraits are eye-level.)
+
+| Speaker | Subject | Accent |
+| --- | --- | --- |
+| Wren Halloway | young chief engineer, flat cap, teal scarf, confident smirk, wrench earring | teal `#4ecca3` |
+| Gideon Marlowe | veteran foreman, bowler hat, graying mustache, gold pocket-watch chain | gold `#d9a441` |
+| Kestrel | scout-spotter, aviator cap and goggles, windblown hair, blue scarf | sky `#6fc3df` |
+| Baron Aldric Thorne | villain, monocle, high-collared crimson coat, gaunt face | crimson `#eb4d5b` |
+| Cogsworth | automaton head portrait, violet lens array, scarred plating | violet `#9b6fc3` |
+
+In-game chip is 56×56 — generate 512, downscale to 112 (2×).
+
+## 11. Key art & backdrops
+
+- **Main-menu key art:** `painterly game key art, wide 16:9, the Brasshold gate
+  fortress at industrial dusk, a steam locomotive approaching along a brass
+  railway, smog sky with ember haze, clockwork silhouettes on the ridge` —
+  used dimmed behind the menu.
+- **Act cards:** keep procedural (brass-on-dark type reads best).
+- **Blueprint menus:** keep procedural (fits the "engineer's blueprints" fiction).
+
+## 12. Post-processing pipeline (`scripts/art-process.mjs`)
+
+Pure-Node (no deps), operates on the PNGs ChatGPT exports:
+
+```sh
+# downscale to in-game size (keeps aspect when height omitted)
+node scripts/art-process.mjs resize   raw.png art/tower_rivet_t0.png 80
+
+# cut a 3-up tower sheet into base/upgraded/elite columns
+node scripts/art-process.mjs sheet3   sheet.png art/tower_rivet
+#   → art/tower_rivet_t0.png, _t1.png, _t2.png  (then resize each to 80)
+
+# snap to the locked Brasshold palette (the unifier; --keep N retains only
+# the N most-used palette colours for a gentler result)
+node scripts/art-process.mjs quantize in.png out.png [--keep 12]
+
+# remove a flat background if ChatGPT gave you one instead of alpha
+node scripts/art-process.mjs keyout   in.png out.png [--color 00ff00] [--tol 48]
+
+# arbitrary region (e.g. manual sheet cuts)
+node scripts/art-process.mjs crop     in.png out.png <x> <y> <w> <h>
+```
+
+Suggested targets: towers 80 px, enemies 64 px (bosses 128–192), tiles 128 px,
+portraits 112 px, key art 1280×720.
+
+## 13. Integration notes (agent)
+
+- Drop files into `public/assets/art/` named: `tower_<id>_t<0-2>.png`,
+  `enemy_<id>.png`, `tile_<biome>.png`, `portrait_<name>.png`, `fx_*.png`,
+  `ui_*.png`, `keyart.png`.
+- Wire loaders in `PreloadScene` + mapping in `src/art/config.ts`.
+- **Tinting:** the current pipeline tints grayscale textures with `def.color`.
+  Full-color art switches towers to `setTint(0xffffff)` (or a 10–15% tint for
+  faction readability); enemies keep status blending via the `base` color map.
+- The soot grading + darkness pass will unify painted art with the world —
+  keep grading alpha ≤ 0.3 when new art lands.
+- **CREDITS.md:** add a line per pack, e.g. *"Generated with <tool+version> by
+  <you>, <date>; commercial use per tool ToS; no third-party assets included."*
+
+## 14. Production order
+
+1. **Vertical slice:** Rivet Gun sheet + Sapper Drone + Whistleworks tile +
+   Wren portrait → review → lock the style.
+2. Tower family (8 sheets) → enemy family (12) → terrain (5) → portraits (5).
+3. Optional: FX, UI kit, key art.
+4. Hand assets over; integration + re-grading + one commit per family.

@@ -220,6 +220,7 @@ export function montage(files, outPath, cols = 20, cell = 64) {
 
 // ---------------------------------------------------------------- CLI
 const [cmd, dir, out, colsArg, cellArg] = process.argv.slice(2);
+const runDirectly = !!process.argv[1] && process.argv[1].endsWith('png-tools.mjs');
 if (cmd === 'montage' && dir && out) {
   const files = readdirSync(dir)
     .filter((f) => f.toLowerCase().endsWith('.png'))
@@ -228,7 +229,7 @@ if (cmd === 'montage' && dir && out) {
   const r = montage(files, out, Number(colsArg ?? 20), Number(cellArg ?? 64));
   console.log(`montage: ${r.count} files → ${out} (${r.W}x${r.H}, cols=${colsArg ?? 20})`);
   files.forEach((f, i) => console.log(`cell ${i} = ${f.split('/').pop()}`));
-} else {
+} else if (runDirectly) {
   console.error('usage: node scripts/png-tools.mjs montage <dir> <out.png> [cols] [cell]');
   process.exit(1);
 }
