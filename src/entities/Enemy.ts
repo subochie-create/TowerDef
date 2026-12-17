@@ -1,0 +1,159 @@
+import Phaser from 'phaser';
+import type { EnemyDef } from '../core/types';
+import { WaypointPath } from '../pathing/WaypointPath';
+import { computeDamage } from '../core/Balance';
+
+/**
+ * One enemy instance. Movement is distance-along-track, so slows,
+ * stuns and knockback never desync from the path. Open-field re-routing
+ * simply swaps in a new track starting at the current position.
+ */
+export class Enemy {
+  readonly def: EnemyDef;
+  readonly sprite: Phaser.GameObjects.Image;
+  private readonly bar: Phaser.GameObjects.Graphics;
+
+  track: WaypointPath;
+  dist = 0;
+  hp: number;
+  readonly maxHp: number;
+
+  private slowTimer = 0;
+  private slowFactor = 1;
+  private poisonTimer = 0;
+  private poisonDps = 0;
+  private stunTimer = 0;
+
+  dead = false;
+  leaked = false;
+
+  constructor(scene: Phaser.Scene, def: EnemyDef, track: WaypointPath) {
+    this.def = def;
+    this.track = track;
+    this.hp = this.maxHp = def.hp;
+    this.sprite = scene.add
+      .image(0, 0, 'circle')
+      .setTint(def.color)
+      .setScale(def.radius / 16)
+      .setDepth(10);
+    this.bar = scene.add.graphics().setDepth(11);
+    this.syncVisual();
+  }
+
+  get alive(): boolean {
+    return !this.dead && !this.leaked;
+  }
+
+  /** 0..1 progress along the current track — used for first/last targeting. */
+  get progress(): number {
+    return this.dist / this.track.totalLength;
+  }
+
+  get position(): { x: number; y: number; angle: number } {
+    return this.track.positionAt(this.dist);
+  }
+
+  /** Advance timers and movement. Poison deaths are flagged here. */
+  update(dt: number): void {
+    if (this.stunTimer > 0) this.stunTimer -= dt;
+    if (this.slowTimer > 0) {
+      this.slowTimer -= dt;
+      if (this.slowTimer <= 0) this.slowFactor = 1;
+    }
+    if (this.poisonTimer > 0) {
+      this.poisonTimer -= dt;
+      this.hp -= this.poisonDps * (1 - this.def.poisonResist) * dt;
+      if (this.hp <= 0) {
+        this.dead = true;
+        this.syncVisual();
+        return;
+      }
+    }
+
+    const speed = this.stunTimer > 0 ? 0 : this.def.speed * this.slowFactor;
+    this.dist += speed * dt;
+    if (this.dist >= this.track.totalLength) this.leaked = true;
+    this.syncVisual();
+  }
+
+  /** Apply a direct hit. Returns true if this killed the enemy. */
+  applyHit(damage: number, pierce = 0): boolean {
+    if (!this.alive) return false;
+    this.hp -= computeDamage(damage, this.def.armor, pierce);
+    if (this.hp <= 0) this.dead = true;
+    this.syncVisual();
+    return this.dead;
+  }
+
+  applySlow(factor: number, duration: number): void {
+    // slowResist shrinks the strength of the slow, never inverts it.
+    const effective = 1 - (1 - factor) * (1 - this.def.slowResist);
+    if (this.slowTimer <= 0 || effective < this.slowFactor) this.slowFactor = effective;
+    this.slowTimer = Math.max(this.slowTimer, duration);
+  }
+
+  applyPoison(dps: number, duration: number): void {
+    if (this.poisonTimer <= 0 || dps >= this.poisonDps) this.poisonDps = dps;
+    this.poisonTimer = Math.max(this.poisonTimer, duration);
+  }
+
+  applyStun(duration: number): void {
+    this.stunTimer = Math.max(this.stunTimer, duration);
+  }
+
+  applyKnockback(px: number): void {
+    this.dist = Math.max(0, this.dist - px);
+  }
+
+  /** Swap to a new track (open-field re-pathing). Caller builds it from current pos. */
+  retrack(track: WaypointPath): void {
+    this.track = track;
+    this.dist = 0;
+    this.syncVisual();
+  }
+
+  private syncVisual(): void {
+    const p = this.position;
+    this.sprite.setPosition(p.x, p.y);
+    this.sprite.setTint(this.statusTint());
+
+    const pct = Math.max(0, this.hp / this.maxHp);
+    const w = this.def.boss ? this.def.radius * 3 : this.def.radius * 2.5;
+    const h = this.def.boss ? 6 : 4;
+    const y = p.y - this.def.radius - 9;
+    this.bar.clear();
+    if (pct < 1) {
+      this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
+      const color = pct > 0.6 ? 0x6ab04c : pct > 0.3 ? 0xf6c744 : 0xeb4d5b;
+      this.bar.fillStyle(color, 1).fillRect(p.x - w / 2, y, w * pct, h);
+    }
+  }
+
+  /** Blend the enemy color toward a status color; poison > slow > stun. */
+  private statusTint(): number {
+    let color = this.def.color;
+    if (this.stunTimer > 0) color = mixColors(color, 0xffffff, 0.55);
+    if (this.slowTimer > 0) color = mixColors(color, 0x7fd4e8, 0.5);
+    if (this.poisonTimer > 0) color = mixColors(color, 0x9ee060, 0.55);
+    return color;
+  }
+
+  destroy(): void {
+    this.sprite.destroy();
+    this.bar.destroy();
+  }
+}
+
+/** Linear RGB mix, t=0 → a, t=1 → b. */
+export function mixColors(a: number, b: number, t: number): number {
+  const ar = (a >> 16) & 0xff;
+  const ag = (a >> 8) & 0xff;
+  const ab = a & 0xff;
+  const br = (b >> 16) & 0xff;
+  const bg = (b >> 8) & 0xff;
+  const bb = b & 0xff;
+  const r = Math.round(ar + (br - ar) * t);
+  const g = Math.round(ag + (bg - ag) * t);
+  const bl = Math.round(ab + (bb - ab) * t);
+  return (r << 16) | (g << 8) | bl;
+}

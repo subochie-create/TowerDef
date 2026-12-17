@@ -1,16 +1,28 @@
 import Phaser from 'phaser';
+import { GAME_W, GAME_H } from './core/types';
 import { BootScene } from './scenes/BootScene';
 import { PreloadScene } from './scenes/PreloadScene';
-import { MenuScene } from './scenes/MenuScene';
-import { GameScene } from './scenes/GameScene';
+import { MainMenuScene } from './scenes/MainMenuScene';
+import { MapSelectScene } from './scenes/MapSelectScene';
+import { BattleScene } from './scenes/BattleScene';
+import { ResultScene } from './scenes/ResultScene';
+import { PauseScene } from './scenes/PauseScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
-  width: 1280,
-  height: 720,
+  width: GAME_W,
+  height: GAME_H,
   parent: 'game-container',
-  backgroundColor: '#16213e',
-  scene: [BootScene, PreloadScene, MenuScene, GameScene],
+  backgroundColor: '#0f1626',
+  scene: [
+    BootScene,
+    PreloadScene,
+    MainMenuScene,
+    MapSelectScene,
+    BattleScene,
+    ResultScene,
+    PauseScene,
+  ],
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

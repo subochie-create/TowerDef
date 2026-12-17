@@ -1,0 +1,166 @@
+import Phaser from 'phaser';
+import type { TierStats, TowerDef, TreeModifiers } from '../core/types';
+import { sellRefundRate, sellValue } from '../core/Balance';
+import type { Enemy } from './Enemy';
+
+export type TargetingMode = 'first' | 'last' | 'closest' | 'strongest';
+
+export const TARGETING_MODES: TargetingMode[] = ['first', 'last', 'closest', 'strongest'];
+
+export interface TowerPerkMults {
+  damage: number;
+  fireRate: number;
+  range: number;
+}
+
+/**
+ * A placed tower. Pure logic + sprite; BattleScene owns firing,
+ * projectiles and economy (gold checks happen there).
+ */
+export class Tower {
+  readonly def: TowerDef;
+  readonly x: number;
+  readonly y: number;
+  /** grid cell index for open maps, -1 for fixed maps */
+  readonly cell: number;
+
+  tier = 0;
+  invested: number;
+  targeting: TargetingMode = 'first';
+  cooldown = 0;
+
+  overclockTimer = 0;
+  overclockMult = 1;
+
+  readonly sprite: Phaser.GameObjects.Image;
+  private readonly ring: Phaser.GameObjects.Graphics;
+
+  constructor(
+    scene: Phaser.Scene,
+    def: TowerDef,
+    x: number,
+    y: number,
+    cell: number,
+    private mods: TreeModifiers,
+    private perks: TowerPerkMults = { damage: 1, fireRate: 1, range: 1 },
+  ) {
+    this.def = def;
+    this.x = x;
+    this.y = y;
+    this.cell = cell;
+    this.invested = def.buildCost;
+    this.sprite = scene.add
+      .image(x, y, 'square')
+      .setTint(def.color)
+      .setScale(1.05)
+      .setDepth(5)
+      .setInteractive();
+    this.ring = scene.add.graphics().setDepth(4);
+  }
+
+  get stats(): TierStats {
+    return this.def.tiers[this.tier];
+  }
+
+  get maxTier(): boolean {
+    return this.tier >= this.def.tiers.length - 1;
+  }
+
+  get range(): number {
+    return this.stats.range * (1 + this.mods.range) * this.perks.range;
+  }
+
+  get damage(): number {
+    return this.stats.damage * (1 + this.mods.damage) * this.perks.damage;
+  }
+
+  get fireRate(): number {
+    const oc = this.overclockTimer > 0 ? this.overclockMult : 1;
+    return this.stats.fireRate * this.perks.fireRate * oc;
+  }
+
+  get splashRadius(): number {
+    const base = this.stats.splashRadius ?? 0;
+    return base * (1 + this.mods.splash);
+  }
+
+  get upgradeCost(): number | null {
+    return this.stats.upgradeCost;
+  }
+
+  get refund(): number {
+    return sellValue(this.invested, sellRefundRate(this.mods));
+  }
+
+  /** Called by BattleScene after a successful upgrade (gold already spent). */
+  applyUpgrade(): void {
+    const cost = this.stats.upgradeCost;
+    if (cost === null) return;
+    this.invested += cost;
+    this.tier++;
+    this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
+  }
+
+  /** Pick a target per targeting mode. `enemies` must be current & alive. */
+  pickTarget(enemies: Enemy[]): Enemy | null {
+    let best: Enemy | null = null;
+    let bestScore = -Infinity;
+    for (const e of enemies) {
+      if (!e.alive) continue;
+      if (e.def.flying && !this.def.targetsAir) continue;
+      if (!e.def.flying && !this.def.targetsGround) continue;
+      const d = Math.hypot(e.position.x - this.x, e.position.y - this.y);
+      if (d > this.range + e.def.radius) continue;
+
+      let score: number;
+      switch (this.targeting) {
+        case 'first':
+          score = e.progress;
+          break;
+        case 'last':
+          score = -e.progress;
+          break;
+        case 'closest':
+          score = -d;
+          break;
+        case 'strongest':
+          score = e.hp;
+          break;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = e;
+      }
+    }
+    return best;
+  }
+
+  /** Tick cooldown/overclock; returns a target when ready to fire. */
+  update(dt: number, enemies: Enemy[]): Enemy | null {
+    if (this.overclockTimer > 0) this.overclockTimer -= dt;
+    this.cooldown -= dt;
+    if (this.cooldown > 0) return null;
+    const target = this.pickTarget(enemies);
+    if (target) this.cooldown = 1 / this.fireRate;
+    return target;
+  }
+
+  applyOverclock(mult: number, duration: number): void {
+    this.overclockMult = Math.max(this.overclockMult, mult);
+    this.overclockTimer = Math.max(this.overclockTimer, duration);
+  }
+
+  showRange(show: boolean): void {
+    this.ring.clear();
+    if (!show) return;
+    this.ring.lineStyle(2, 0xffffff, 0.35);
+    this.ring.strokeCircle(this.x, this.y, this.range);
+    this.ring.fillStyle(0xffffff, 0.05);
+    this.ring.fillCircle(this.x, this.y, this.range);
+  }
+
+  destroy(): void {
+    this.sprite.destroy();
+    this.ring.destroy();
+  }
+}

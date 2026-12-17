@@ -1,0 +1,168 @@
+import Phaser from 'phaser';
+import { computeModifiers } from '../core/Balance';
+import { DIFFICULTIES, type DifficultyId } from '../core/Difficulty';
+import { GAME_W, GAME_H } from '../core/types';
+import { MAPS, nodeById } from '../data';
+import { saveManager } from '../core/SaveManager';
+import { makeButton } from '../ui/Button';
+
+export class MapSelectScene extends Phaser.Scene {
+  private difficulty: DifficultyId = 'engineer';
+
+  constructor() {
+    super('MapSelectScene');
+  }
+
+  create(): void {
+    const save = saveManager.load();
+    this.difficulty = save.difficulty;
+
+    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    this.add
+      .text(GAME_W / 2, 48, 'CAMPAIGN', {
+        fontFamily: 'monospace',
+        fontSize: '34px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+
+    // difficulty selector
+    const diffLabel = this.add
+      .text(GAME_W / 2, 100, '', {
+        fontFamily: 'monospace',
+        fontSize: '17px',
+        color: '#eaf6f6',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+
+    const cycleDifficulty = () => {
+      const options: DifficultyId[] = [...(['artificer', 'engineer', 'master'] as DifficultyId[])];
+      if (save.ironmanUnlocked) options.push('ironman');
+      const i = options.indexOf(this.difficulty);
+      this.difficulty = options[(i + 1) % options.length];
+      saveManager.update((d) => (d.difficulty = this.difficulty));
+      this.renderDifficulty(diffLabel);
+    };
+
+    makeButton(this, GAME_W / 2 - 190, 100, '◀', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
+    makeButton(this, GAME_W / 2 + 190, 100, '▶', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
+    this.renderDifficulty(diffLabel);
+
+    // map cards
+    const completed = new Set(save.completedMaps);
+    MAPS.forEach((map, i) => {
+      const prev = i > 0 ? MAPS[i - 1] : null;
+      const unlocked = !prev || completed.has(prev.id);
+      const y = 170 + i * 108;
+      this.renderMapCard(map, y, unlocked, save.stars[map.id] ?? 0);
+    });
+
+    const bpText = this.add
+      .text(20, GAME_H - 24, `Blueprint Points: ${save.bp}`, {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#6fc3df',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(1);
+    void bpText;
+
+    makeButton(this, GAME_W - 90, GAME_H - 30, 'Back', () => this.scene.start('MainMenuScene'), {
+      width: 120,
+      height: 36,
+      fontSize: 15,
+    });
+  }
+
+  private renderDifficulty(label: Phaser.GameObjects.Text): void {
+    const d = DIFFICULTIES[this.difficulty];
+    label.setText(`Difficulty: ${d.label} — ${d.description}`);
+  }
+
+  private renderMapCard(
+    map: (typeof MAPS)[number],
+    y: number,
+    unlocked: boolean,
+    stars: number,
+  ): void {
+    const w = 900;
+    const h = 92;
+    const x = GAME_W / 2;
+
+    const card = this.add
+      .rectangle(x, y + h / 2, w, h, unlocked ? 0x1b2333 : 0x141a26, 1)
+      .setStrokeStyle(1, unlocked ? 0x3a4664 : 0x232c40, 1)
+      .setDepth(1);
+    void card;
+
+    const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    this.add
+      .text(x - w / 2 + 20, y + 18, `${map.order}. ${map.name}`, {
+        fontFamily: 'monospace',
+        fontSize: '20px',
+        color: unlocked ? '#eaf6f6' : '#4a5878',
+      })
+      .setOrigin(0, 0)
+      .setDepth(2);
+
+    this.add
+      .text(x - w / 2 + 20, y + 48, map.description, {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: unlocked ? '#8292b0' : '#3a4664',
+        wordWrap: { width: w - 220 },
+      })
+      .setOrigin(0, 0)
+      .setDepth(2);
+
+    this.add
+      .text(x + w / 2 - 130, y + 18, starText, {
+        fontFamily: 'monospace',
+        fontSize: '18px',
+        color: '#d9a441',
+      })
+      .setOrigin(0, 0)
+      .setDepth(2);
+
+    this.add
+      .text(x + w / 2 - 130, y + 48, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#8292b0',
+      })
+      .setOrigin(0, 0)
+      .setDepth(2);
+
+    if (unlocked) {
+      makeButton(this, x + w / 2 - 55, y + h / 2, 'DEFEND', () => this.startMap(map.id), {
+        width: 110,
+        height: 44,
+        fontSize: 16,
+        bg: 0x2e4a3a,
+      });
+    } else {
+      this.add
+        .text(x + w / 2 - 55, y + h / 2, '🔒 locked', {
+          fontFamily: 'monospace',
+          fontSize: '14px',
+          color: '#4a5878',
+        })
+        .setOrigin(0.5)
+        .setDepth(2);
+    }
+  }
+
+  private startMap(mapId: string): void {
+    const save = saveManager.load();
+    const mods = computeModifiers(
+      save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
+    );
+    this.scene.start('BattleScene', {
+      mapId,
+      difficulty: this.difficulty,
+      mods,
+    });
+  }
+}

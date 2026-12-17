@@ -2,7 +2,7 @@
  * Minimal typed event bus. Systems emit; UI/progression listen.
  * Keeps gameplay code free of scene/UI references.
  */
-export class EventBus<M extends Record<string, unknown>> {
+export class EventBus<M extends object> {
   private handlers = new Map<keyof M, Set<(payload: never) => void>>();
 
   /** Subscribe. Returns an unsubscribe function. */
