@@ -1,0 +1,104 @@
+[
+  {
+    "id": "rivet",
+    "name": "Rivet Gun",
+    "description": "Cheap, fast single-target rivet fire. Your bread-and-butter.",
+    "hotkey": "1",
+    "color": 14263361,
+    "buildCost": 70,
+    "targetsAir": true,
+    "targetsGround": true,
+    "instant": false,
+    "projectileSpeed": 520,
+    "tiers": [
+      { "damage": 7, "range": 150, "fireRate": 3, "upgradeCost": 60 },
+      { "damage": 12, "range": 165, "fireRate": 3.5, "upgradeCost": 120 },
+      { "damage": 20, "range": 180, "fireRate": 4, "upgradeCost": null }
+    ]
+  },
+  {
+    "id": "cannon",
+    "name": "Steam Cannon",
+    "description": "Lobs pressurized shells. Splash damage, ground only.",
+    "hotkey": "2",
+    "color": 14711359,
+    "buildCost": 110,
+    "targetsAir": false,
+    "targetsGround": true,
+    "instant": false,
+    "projectileSpeed": 380,
+    "tiers": [
+      { "damage": 18, "range": 170, "fireRate": 0.9, "upgradeCost": 90, "splashRadius": 48 },
+      { "damage": 30, "range": 180, "fireRate": 1, "upgradeCost": 160, "splashRadius": 56 },
+      { "damage": 50, "range": 190, "fireRate": 1.1, "upgradeCost": null, "splashRadius": 64 }
+    ]
+  },
+  {
+    "id": "arc",
+    "name": "Arc Dynamo",
+    "description": "Chain lightning that leaps between foes. Hits air.",
+    "hotkey": "3",
+    "color": 7324639,
+    "buildCost": 130,
+    "targetsAir": true,
+    "targetsGround": true,
+    "instant": true,
+    "projectileSpeed": 0,
+    "tiers": [
+      { "damage": 12, "range": 160, "fireRate": 1.2, "upgradeCost": 110, "chainJumps": 3, "chainFalloff": 0.75 },
+      { "damage": 20, "range": 170, "fireRate": 1.3, "upgradeCost": 190, "chainJumps": 4, "chainFalloff": 0.75 },
+      { "damage": 32, "range": 180, "fireRate": 1.4, "upgradeCost": null, "chainJumps": 5, "chainFalloff": 0.8 }
+    ]
+  },
+  {
+    "id": "cryo",
+    "name": "Cryo Vent",
+    "description": "Supercooled blast slows everything it touches. Hits air.",
+    "hotkey": "4",
+    "color": 8377576,
+    "buildCost": 100,
+    "targetsAir": true,
+    "targetsGround": true,
+    "instant": false,
+    "projectileSpeed": 420,
+    "tiers": [
+      { "damage": 2, "range": 140, "fireRate": 1, "upgradeCost": 85, "slowFactor": 0.55, "slowDuration": 1.5 },
+      { "damage": 3, "range": 150, "fireRate": 1.1, "upgradeCost": 150, "slowFactor": 0.45, "slowDuration": 1.8 },
+      { "damage": 5, "range": 160, "fireRate": 1.2, "upgradeCost": null, "slowFactor": 0.35, "slowDuration": 2.2 }
+    ]
+  },
+  {
+    "id": "chem",
+    "name": "Chem Sprayer",
+    "description": "Corrosive mist. Poison ignores armor, ground only.",
+    "hotkey": "5",
+    "color": 10347360,
+    "buildCost": 120,
+    "targetsAir": false,
+    "targetsGround": true,
+    "instant": false,
+    "projectileSpeed": 400,
+    "tiers": [
+      { "damage": 4, "range": 150, "fireRate": 1.5, "upgradeCost": 100, "poisonDps": 8, "poisonDuration": 3 },
+      { "damage": 6, "range": 160, "fireRate": 1.6, "upgradeCost": 170, "poisonDps": 14, "poisonDuration": 3.5 },
+      { "damage": 9, "range": 170, "fireRate": 1.7, "upgradeCost": null, "poisonDps": 22, "poisonDuration": 4 }
+    ]
+  },
+  {
+    "id": "longbarrel",
+    "name": "Long Barrel",
+    "description": "Rail-spike sniper. Heavy armor-piercing, ground only.",
+    "hotkey": "6",
+    "color": 15264296,
+    "buildCost": 150,
+    "targetsAir": false,
+    "targetsGround": true,
+    "instant": false,
+    "projectileSpeed": 900,
+    "tiers": [
+      { "damage": 60, "range": 300, "fireRate": 0.5, "upgradeCost": 130, "armorPierce": 4 },
+      { "damage": 110, "range": 330, "fireRate": 0.55, "upgradeCost": 220, "armorPierce": 6 },
+      { "damage": 180, "range": 360, "fireRate": 0.6, "upgradeCost": null, "armorPierce": 8 }
+    ]
+  }
+]

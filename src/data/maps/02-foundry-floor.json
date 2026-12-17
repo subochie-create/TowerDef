@@ -1,0 +1,59 @@
+{
+  "id": "foundry",
+  "name": "Foundry Floor",
+  "act": 2,
+  "order": 2,
+  "type": "open",
+  "description": "No tracks down here — you build the maze. Three breach points on the west wall, the furnace heart on the east.",
+  "paths": [],
+  "pathWidth": 48,
+  "grid": {
+    "blocked": [
+      { "col": 5, "row": 1 }, { "col": 5, "row": 2 },
+      { "col": 5, "row": 6 }, { "col": 5, "row": 7 },
+      { "col": 9, "row": 3 }, { "col": 9, "row": 4 }, { "col": 9, "row": 5 },
+      { "col": 13, "row": 1 }, { "col": 13, "row": 2 },
+      { "col": 13, "row": 7 }, { "col": 13, "row": 8 }
+    ],
+    "entries": [
+      { "col": 0, "row": 2 }, { "col": 0, "row": 4 }, { "col": 0, "row": 6 }
+    ],
+    "goals": [ { "col": 19, "row": 4 } ]
+  },
+  "waves": [
+    { "reward": 25, "groups": [ { "enemy": "sapper", "count": 8, "interval": 1.0, "delay": 0 } ] },
+    { "reward": 25, "groups": [
+      { "enemy": "sapper", "count": 10, "interval": 0.9, "delay": 0 },
+      { "enemy": "gearling", "count": 8, "interval": 0.4, "delay": 4 }
+    ] },
+    { "reward": 30, "groups": [ { "enemy": "hound", "count": 10, "interval": 0.7, "delay": 0 } ] },
+    { "reward": 30, "groups": [
+      { "enemy": "ironclad", "count": 5, "interval": 1.4, "delay": 0 },
+      { "enemy": "sapper", "count": 8, "interval": 0.8, "delay": 2 }
+    ] },
+    { "reward": 35, "groups": [ { "enemy": "skiff", "count": 6, "interval": 1.2, "delay": 0 } ] },
+    { "reward": 35, "groups": [
+      { "enemy": "gearling", "count": 20, "interval": 0.3, "delay": 0 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 3 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 0 },
+      { "enemy": "skiff", "count": 4, "interval": 1.0, "delay": 5 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "sapper", "count": 15, "interval": 0.5, "delay": 0 },
+      { "enemy": "hound", "count": 10, "interval": 0.6, "delay": 4 }
+    ] },
+    { "reward": 45, "groups": [
+      { "enemy": "ironclad", "count": 10, "interval": 0.9, "delay": 0 },
+      { "enemy": "skiff", "count": 6, "interval": 1.2, "delay": 3 },
+      { "enemy": "gearling", "count": 15, "interval": 0.3, "delay": 6 }
+    ] },
+    { "reward": 80, "groups": [
+      { "enemy": "brute", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "ironclad", "count": 6, "interval": 1.2, "delay": 4 },
+      { "enemy": "skiff", "count": 4, "interval": 1.5, "delay": 8 }
+    ] }
+  ],
+  "storyKey": "foundry"
+}

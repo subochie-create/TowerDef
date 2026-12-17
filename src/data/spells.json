@@ -1,0 +1,54 @@
+[
+  {
+    "id": "artillery",
+    "name": "Artillery Strike",
+    "description": "Kestrel radios in a shell burst on the target area.",
+    "hotkey": "q",
+    "cooldown": 25,
+    "targeting": "point",
+    "color": 16747586,
+    "radius": 90,
+    "damage": 120,
+    "unlock": "story"
+  },
+  {
+    "id": "vent",
+    "name": "Steam Vent",
+    "description": "Ruptured pipe blasts ground foes outward and stuns them briefly.",
+    "hotkey": "w",
+    "cooldown": 18,
+    "targeting": "point",
+    "color": 14672105,
+    "radius": 110,
+    "knockback": 90,
+    "stunDuration": 0.8,
+    "unlock": "tree",
+    "unlockNode": "art_1"
+  },
+  {
+    "id": "overclock",
+    "name": "Overclock",
+    "description": "Redline the governors: towers in the area fire far faster for a time.",
+    "hotkey": "e",
+    "cooldown": 30,
+    "targeting": "point",
+    "color": 16172868,
+    "radius": 130,
+    "fireRateMult": 1.5,
+    "duration": 10,
+    "unlock": "tree",
+    "unlockNode": "art_4"
+  },
+  {
+    "id": "repair",
+    "name": "Field Repair",
+    "description": "Engineering crews patch the walls on the line. Restores integrity.",
+    "hotkey": "r",
+    "cooldown": 45,
+    "targeting": "none",
+    "color": 7000140,
+    "repair": 3,
+    "unlock": "tree",
+    "unlockNode": "art_5"
+  }
+]

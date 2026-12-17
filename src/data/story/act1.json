@@ -1,0 +1,49 @@
+{
+  "whistleworks": [
+    {
+      "id": "whistleworks-intro",
+      "title": "Act I — The Whistleworks Gate",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Wren. The Baron's vanguard hit the whistleworks an hour ago. If the gate falls, the foundries fall with it." },
+        { "speaker": "Wren Halloway", "text": "The grid's still holding. Rivets, steam, and whatever we can drag out of the spares locker — that's an army." },
+        { "speaker": "Gideon Marlowe", "text": "Build on the ridges beside the track. Let them march into your barrels." },
+        { "speaker": "Kestrel", "text": "If things go properly sideways, whistle up the sky — I keep an artillery spotter on retainer. Try not to need her." }
+      ]
+    },
+    {
+      "id": "whistleworks-mid",
+      "title": "Held Line",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Their foreman is bringing something heavy down the line. Plated thick — chem and pierce, Wren." },
+        { "speaker": "Wren Halloway", "text": "Then we melt it slowly. Hold the line." }
+      ]
+    },
+    {
+      "id": "whistleworks-outro",
+      "title": "The Gate Holds",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Gate's secure. My spotter stays with your grid — radio code 'Brasshold'. You'll want her for what comes next." },
+        { "speaker": "Wren Halloway", "text": "Artillery on tap. The Baron sent scouts; next time he'll send the foundry legions. We follow him down." }
+      ]
+    }
+  ],
+  "foundry": [
+    {
+      "id": "foundry-intro",
+      "title": "Act II — The Foundry Floor",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "The worker district. Every furnace here feeds the city's heart — and the Baron knows it." },
+        { "speaker": "Wren Halloway", "text": "No fixed tracks down here. We build the maze ourselves. Every wall you see is a detour for them." },
+        { "speaker": "Gideon Marlowe", "text": "And Wren — skiffs from here on. Watch the sky." }
+      ]
+    },
+    {
+      "id": "foundry-outro",
+      "title": "Furnaces Still Burn",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Baron's patrols are thinner now, but meaner. He's saving something for the skybridge." },
+        { "speaker": "Wren Halloway", "text": "Let him. The city breathes because we held this floor." }
+      ]
+    }
+  ]
+}

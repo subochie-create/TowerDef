@@ -1,0 +1,153 @@
+[
+  {
+    "id": "ord_1",
+    "branch": "ordnance",
+    "name": "Reinforced Barrels",
+    "description": "+5% tower damage.",
+    "cost": 10,
+    "effects": { "damage": 0.05 }
+  },
+  {
+    "id": "ord_2",
+    "branch": "ordnance",
+    "name": "Precision Bores",
+    "description": "+5% tower damage and +5% range.",
+    "cost": 20,
+    "requires": ["ord_1"],
+    "effects": { "damage": 0.05, "range": 0.05 }
+  },
+  {
+    "id": "ord_3",
+    "branch": "ordnance",
+    "name": "Explosive Charges",
+    "description": "+20% splash radius.",
+    "cost": 30,
+    "requires": ["ord_2"],
+    "effects": { "splash": 0.2 }
+  },
+  {
+    "id": "ord_cap",
+    "branch": "ordnance",
+    "name": "Omega Rundown",
+    "description": "+15% tower damage. Requires 6 total stars.",
+    "cost": 60,
+    "requires": ["ord_3"],
+    "minStars": 6,
+    "effects": { "damage": 0.15 }
+  },
+  {
+    "id": "eng_1",
+    "branch": "engineering",
+    "name": "Bulk Contracts",
+    "description": "Towers cost 5% less.",
+    "cost": 10,
+    "effects": { "towerCost": -0.05 }
+  },
+  {
+    "id": "eng_2",
+    "branch": "engineering",
+    "name": "Scrap Recycling",
+    "description": "Sell refund 70% → 85%.",
+    "cost": 20,
+    "requires": ["eng_1"],
+    "effects": { "sellRefund": 0.15 }
+  },
+  {
+    "id": "eng_3",
+    "branch": "engineering",
+    "name": "War Bonds",
+    "description": "+50 starting gold each map.",
+    "cost": 25,
+    "requires": ["eng_1"],
+    "effects": { "startGold": 50 }
+  },
+  {
+    "id": "eng_4",
+    "branch": "engineering",
+    "name": "Dividends",
+    "description": "+10% wave reward gold.",
+    "cost": 40,
+    "requires": ["eng_2"],
+    "effects": { "waveGold": 0.1 }
+  },
+  {
+    "id": "art_1",
+    "branch": "artifice",
+    "name": "Pressure Valves",
+    "description": "Unlocks Steam Vent. Spell cooldowns -10%.",
+    "cost": 15,
+    "effects": { "spellCooldown": -0.1 }
+  },
+  {
+    "id": "art_2",
+    "branch": "artifice",
+    "name": "Wide Valves",
+    "description": "Artillery Strike radius +25%.",
+    "cost": 25,
+    "requires": ["art_1"],
+    "effects": { "artilleryRadius": 0.25 }
+  },
+  {
+    "id": "art_3",
+    "branch": "artifice",
+    "name": "Vent Tuning",
+    "description": "Steam Vent radius +20%, stun +0.5s.",
+    "cost": 30,
+    "requires": ["art_2"],
+    "effects": { "ventRadius": 0.2, "ventStun": 0.5 }
+  },
+  {
+    "id": "art_4",
+    "branch": "artifice",
+    "name": "Chrono Governor",
+    "description": "Unlocks Overclock, +5s duration.",
+    "cost": 45,
+    "requires": ["art_3"],
+    "effects": { "overclockDuration": 5 }
+  },
+  {
+    "id": "art_5",
+    "branch": "artifice",
+    "name": "Emergency Patch",
+    "description": "Unlocks Field Repair, +1 integrity restored.",
+    "cost": 40,
+    "requires": ["art_2"],
+    "effects": {}
+  },
+  {
+    "id": "for_1",
+    "branch": "fortification",
+    "name": "Plating",
+    "description": "+3 starting city integrity.",
+    "cost": 15,
+    "effects": { "integrity": 3 }
+  },
+  {
+    "id": "for_2",
+    "branch": "fortification",
+    "name": "Backup Generators",
+    "description": "+3 starting city integrity.",
+    "cost": 25,
+    "requires": ["for_1"],
+    "effects": { "integrity": 3 }
+  },
+  {
+    "id": "for_3",
+    "branch": "fortification",
+    "name": "Rapid Repairs",
+    "description": "+1 integrity per wave completed.",
+    "cost": 40,
+    "requires": ["for_2"],
+    "effects": { "repairPerWave": 1 }
+  },
+  {
+    "id": "for_cap",
+    "branch": "fortification",
+    "name": "Citadel",
+    "description": "+5 starting city integrity. Requires 6 total stars.",
+    "cost": 60,
+    "requires": ["for_3"],
+    "minStars": 6,
+    "effects": { "integrity": 5 }
+  }
+]

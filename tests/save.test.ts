@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+  defaultSave,
+  migrate,
+  memoryStorage,
+  SAVE_KEY,
+  SAVE_VERSION,
+  SaveManager,
+} from '../src/core/SaveManager';
+
+describe('SaveManager', () => {
+  it('returns defaults when nothing is stored', () => {
+    const sm = new SaveManager(memoryStorage());
+    expect(sm.load()).toEqual(defaultSave());
+  });
+
+  it('round-trips data', () => {
+    const storage = memoryStorage();
+    const sm = new SaveManager(storage);
+    sm.update((d) => {
+      d.bp = 42;
+      d.stars['whistleworks'] = 3;
+      d.tree.push('ord_1');
+      d.unlockedSpells.push('vent');
+      d.codex.push('char-wren');
+      d.difficulty = 'master';
+    });
+    const loaded = sm.load();
+    expect(loaded.bp).toBe(42);
+    expect(loaded.stars['whistleworks']).toBe(3);
+    expect(loaded.tree).toEqual(['ord_1']);
+    expect(loaded.unlockedSpells).toEqual(['vent']);
+    expect(loaded.difficulty).toBe('master');
+  });
+
+  it('survives corrupt JSON', () => {
+    const storage = memoryStorage();
+    storage.setItem(SAVE_KEY, '{not json!!');
+    const sm = new SaveManager(storage);
+    expect(sm.load()).toEqual(defaultSave());
+  });
+
+  it('migrates older versions forward', () => {
+    const old = { ...defaultSave(), version: 0, bp: 7 };
+    const migrated = migrate(old);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.bp).toBe(7);
+  });
+
+  it('reset clears storage', () => {
+    const sm = new SaveManager(memoryStorage());
+    sm.update((d) => (d.bp = 5));
+    sm.reset();
+    expect(sm.load().bp).toBe(0);
+  });
+
+  it('totalStars sums best stars', () => {
+    const sm = new SaveManager(memoryStorage());
+    const data = sm.update((d) => {
+      d.stars = { a: 3, b: 2, c: 1 };
+    });
+    expect(sm.totalStars(data)).toBe(6);
+  });
+});

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sapper",
+    "name": "Sapper Drone",
+    "description": "Baseline clockwork infantry. Comes in numbers.",
+    "hp": 55, "speed": 55, "armor": 0, "gold": 6, "leakCost": 1,
+    "flying": false, "color": 11570583, "radius": 10,
+    "poisonResist": 0, "slowResist": 0
+  },
+  {
+    "id": "hound",
+    "name": "Clockwork Hound",
+    "description": "Fast and fragile. Slows only partially work.",
+    "hp": 38, "speed": 110, "armor": 0, "gold": 5, "leakCost": 1,
+    "flying": false, "color": 14251279, "radius": 8,
+    "poisonResist": 0, "slowResist": 0.3
+  },
+  {
+    "id": "ironclad",
+    "name": "Ironclad Walker",
+    "description": "Flat armor reduces every hit. Poison and pierce shine.",
+    "hp": 160, "speed": 40, "armor": 4, "gold": 12, "leakCost": 2,
+    "flying": false, "color": 9082022, "radius": 13,
+    "poisonResist": 0.1, "slowResist": 0
+  },
+  {
+    "id": "gearling",
+    "name": "Gearling Swarm",
+    "description": "Many tiny units. Splash and chain melt them.",
+    "hp": 18, "speed": 85, "armor": 0, "gold": 2, "leakCost": 1,
+    "flying": false, "color": 13218904, "radius": 6,
+    "poisonResist": 0, "slowResist": 0
+  },
+  {
+    "id": "skiff",
+    "name": "Steam Skiff",
+    "description": "Flyer. Ignores the path and most towers. Only AA can touch it.",
+    "hp": 70, "speed": 75, "armor": 0, "gold": 8, "leakCost": 1,
+    "flying": true, "color": 8377576, "radius": 9,
+    "poisonResist": 0, "slowResist": 0.2
+  },
+  {
+    "id": "foreman",
+    "name": "Foreman Grist",
+    "description": "Overseer of the whistleworks shift. Heavily plated.",
+    "hp": 950, "speed": 32, "armor": 6, "gold": 100, "leakCost": 5,
+    "flying": false, "color": 10697531, "radius": 18,
+    "poisonResist": 0.3, "slowResist": 0, "boss": true
+  },
+  {
+    "id": "brute",
+    "name": "Foundry Brute",
+    "description": "Molten-core siege engine. Slow, armored, furious.",
+    "hp": 1400, "speed": 28, "armor": 8, "gold": 150, "leakCost": 6,
+    "flying": false, "color": 7228218, "radius": 20,
+    "poisonResist": 0.4, "slowResist": 0.5, "boss": true
+  },
+  {
+    "id": "cogsworth",
+    "name": "Cogsworth",
+    "description": "The Iron Baron's clockwork champion. Duelist-grade plating.",
+    "hp": 800, "speed": 45, "armor": 5, "gold": 120, "leakCost": 4,
+    "flying": false, "color": 10182838, "radius": 14,
+    "poisonResist": 0.2, "slowResist": 0.4, "boss": true
+  }
+]

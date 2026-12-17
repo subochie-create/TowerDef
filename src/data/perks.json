@@ -1,0 +1,56 @@
+[
+  {
+    "id": "perk_dmg",
+    "name": "Hot Barrels",
+    "description": "+10% tower damage for this map.",
+    "effect": { "damageMult": 1.1 }
+  },
+  {
+    "id": "perk_rate",
+    "name": "Oiled Gears",
+    "description": "+10% tower fire rate for this map.",
+    "effect": { "fireRateMult": 1.1 }
+  },
+  {
+    "id": "perk_range",
+    "name": "Long optics",
+    "description": "+10% tower range for this map.",
+    "effect": { "rangeMult": 1.1 }
+  },
+  {
+    "id": "perk_gold",
+    "name": "Emergency Coffer",
+    "description": "+100 gold, right now.",
+    "effect": { "gold": 100 }
+  },
+  {
+    "id": "perk_integrity",
+    "name": "Sandbags & Scrap",
+    "description": "+2 city integrity.",
+    "effect": { "integrity": 2 }
+  },
+  {
+    "id": "perk_wavegold",
+    "name": "War Bonds",
+    "description": "The next wave pays double.",
+    "effect": { "waveGoldMult": 2 }
+  },
+  {
+    "id": "perk_spellcd",
+    "name": "Loose Valves",
+    "description": "Spell cooldowns -20% for this map.",
+    "effect": { "spellCdMult": 0.8 }
+  },
+  {
+    "id": "perk_interest",
+    "name": "Interest Engine",
+    "description": "+3 gold per second for this map.",
+    "effect": { "goldPerSec": 3 }
+  },
+  {
+    "id": "perk_scavengers",
+    "name": "Scavenger Crews",
+    "description": "+1 city integrity per wave completed for this map.",
+    "effect": { "repairPerWave": 1 }
+  }
+]

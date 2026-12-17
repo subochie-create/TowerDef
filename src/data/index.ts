@@ -1,0 +1,50 @@
+/**
+ * Typed access to all game data. Content lives in JSON; this module is the
+ * single typed entry point systems use.
+ */
+import type {
+  CodexEntry,
+  EnemyDef,
+  MapDef,
+  PerkDef,
+  SkillNodeDef,
+  SpellDef,
+  StoryBeat,
+  TowerDef,
+} from '../core/types';
+
+import towersJson from './towers.json';
+import enemiesJson from './enemies.json';
+import spellsJson from './spells.json';
+import perksJson from './perks.json';
+import skilltreeJson from './skilltree.json';
+import whistleworksJson from './maps/01-whistleworks.json';
+import foundryJson from './maps/02-foundry-floor.json';
+import storyJson from './story/act1.json';
+import codexJson from './codex.json';
+
+export const TOWERS = towersJson as TowerDef[];
+export const ENEMIES = enemiesJson as EnemyDef[];
+export const SPELLS = spellsJson as SpellDef[];
+export const PERKS = perksJson as PerkDef[];
+export const SKILL_NODES = skilltreeJson as SkillNodeDef[];
+export const CODEX = codexJson as CodexEntry[];
+
+export const MAPS: MapDef[] = ([whistleworksJson, foundryJson] as MapDef[]).sort(
+  (a, b) => a.order - b.order,
+);
+
+/** storyKey → beats (intro/mid/outro in playback order) */
+export const STORY = storyJson as Record<string, StoryBeat[]>;
+
+export const towerById = new Map(TOWERS.map((t) => [t.id, t]));
+export const enemyById = new Map(ENEMIES.map((e) => [e.id, e]));
+export const spellById = new Map(SPELLS.map((s) => [s.id, s]));
+export const nodeById = new Map(SKILL_NODES.map((n) => [n.id, n]));
+export const mapById = new Map(MAPS.map((m) => [m.id, m]));
+export const codexById = new Map(CODEX.map((c) => [c.id, c]));
+
+export function beatsFor(storyKey: string | undefined): StoryBeat[] {
+  if (!storyKey) return [];
+  return STORY[storyKey] ?? [];
+}

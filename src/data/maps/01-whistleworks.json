@@ -1,0 +1,49 @@
+{
+  "id": "whistleworks",
+  "name": "Whistleworks Gate",
+  "act": 1,
+  "order": 1,
+  "type": "fixed",
+  "description": "The outer gate of the whistleworks district. A single winding track — hold it with rivets and steam.",
+  "paths": [
+    [
+      { "x": -32, "y": 352 },
+      { "x": 160, "y": 352 },
+      { "x": 160, "y": 160 },
+      { "x": 480, "y": 160 },
+      { "x": 480, "y": 544 },
+      { "x": 800, "y": 544 },
+      { "x": 800, "y": 256 },
+      { "x": 1088, "y": 256 },
+      { "x": 1088, "y": 480 },
+      { "x": 1312, "y": 480 }
+    ]
+  ],
+  "pathWidth": 48,
+  "waves": [
+    { "reward": 25, "groups": [ { "enemy": "sapper", "count": 8, "interval": 1.0, "delay": 0 } ] },
+    { "reward": 25, "groups": [ { "enemy": "sapper", "count": 10, "interval": 0.9, "delay": 0 } ] },
+    { "reward": 30, "groups": [ { "enemy": "hound", "count": 8, "interval": 0.7, "delay": 0 } ] },
+    { "reward": 30, "groups": [
+      { "enemy": "sapper", "count": 10, "interval": 0.8, "delay": 0 },
+      { "enemy": "hound", "count": 4, "interval": 0.7, "delay": 3 }
+    ] },
+    { "reward": 35, "groups": [ { "enemy": "ironclad", "count": 6, "interval": 1.4, "delay": 0 } ] },
+    { "reward": 35, "groups": [ { "enemy": "gearling", "count": 20, "interval": 0.3, "delay": 0 } ] },
+    { "reward": 40, "groups": [
+      { "enemy": "hound", "count": 10, "interval": 0.5, "delay": 0 },
+      { "enemy": "ironclad", "count": 4, "interval": 1.4, "delay": 4 }
+    ] },
+    { "reward": 40, "groups": [
+      { "enemy": "sapper", "count": 12, "interval": 0.6, "delay": 0 },
+      { "enemy": "gearling", "count": 12, "interval": 0.35, "delay": 2 }
+    ] },
+    { "reward": 45, "groups": [ { "enemy": "ironclad", "count": 10, "interval": 1.0, "delay": 0 } ] },
+    { "reward": 60, "groups": [
+      { "enemy": "foreman", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "sapper", "count": 12, "interval": 0.8, "delay": 1 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 5 }
+    ] }
+  ],
+  "storyKey": "whistleworks"
+}
