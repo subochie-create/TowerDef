@@ -11,6 +11,8 @@ export interface DialogueSceneData {
   /** explicit lines (overrides beatId) */
   lines?: DialogueLine[];
   title?: string;
+  /** cinematic act card shown before the dialogue (e.g. "Act II — …") */
+  cardTitle?: string;
   /** beat ids to mark as seen when the dialogue opens */
   markSeen?: string[];
   /** true → resume the paused BattleScene when finished */
@@ -43,7 +45,7 @@ export class DialogueScene extends Phaser.Scene {
 
     const beat = data.beatId ? beatById(data.beatId) : undefined;
     const lines = data.lines ?? beat?.lines ?? [];
-    if (lines.length === 0) {
+    if (lines.length === 0 && !data.cardTitle) {
       this.finish(data);
       return;
     }
@@ -62,6 +64,49 @@ export class DialogueScene extends Phaser.Scene {
       if (entryId) bus.emit('codex:unlock', { entryId });
     }
 
+    if (data.cardTitle) {
+      this.showActCard(data.cardTitle, () => this.spawnBox(data, lines));
+    } else {
+      this.spawnBox(data, lines);
+    }
+  }
+
+  /** Cinematic act transition card: title fades/scales in, then hands over. */
+  private showActCard(title: string, onDone: () => void): void {
+    const t = this.add
+      .text(640, 340, title, {
+        fontFamily: 'monospace',
+        fontSize: '34px',
+        color: '#d9a441',
+        align: 'center',
+        wordWrap: { width: 900 },
+      })
+      .setOrigin(0.5)
+      .setDepth(125)
+      .setAlpha(0)
+      .setScale(0.92);
+    const s = this.add
+      .text(640, 396, 'BRASSHOLD SIEGE', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#8292b0',
+      })
+      .setOrigin(0.5)
+      .setDepth(125)
+      .setAlpha(0);
+    this.tweens.add({ targets: [t, s], alpha: 1, duration: 320 });
+    this.tweens.add({ targets: t, scale: 1, duration: 420, ease: 'Cubic.easeOut' });
+    this.time.delayedCall(1500, () => {
+      this.tweens.add({ targets: [t, s], alpha: 0, duration: 350, onComplete: onDone });
+    });
+  }
+
+  private spawnBox(data: DialogueSceneData, lines: DialogueLine[]): void {
+    if (lines.length === 0) {
+      this.finish(data);
+      return;
+    }
+    const beat = data.beatId ? beatById(data.beatId) : undefined;
     this.box = new DialogueBox(this, {
       title: data.title ?? beat?.title,
       lines,

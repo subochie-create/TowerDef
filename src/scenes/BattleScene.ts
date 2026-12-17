@@ -130,6 +130,9 @@ export class BattleScene extends Phaser.Scene {
   private smogTop!: Phaser.GameObjects.Graphics;
   private smog: { x: number; y: number; v: number; a: number }[] = [];
   private lightningTimer = 8;
+  /** aqueduct easter egg: a steam locomotive crosses between waves */
+  private trainX = -1;
+  private trainTimer = 12;
 
   private gold = 0;
   private integrity = 0;
@@ -272,6 +275,8 @@ export class BattleScene extends Phaser.Scene {
           }))
         : [];
     this.lightningTimer = 6 + Math.random() * 8;
+    this.trainX = -1;
+    this.trainTimer = 8 + Math.random() * 8;
 
     this.decalG = this.add.graphics().setDepth(1);
     this.shadowG = this.add.graphics().setDepth(2);
@@ -648,6 +653,26 @@ export class BattleScene extends Phaser.Scene {
       },
     });
     audio.play('boom', { volume: 0.1, rate: 0.5 });
+  }
+
+  /** Locomotive silhouette for the aqueduct easter egg. */
+  private drawTrain(x: number, y: number): void {
+    const g = this.envG;
+    const body = 0x17110b;
+    // short rail stretch under the train
+    g.lineStyle(2, 0x241a12, 0.8).lineBetween(x - 75, y + 14, x + 75, y + 14);
+    // boiler, cab, stack
+    g.fillStyle(body, 0.92);
+    g.fillRect(x - 48, y - 8, 64, 18);
+    g.fillRect(x + 16, y - 18, 24, 28);
+    g.fillRect(x - 42, y - 20, 9, 13);
+    // wheels
+    g.fillStyle(0x0d0a07, 0.95);
+    g.fillCircle(x - 34, y + 11, 5);
+    g.fillCircle(x - 14, y + 11, 5);
+    g.fillCircle(x + 26, y + 11, 6);
+    // cab window light
+    g.fillStyle(0xffd369, 0.55).fillRect(x + 22, y - 12, 8, 6);
   }
 
   // ---------------------------------------------------------------- events
@@ -1821,6 +1846,35 @@ export class BattleScene extends Phaser.Scene {
       if (this.lightningTimer <= 0) {
         this.lightningTimer = 7 + Math.random() * 9;
         this.strikeLightning();
+      }
+    }
+
+    // aqueduct easter egg: a steam locomotive crosses between waves
+    if (this.map.id === 'aqueduct') {
+      const y = PLAY_TOP + 34;
+      if (this.trainX < 0) {
+        const betweenWaves =
+          !this.gameOver &&
+          (this.director.state === 'intermission' || this.director.state === 'pre');
+        if (betweenWaves) {
+          this.trainTimer -= dt;
+          if (this.trainTimer <= 0) this.trainX = -90;
+        }
+      } else {
+        this.trainX += 95 * dt;
+        if (Math.random() < dt * 9) {
+          this.spawnParticle(this.trainX - 38, y - 22, 'steam', 0xd8d3c8, 1.4, 3, {
+            vx: -14 - Math.random() * 8,
+            vy: -18 - Math.random() * 8,
+            grow: 6,
+            alpha: 0.5,
+          });
+        }
+        this.drawTrain(this.trainX, y);
+        if (this.trainX > GAME_W + 120) {
+          this.trainX = -1;
+          this.trainTimer = 20 + Math.random() * 16;
+        }
       }
     }
 

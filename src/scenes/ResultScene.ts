@@ -5,6 +5,7 @@ import { GAME_W, GAME_H } from '../core/types';
 import { MAPS, beatsFor, mapById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { drawBrassFrame } from '../ui/panel';
 
 export interface ResultData {
   mapId: string;
@@ -34,43 +35,34 @@ export class ResultScene extends Phaser.Scene {
     }
 
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBrassFrame(this, GAME_W / 2, GAME_H / 2, GAME_W - 28, GAME_H - 28, 1);
 
-    this.add
+    const title = this.add
       .text(GAME_W / 2, 130, data.won ? 'VICTORY' : 'DEFEAT', {
         fontFamily: 'monospace',
         fontSize: '56px',
         color: data.won ? '#6ab04c' : '#eb4d5b',
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(1)
+      .setAlpha(0)
+      .setScale(1.25);
+    this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 380, ease: 'Cubic.easeOut' });
 
-    this.add
+    const sub = this.add
       .text(GAME_W / 2, 195, `${map.name} — ${map.waves.length} waves`, {
         fontFamily: 'monospace',
         fontSize: '18px',
         color: '#8292b0',
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(1)
+      .setAlpha(0);
+    this.tweens.add({ targets: sub, alpha: 1, delay: 200, duration: 300 });
 
     if (data.won) {
-      const starText = '★'.repeat(data.stars) + '☆'.repeat(3 - data.stars);
-      this.add
-        .text(GAME_W / 2, 260, starText, {
-          fontFamily: 'monospace',
-          fontSize: '44px',
-          color: '#d9a441',
-        })
-        .setOrigin(0.5)
-        .setDepth(1);
-      this.add
-        .text(GAME_W / 2, 320, `Leaks: ${data.leaks}   ·   Blueprint Points: +${data.stars > 0 ? this.lastBp : 0}`, {
-          fontFamily: 'monospace',
-          fontSize: '17px',
-          color: '#6fc3df',
-        })
-        .setOrigin(0.5)
-        .setDepth(1);
+      this.renderStars(data.stars);
+      this.renderBpRollup(data.leaks);
     } else {
       this.add
         .text(GAME_W / 2, 270, 'The line broke. Regroup and try again.', {
@@ -98,6 +90,72 @@ export class ResultScene extends Phaser.Scene {
   }
 
   private lastBp = 0;
+
+  /** Stars pop in one by one; earned ones get a shine sweep afterwards. */
+  private renderStars(stars: number): void {
+    for (let i = 0; i < 3; i++) {
+      const earned = i < stars;
+      const star = this.add
+        .text(GAME_W / 2 + (i - 1) * 70, 260, earned ? '★' : '☆', {
+          fontFamily: 'monospace',
+          fontSize: '44px',
+          color: earned ? '#d9a441' : '#3a4664',
+        })
+        .setOrigin(0.5)
+        .setDepth(1)
+        .setAlpha(0)
+        .setScale(earned ? 0 : 1);
+      const cfg: Phaser.Types.Tweens.TweenBuilderConfig = {
+        targets: star,
+        alpha: 1,
+        duration: earned ? 320 : 280,
+        delay: 350 + i * 260,
+        ease: 'Back.easeOut',
+      };
+      if (earned) cfg.scale = 1;
+      this.tweens.add(cfg);
+    }
+    if (stars === 0) return;
+    const shine = this.add
+      .rectangle(GAME_W / 2 - 150, 260, 30, 110, 0xffffff, 0)
+      .setRotation(-0.3)
+      .setDepth(2)
+      .setBlendMode(Phaser.BlendModes.ADD);
+    this.tweens.add({
+      targets: shine,
+      x: GAME_W / 2 + 150,
+      duration: 550,
+      delay: 350 + 2 * 260 + 200,
+      ease: 'Sine.easeInOut',
+      onUpdate: (tw) => {
+        shine.setAlpha(Math.sin(tw.progress * Math.PI) * 0.28);
+      },
+      onComplete: () => shine.destroy(),
+    });
+  }
+
+  /** Blueprint Points count up after the stars land. */
+  private renderBpRollup(leaks: number): void {
+    const label = this.add
+      .text(GAME_W / 2, 320, `Leaks: ${leaks}   ·   Blueprint Points: +0`, {
+        fontFamily: 'monospace',
+        fontSize: '17px',
+        color: '#6fc3df',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+    const proxy = { v: 0 };
+    this.tweens.add({
+      targets: proxy,
+      v: this.lastBp,
+      duration: 800,
+      delay: 700,
+      ease: 'Cubic.easeOut',
+      onUpdate: () => {
+        label.setText(`Leaks: ${leaks}   ·   Blueprint Points: +${Math.round(proxy.v)}`);
+      },
+    });
+  }
 
   /**
    * Persist stars/BP/completion. Ironman unlock: full Master campaign.

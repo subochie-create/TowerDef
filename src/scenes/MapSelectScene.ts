@@ -183,6 +183,8 @@ export class MapSelectScene extends Phaser.Scene {
     if (intro && !save.seenStories.includes(intro.id)) {
       this.scene.start('DialogueScene', {
         beatId: intro.id,
+        // new act → cinematic title card before the interlude
+        cardTitle: intro.title.startsWith('Act') ? intro.title : undefined,
         nextScene: 'BattleScene',
         nextData: battleData,
       });
