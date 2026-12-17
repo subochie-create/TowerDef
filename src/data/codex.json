@@ -12,6 +12,8 @@
   { "id": "tower-cryo", "category": "tower", "title": "Cryo Vent", "text": "Vents supercooled refrigerant mist. Damage is almost beside the point — everything it touches crawls." },
   { "id": "tower-chem", "category": "tower", "title": "Chem Sprayer", "text": "Corrosive alchemist's brew, atomized. The poison eats through plating that shrugs off rivets." },
   { "id": "tower-longbarrel", "category": "tower", "title": "Long Barrel", "text": "A rail-spike sniper carved from a mining drill. Punches armor like paper, at ranges nothing else enjoys." },
+  { "id": "tower-flak", "category": "tower", "title": "Flak Mortar", "text": "Time-fused shells that burst into shrapnel clouds. The sky is no longer safe for skiffs." },
+  { "id": "tower-workshop", "category": "tower", "title": "Clockwork Workshop", "text": "A mobile repair-and-tuning crew. It never fires; everything around it fires better." },
   { "id": "enemy-sapper", "category": "enemy", "title": "Sapper Drone", "text": "Baseline clockwork infantry, wound up and marched at the gate." },
   { "id": "enemy-hound", "category": "enemy", "title": "Clockwork Hound", "text": "Spring-driven sprinters. Hard to pin down, harder to slow." },
   { "id": "enemy-ironclad", "category": "enemy", "title": "Ironclad Walker", "text": "Walking casemates. Flat armor reduces every hit — bring poison or pierce." },

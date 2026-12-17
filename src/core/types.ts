@@ -77,6 +77,12 @@ export interface TierStats {
   poisonDps?: number;
   poisonDuration?: number;
   armorPierce?: number;
+  /** support towers: buff other towers inside this radius (non-stacking, best wins) */
+  support?: {
+    auraRadius: number;
+    fireRateBonus: number;
+    rangeBonus: number;
+  };
 }
 
 export interface TowerDef {

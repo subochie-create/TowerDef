@@ -37,44 +37,46 @@ export class TowerPanel {
       .setDepth(60);
     scene.add.rectangle(GAME_W / 2, 641, GAME_W, 2, 0x4a5878, 1).setDepth(60);
 
-    const slotW = 160;
-    const totalW = towers.length * slotW;
-    const startX = (GAME_W - totalW) / 2 + slotW / 2;
+    // Layout: reserve a left strip for the SpellBar, then split the rest.
+    const SPELL_STRIP = 180;
+    const slotW = Math.floor((GAME_W - SPELL_STRIP) / towers.length);
+    const startX = SPELL_STRIP + slotW / 2;
 
     towers.forEach((def, i) => {
       const x = startX + i * slotW;
       const y = 640 + h / 2;
 
       const bg = scene.add
-        .rectangle(x, y, slotW - 12, h - 16, 0x1b2333, 1)
+        .rectangle(x, y, slotW - 8, h - 16, 0x1b2333, 1)
         .setStrokeStyle(1, 0x3a4664, 1)
         .setDepth(61)
         .setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => cb.onSelect(def.id));
 
       const icon = scene.add
-        .rectangle(x - slotW / 2 + 30, y, 22, 22, def.color, 1)
+        .rectangle(x - slotW / 2 + 24, y, 20, 20, def.color, 1)
         .setDepth(62);
       const name = scene.add
-        .text(x - slotW / 2 + 48, y - 14, def.name, {
+        .text(x - slotW / 2 + 40, y - 13, def.name, {
           fontFamily: 'monospace',
-          fontSize: '13px',
+          fontSize: '11px',
           color: '#eaf6f6',
+          wordWrap: { width: slotW - 52 },
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const cost = scene.add
-        .text(x - slotW / 2 + 48, y + 10, `⚙ ${costOf(def.id)}`, {
+        .text(x - slotW / 2 + 40, y + 14, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#d9a441',
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const hotkey = scene.add
-        .text(x + slotW / 2 - 22, y - 14, `[${def.hotkey}]`, {
+        .text(x + slotW / 2 - 20, y + 14, `[${def.hotkey}]`, {
           fontFamily: 'monospace',
-          fontSize: '11px',
+          fontSize: '10px',
           color: '#8292b0',
         })
         .setOrigin(0.5)

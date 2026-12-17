@@ -32,6 +32,10 @@ export class Tower {
   overclockTimer = 0;
   overclockMult = 1;
 
+  /** support-aura bonuses (set by BattleScene.refreshAuras) */
+  auraFireRate = 0;
+  auraRange = 0;
+
   readonly sprite: Phaser.GameObjects.Image;
   private readonly ring: Phaser.GameObjects.Graphics;
 
@@ -67,7 +71,7 @@ export class Tower {
   }
 
   get range(): number {
-    return this.stats.range * (1 + this.mods.range) * this.perks.range;
+    return this.stats.range * (1 + this.mods.range) * (1 + this.auraRange) * this.perks.range;
   }
 
   get damage(): number {
@@ -76,7 +80,16 @@ export class Tower {
 
   get fireRate(): number {
     const oc = this.overclockTimer > 0 ? this.overclockMult : 1;
-    return this.stats.fireRate * this.perks.fireRate * oc;
+    return this.stats.fireRate * (1 + this.auraFireRate) * this.perks.fireRate * oc;
+  }
+
+  /** true for support towers (Clockwork Workshop): they don't attack. */
+  get isSupport(): boolean {
+    return this.def.tiers[0].support !== undefined;
+  }
+
+  get support() {
+    return this.stats.support;
   }
 
   get splashRadius(): number {
@@ -153,10 +166,11 @@ export class Tower {
   showRange(show: boolean): void {
     this.ring.clear();
     if (!show) return;
-    this.ring.lineStyle(2, 0xffffff, 0.35);
-    this.ring.strokeCircle(this.x, this.y, this.range);
-    this.ring.fillStyle(0xffffff, 0.05);
-    this.ring.fillCircle(this.x, this.y, this.range);
+    const radius = this.isSupport ? (this.support?.auraRadius ?? 0) : this.range;
+    this.ring.lineStyle(2, this.isSupport ? 0x9b7fc3 : 0xffffff, 0.35);
+    this.ring.strokeCircle(this.x, this.y, radius);
+    this.ring.fillStyle(this.isSupport ? 0x9b7fc3 : 0xffffff, 0.05);
+    this.ring.fillCircle(this.x, this.y, radius);
   }
 
   destroy(): void {

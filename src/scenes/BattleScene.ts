@@ -19,6 +19,7 @@ import { enemyById, mapById, towerById, PERKS, SPELLS, TOWERS } from '../data';
 import { Enemy } from '../entities/Enemy';
 import { Projectile, type ProjectileSpec } from '../entities/Projectile';
 import { Tower, type TowerPerkMults } from '../entities/Tower';
+import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
 import {
@@ -331,12 +332,11 @@ export class BattleScene extends Phaser.Scene {
     });
 
     const kb = this.input.keyboard!;
-    kb.on('keydown-ONE', () => this.startPlacement(TOWERS[0].id));
-    kb.on('keydown-TWO', () => this.startPlacement(TOWERS[1].id));
-    kb.on('keydown-THREE', () => this.startPlacement(TOWERS[2].id));
-    kb.on('keydown-FOUR', () => this.startPlacement(TOWERS[3].id));
-    kb.on('keydown-FIVE', () => this.startPlacement(TOWERS[4].id));
-    kb.on('keydown-SIX', () => this.startPlacement(TOWERS[5].id));
+    const NUM_KEY_NAMES = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'] as const;
+    TOWERS.forEach((def, i) => {
+      const keyName = NUM_KEY_NAMES[i];
+      if (keyName) kb.on(`keydown-${keyName}`, () => this.startPlacement(def.id));
+    });
     kb.on('keydown-ESC', () => {
       this.cancelPlacement();
       this.targetingSpell = null;
@@ -407,9 +407,12 @@ export class BattleScene extends Phaser.Scene {
     if (!spot) return;
     const ok = this.canPlaceAt(spot.x, spot.y, spot.cell);
     const color = ok ? 0x6ab04c : 0xeb4d5b;
+    const previewRange = def.tiers[0].support
+      ? def.tiers[0].support.auraRadius
+      : def.tiers[0].range;
     this.ghost.fillStyle(def.color, 0.5).fillRect(spot.x - 16, spot.y - 16, 32, 32);
     this.ghost.lineStyle(2, color, 0.9).strokeRect(spot.x - 17, spot.y - 17, 34, 34);
-    this.ghost.lineStyle(1, color, 0.35).strokeCircle(spot.x, spot.y, def.tiers[0].range);
+    this.ghost.lineStyle(1, color, 0.35).strokeCircle(spot.x, spot.y, previewRange);
   }
 
   /** Snap a free click to a grid cell (open maps) or return the raw point. */
@@ -474,6 +477,7 @@ export class BattleScene extends Phaser.Scene {
       this.grid.towers.add(spot.cell);
       this.rerouteGroundEnemies();
     }
+    this.refreshAuras();
     bus.emit('tower:placed', { towerId: def.id });
     bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
     audio.play('place', { volume: 0.4 });
@@ -544,6 +548,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('gold:changed', { gold: this.gold, delta: -cost });
     t.applyUpgrade();
     audio.play('upgrade', { volume: 0.35 });
+    this.refreshAuras();
     this.selectionPanel.refresh();
   }
 
@@ -559,7 +564,29 @@ export class BattleScene extends Phaser.Scene {
     t.destroy();
     this.towers = this.towers.filter((x) => x !== t);
     this.deselect();
+    this.refreshAuras();
     if (this.map.type === 'open') this.rerouteGroundEnemies();
+  }
+
+  /** Recompute support-aura bonuses (workshops don't stack; best covers each tower). */
+  private refreshAuras(): void {
+    const sources = this.towers.filter((t) => t.isSupport).map((t) => ({
+      x: t.x,
+      y: t.y,
+      radius: t.support?.auraRadius ?? 0,
+      fireRateBonus: t.support?.fireRateBonus ?? 0,
+      rangeBonus: t.support?.rangeBonus ?? 0,
+    }));
+    for (const t of this.towers) {
+      if (t.isSupport) {
+        t.auraFireRate = 0;
+        t.auraRange = 0;
+        continue;
+      }
+      const bonus = bestAura(sources, t);
+      t.auraFireRate = bonus.fireRate;
+      t.auraRange = bonus.range;
+    }
   }
 
   // ------------------------------------------------------------------ waves

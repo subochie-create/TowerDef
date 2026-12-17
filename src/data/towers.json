@@ -100,5 +100,39 @@
       { "damage": 110, "range": 330, "fireRate": 0.55, "upgradeCost": 220, "armorPierce": 6 },
       { "damage": 180, "range": 360, "fireRate": 0.6, "upgradeCost": null, "armorPierce": 8 }
     ]
+  },
+  {
+    "id": "flak",
+    "name": "Flak Mortar",
+    "description": "Rapid flak bursts with light splash. Shreds fliers; useless against ground.",
+    "hotkey": "7",
+    "color": 12604733,
+    "buildCost": 120,
+    "targetsAir": true,
+    "targetsGround": false,
+    "instant": false,
+    "projectileSpeed": 640,
+    "tiers": [
+      { "damage": 9, "range": 190, "fireRate": 3.5, "upgradeCost": 100, "splashRadius": 28 },
+      { "damage": 15, "range": 210, "fireRate": 4, "upgradeCost": 180, "splashRadius": 32 },
+      { "damage": 24, "range": 230, "fireRate": 4.5, "upgradeCost": null, "splashRadius": 36 }
+    ]
+  },
+  {
+    "id": "workshop",
+    "name": "Clockwork Workshop",
+    "description": "Support aura: nearby towers fire faster and reach further. Cannot attack.",
+    "hotkey": "8",
+    "color": 10190787,
+    "buildCost": 140,
+    "targetsAir": false,
+    "targetsGround": false,
+    "instant": false,
+    "projectileSpeed": 0,
+    "tiers": [
+      { "damage": 0, "range": 0, "fireRate": 0, "upgradeCost": 120, "support": { "auraRadius": 130, "fireRateBonus": 0.15, "rangeBonus": 0.1 } },
+      { "damage": 0, "range": 0, "fireRate": 0, "upgradeCost": 200, "support": { "auraRadius": 150, "fireRateBonus": 0.22, "rangeBonus": 0.14 } },
+      { "damage": 0, "range": 0, "fireRate": 0, "upgradeCost": null, "support": { "auraRadius": 170, "fireRateBonus": 0.3, "rangeBonus": 0.18 } }
+    ]
   }
 ]

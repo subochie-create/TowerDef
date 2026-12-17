@@ -97,24 +97,46 @@ export class SelectionPanel {
     const t = this.tower;
     if (!t) return;
     this.title.setText(`${t.def.name} · Tier ${t.tier + 1}`);
-    const extra: string[] = [];
-    if (t.stats.splashRadius) extra.push(`splash ${Math.round(t.splashRadius)}`);
-    if (t.stats.chainJumps) extra.push(`chain ×${t.stats.chainJumps}`);
-    if (t.stats.slowFactor) extra.push(`slow ${Math.round((1 - t.stats.slowFactor) * 100)}%`);
-    if (t.stats.poisonDps) extra.push(`poison ${t.stats.poisonDps}/s`);
-    if (t.stats.armorPierce) extra.push(`pierce ${t.stats.armorPierce}`);
-    this.stats.setText(
-      [
-        `damage   ${t.damage.toFixed(0)}`,
-        `rate     ${t.fireRate.toFixed(2)}/s`,
-        `range    ${t.range.toFixed(0)}`,
-        extra.length ? extra.join('  ') : '',
-        t.def.targetsAir ? 'hits air' : 'ground only',
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    );
-    this.targetingBtn.setText(`Targeting: ${t.targeting}`);
+
+    if (t.isSupport && t.support) {
+      this.stats.setText(
+        [
+          `aura radius  ${t.support.auraRadius}`,
+          `+${Math.round(t.support.fireRateBonus * 100)}% fire rate`,
+          `+${Math.round(t.support.rangeBonus * 100)}% range`,
+          '',
+          'does not attack',
+        ].join('\n'),
+      );
+      this.targetingBtn.setText('Support aura (passive)');
+      this.targetingBtn.setEnabled(false);
+    } else {
+      const extra: string[] = [];
+      if (t.stats.splashRadius) extra.push(`splash ${Math.round(t.splashRadius)}`);
+      if (t.stats.chainJumps) extra.push(`chain ×${t.stats.chainJumps}`);
+      if (t.stats.slowFactor) extra.push(`slow ${Math.round((1 - t.stats.slowFactor) * 100)}%`);
+      if (t.stats.poisonDps) extra.push(`poison ${t.stats.poisonDps}/s`);
+      if (t.stats.armorPierce) extra.push(`pierce ${t.stats.armorPierce}`);
+      this.stats.setText(
+        [
+          `damage   ${t.damage.toFixed(0)}`,
+          `rate     ${t.fireRate.toFixed(2)}/s`,
+          `range    ${t.range.toFixed(0)}`,
+          extra.length ? extra.join('  ') : '',
+          t.def.targetsAir && t.def.targetsGround
+            ? 'hits air + ground'
+            : t.def.targetsAir
+              ? 'air only'
+              : t.def.targetsGround
+                ? 'ground only'
+                : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      this.targetingBtn.setText(`Targeting: ${t.targeting}`);
+      this.targetingBtn.setEnabled(true);
+    }
 
     if (t.maxTier) {
       this.upgradeBtn.setText('Max tier');

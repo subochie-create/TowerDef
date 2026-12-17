@@ -212,7 +212,7 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 **Deviations so far:**
 - *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
 - *Ironman* = Master rules with **1 integrity, no continues** (a defeat restarts the map; campaign stars/BP are kept).
-- Flak Mortar & Clockwork Workshop remain **stretch goals** (6 of 8 towers shipped).
+- ~~Flak Mortar & Clockwork Workshop remain stretch goals~~ — **shipped in v0.7.0** (8/8 towers): Flak Mortar = rapid AA specialist with light splash; Clockwork Workshop = non-attacking support aura (+fire rate/+range to covered towers, best-wins, never stacks).
 - Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9 (bastion: 4/7/10).
 - Map 6 "hybrid" shipped as an **open-field fortress** (3 breach points, chokepoint walls) ending with dual bosses (Iron Colossus + War Zeppelin Leviathan) rather than literal two-phase maps.
 - Audio is **procedurally synthesized** (`scripts/gen-audio.mjs`, zero license risk) instead of downloaded packs; music deferred.
