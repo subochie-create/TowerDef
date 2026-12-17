@@ -38,6 +38,8 @@ export class Tower {
 
   readonly sprite: Phaser.GameObjects.Image;
   private readonly ring: Phaser.GameObjects.Graphics;
+  private readonly deco: Phaser.GameObjects.Graphics;
+  private spinAngle = 0;
 
   constructor(
     scene: Phaser.Scene,
@@ -60,6 +62,41 @@ export class Tower {
       .setDepth(5)
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);
+    this.deco = scene.add.graphics().setDepth(6);
+    this.refreshDeco();
+  }
+
+  /** Rotate the turret toward a world point. */
+  aimAt(x: number, y: number): void {
+    this.sprite.rotation = Math.atan2(y - this.y, x - this.x);
+  }
+
+  /** Tier pips, tier-3 core glow, spinning workshop gear. */
+  refreshDeco(): void {
+    const g = this.deco;
+    g.clear();
+    for (let i = 0; i <= this.tier; i++) {
+      g.fillStyle(0xd9a441, 0.9);
+      g.fillCircle(this.x - 8 + i * 8, this.y + 20, 2.5);
+    }
+    if (this.tier === 2) {
+      g.fillStyle(this.def.color, 0.35);
+      g.fillCircle(this.x, this.y, 7);
+    }
+    if (this.isSupport) {
+      g.lineStyle(2, this.def.color, 0.8);
+      for (let a = 0; a < 6; a++) {
+        const ang = this.spinAngle + (a / 6) * Math.PI * 2;
+        g.strokeCircle(this.x + Math.cos(ang) * 15, this.y + Math.sin(ang) * 15, 3);
+      }
+    }
+  }
+
+  /** Workshop gears turn while the aura is live. */
+  spin(dt: number): void {
+    if (!this.isSupport) return;
+    this.spinAngle += dt * 1.5;
+    this.refreshDeco();
   }
 
   get stats(): TierStats {
@@ -112,6 +149,7 @@ export class Tower {
     this.invested += cost;
     this.tier++;
     this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
+    this.refreshDeco();
   }
 
   /** Pick a target per targeting mode. `enemies` must be current & alive. */
@@ -176,5 +214,6 @@ export class Tower {
   destroy(): void {
     this.sprite.destroy();
     this.ring.destroy();
+    this.deco.destroy();
   }
 }

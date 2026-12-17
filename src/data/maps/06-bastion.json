@@ -68,5 +68,6 @@
       { "enemy": "skiff", "count": 8, "interval": 0.9, "delay": 8 }
     ] }
   ],
-  "storyKey": "bastion"
+  "storyKey": "bastion",
+  "atmosphere": { "gradingColor": 2756114, "gradingAlpha": 0.3, "particles": "embers", "lightPools": 5 }
 }

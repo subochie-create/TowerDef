@@ -54,5 +54,6 @@
       { "enemy": "ironclad", "count": 6, "interval": 1.2, "delay": 6 }
     ] }
   ],
-  "storyKey": "skybridge"
+  "storyKey": "skybridge",
+  "atmosphere": { "gradingColor": 1713200, "gradingAlpha": 0.26, "particles": "wisps", "lightPools": 1 }
 }

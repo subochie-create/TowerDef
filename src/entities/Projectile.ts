@@ -13,6 +13,10 @@ export interface ProjectileSpec {
   /** which enemy classes the splash may hit (mirrors the firing tower) */
   splashHitsAir: boolean;
   splashHitsGround: boolean;
+  /** impact burst style */
+  impact?: 'spark' | 'smoke' | 'frost' | 'acid' | 'tracer';
+  /** visual loft height in px (0 = straight flight) */
+  arc?: number;
 }
 
 /**
@@ -27,6 +31,12 @@ export class Projectile {
   target: Enemy | null;
   private tx: number;
   private ty: number;
+  /** base position (before visual arc offset) */
+  private bx: number;
+  private by: number;
+  private age = 0;
+  private readonly dist0: number;
+  private readonly trail: { x: number; y: number }[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -39,6 +49,9 @@ export class Projectile {
     this.target = target;
     this.tx = target.position.x;
     this.ty = target.position.y;
+    this.bx = x;
+    this.by = y;
+    this.dist0 = Math.max(1, Math.hypot(this.tx - x, this.ty - y));
     this.sprite = scene.add
       .image(x, y, 'circle')
       .setTint(spec.color)
@@ -46,8 +59,14 @@ export class Projectile {
       .setDepth(15);
   }
 
+  /** Fading trail positions (newest last) for the renderer. */
+  get trailPoints(): readonly { x: number; y: number }[] {
+    return this.trail;
+  }
+
   /** Move; returns true when the projectile should be removed. */
   update(dt: number): boolean {
+    this.age += dt;
     if (this.target && this.target.alive) {
       const p = this.target.position;
       this.tx = p.x;
@@ -56,24 +75,39 @@ export class Projectile {
       this.target = null;
     }
 
-    const dx = this.tx - this.sprite.x;
-    const dy = this.ty - this.sprite.y;
+    const dx = this.tx - this.bx;
+    const dy = this.ty - this.by;
     const dist = Math.hypot(dx, dy);
     const step = this.spec.speed * dt;
 
+    this.trail.push({ x: this.bx, y: this.by });
+    if (this.trail.length > 7) this.trail.shift();
+
     if (dist <= Math.max(step, 6)) {
-      this.sprite.setPosition(this.tx, this.ty);
+      this.bx = this.tx;
+      this.by = this.ty;
+      this.applyArc();
       return true; // arrived — caller resolves the hit
     }
-    this.sprite.setPosition(this.sprite.x + (dx / dist) * step, this.sprite.y + (dy / dist) * step);
+    this.bx += (dx / dist) * step;
+    this.by += (dy / dist) * step;
+    this.applyArc();
     return false;
   }
 
+  /** Lofted-shell visual offset (parabola over the flight). */
+  private applyArc(): void {
+    const arc = this.spec.arc ?? 0;
+    const progress = Math.min(1, (this.age * this.spec.speed) / this.dist0);
+    const lift = arc > 0 ? Math.sin(Math.PI * progress) * arc : 0;
+    this.sprite.setPosition(this.bx, this.by - lift);
+  }
+
   get x(): number {
-    return this.sprite.x;
+    return this.bx;
   }
   get y(): number {
-    return this.sprite.y;
+    return this.by;
   }
 
   destroy(): void {

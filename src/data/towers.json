@@ -10,6 +10,7 @@
     "targetsGround": true,
     "instant": false,
     "projectileSpeed": 520,
+    "impact": "spark",
     "tiers": [
       { "damage": 7, "range": 150, "fireRate": 3, "upgradeCost": 60 },
       { "damage": 12, "range": 165, "fireRate": 3.5, "upgradeCost": 120 },
@@ -27,6 +28,8 @@
     "targetsGround": true,
     "instant": false,
     "projectileSpeed": 380,
+    "impact": "smoke",
+    "arc": 14,
     "tiers": [
       { "damage": 18, "range": 170, "fireRate": 0.9, "upgradeCost": 90, "splashRadius": 48 },
       { "damage": 30, "range": 180, "fireRate": 1, "upgradeCost": 160, "splashRadius": 56 },
@@ -61,6 +64,7 @@
     "targetsGround": true,
     "instant": false,
     "projectileSpeed": 420,
+    "impact": "frost",
     "tiers": [
       { "damage": 2, "range": 140, "fireRate": 1, "upgradeCost": 85, "slowFactor": 0.55, "slowDuration": 1.5 },
       { "damage": 3, "range": 150, "fireRate": 1.1, "upgradeCost": 150, "slowFactor": 0.45, "slowDuration": 1.8 },
@@ -78,6 +82,7 @@
     "targetsGround": true,
     "instant": false,
     "projectileSpeed": 400,
+    "impact": "acid",
     "tiers": [
       { "damage": 4, "range": 150, "fireRate": 1.5, "upgradeCost": 100, "poisonDps": 8, "poisonDuration": 3 },
       { "damage": 6, "range": 160, "fireRate": 1.6, "upgradeCost": 170, "poisonDps": 14, "poisonDuration": 3.5 },
@@ -95,6 +100,7 @@
     "targetsGround": true,
     "instant": false,
     "projectileSpeed": 900,
+    "impact": "tracer",
     "tiers": [
       { "damage": 60, "range": 300, "fireRate": 0.5, "upgradeCost": 130, "armorPierce": 4 },
       { "damage": 110, "range": 330, "fireRate": 0.55, "upgradeCost": 220, "armorPierce": 6 },
@@ -112,6 +118,8 @@
     "targetsGround": false,
     "instant": false,
     "projectileSpeed": 640,
+    "impact": "smoke",
+    "arc": 12,
     "tiers": [
       { "damage": 9, "range": 190, "fireRate": 3.5, "upgradeCost": 100, "splashRadius": 28 },
       { "damage": 15, "range": 210, "fireRate": 4, "upgradeCost": 180, "splashRadius": 32 },

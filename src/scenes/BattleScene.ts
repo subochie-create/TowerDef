@@ -45,6 +45,28 @@ interface Effect {
   render: (g: Phaser.GameObjects.Graphics, alpha: number) => void;
 }
 
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  max: number;
+  r: number;
+  color: number;
+  kind: 'steam' | 'dust' | 'debris' | 'shard' | 'spark' | 'ember';
+  grow?: number;
+  grav?: number;
+  alpha?: number;
+}
+
+const DEFAULT_ATMOS = {
+  gradingColor: GRADING_COLOR,
+  gradingAlpha: GRADING_ALPHA,
+  particles: 'soot' as const,
+  lightPools: 2,
+};
+
 export interface BattleData {
   mapId: string;
   difficulty: DifficultyId;
@@ -72,18 +94,22 @@ export class BattleScene extends Phaser.Scene {
   private effects: Effect[] = [];
   private fx!: Phaser.GameObjects.Graphics;
 
-  /** ambient + burst steam puffs (steampunk ambience) */
-  private puffs: {
-    x: number;
-    y: number;
-    vx: number;
-    vy: number;
-    life: number;
-    max: number;
-    r: number;
-  }[] = [];
+  /** particle system: steam, dust, debris, shards, sparks, embers */
+  private particles: Particle[] = [];
+  private decals: { x: number; y: number; r: number; life: number; max: number }[] = [];
   private vents: Point[] = [];
+  private pools: { x: number; y: number }[] = [];
+  private atmoKind: 'soot' | 'embers' | 'wisps' = 'soot';
   private ventTimer = 1;
+  private atmoTimer = 0;
+  private hitstopTimer = 0;
+  private slowmoTimer = 0;
+  private decalG!: Phaser.GameObjects.Graphics;
+  private shadowG!: Phaser.GameObjects.Graphics;
+  private glow!: Phaser.GameObjects.Graphics;
+  private vignette!: Phaser.GameObjects.Graphics;
+  private bannerText?: Phaser.GameObjects.Text;
+  private bannerSub?: Phaser.GameObjects.Text;
 
   private gold = 0;
   private integrity = 0;
@@ -185,9 +211,10 @@ export class BattleScene extends Phaser.Scene {
     if (this.map.type === 'fixed') this.drawFixedMap();
     else this.drawOpenMap();
 
-    // soot grading over the whole world layer (steampunk gloom, unifies palettes)
+    // per-map atmosphere: soot grading + ambient field + light pools
+    const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
     this.add
-      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, GRADING_COLOR, GRADING_ALPHA)
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha)
       .setDepth(16);
 
     // steam vents (ambient puffs)
@@ -196,10 +223,20 @@ export class BattleScene extends Phaser.Scene {
       x: ventRng.float(60, GAME_W - 60),
       y: ventRng.float(PLAY_TOP + 40, PLAY_BOTTOM - 40),
     }));
-    this.puffs = [];
+    this.pools = Array.from({ length: atmo.lightPools }, () => ({
+      x: ventRng.float(80, GAME_W - 80),
+      y: ventRng.float(PLAY_TOP + 50, PLAY_BOTTOM - 50),
+    }));
+    this.atmoKind = atmo.particles;
+    this.particles = [];
+    this.decals = [];
     this.ventTimer = 0.5;
 
+    this.decalG = this.add.graphics().setDepth(1);
+    this.shadowG = this.add.graphics().setDepth(2);
     this.fx = this.add.graphics().setDepth(20);
+    this.glow = this.add.graphics().setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
+    this.vignette = this.add.graphics().setDepth(17);
     this.ghost = this.add.graphics().setDepth(30);
 
     // --- UI ---------------------------------------------------------------
@@ -557,6 +594,14 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('tower:placed', { towerId: def.id });
     bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
     audio.play('place', { volume: 0.4 });
+    for (let i = 0; i < 6; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawnParticle(spot.x, spot.y, 'dust', 0x8a7a5c, 0.6, 3 + Math.random() * 2, {
+        vx: Math.cos(a) * 30,
+        vy: Math.sin(a) * 30,
+        alpha: 0.5,
+      });
+    }
     this.updateGhost(x, y);
   }
 
@@ -636,6 +681,14 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('gold:changed', { gold: this.gold, delta: refund });
     bus.emit('tower:sold', { refund });
     audio.play('sell', { volume: 0.35 });
+    for (let i = 0; i < 6; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawnParticle(t.x, t.y, 'debris', t.def.color, 0.6, 3 + Math.random() * 2, {
+        vx: Math.cos(a) * 50,
+        vy: Math.sin(a) * 50 - 30,
+        grav: 260,
+      });
+    }
     if (t.cell >= 0 && this.grid) this.grid.towers.delete(t.cell);
     t.destroy();
     this.towers = this.towers.filter((x) => x !== t);
@@ -689,6 +742,7 @@ export class BattleScene extends Phaser.Scene {
     const def = enemyById.get(enemyId);
     if (!def) return;
     bus.emit('codex:unlock', { entryId: `enemy-${def.id}` });
+    if (def.boss && !this.gameOver) this.showBanner(def.name);
 
     let track: WaypointPath;
     if (this.map.type === 'fixed') {
@@ -755,6 +809,8 @@ export class BattleScene extends Phaser.Scene {
       poison: s.poisonDps ? { dps: s.poisonDps, duration: s.poisonDuration ?? 1 } : undefined,
       splashHitsAir: tower.def.targetsAir,
       splashHitsGround: tower.def.targetsGround,
+      impact: tower.def.impact,
+      arc: tower.def.arc,
     };
     this.projectiles.push(new Projectile(this, tower.x, tower.y - 10, target, spec));
   }
@@ -836,9 +892,11 @@ export class BattleScene extends Phaser.Scene {
       }
       this.explosion(p.x, p.y, spec.splashRadius, spec.color);
       audio.play('boom', { volume: 0.18, throttleMs: 90 });
+      this.impactEffect(p.x, p.y, spec.impact ?? 'spark', spec.color);
     } else if (p.target && p.target.alive) {
       p.target.applyHit(spec.damage, spec.pierce);
       this.applyStatus(p.target, spec);
+      this.impactEffect(p.x, p.y, spec.impact ?? 'spark', spec.color);
       impacted.add(p.target);
     }
   }
@@ -966,16 +1024,190 @@ export class BattleScene extends Phaser.Scene {
   private burstPuffs(x: number, y: number): void {
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.random();
-      this.puffs.push({
-        x,
-        y,
+      this.spawnParticle(x, y, 'steam', 0xd8d3c8, 0.9, 2 + Math.random() * 2, {
         vx: Math.cos(a) * 20,
         vy: Math.sin(a) * 20 - 10,
-        life: 0.9,
-        max: 0.9,
-        r: 2 + Math.random() * 2,
+        grow: 6,
       });
     }
+  }
+
+  private spawnParticle(
+    x: number,
+    y: number,
+    kind: Particle['kind'],
+    color: number,
+    life: number,
+    r: number,
+    opts: { vx?: number; vy?: number; grow?: number; grav?: number; alpha?: number } = {},
+  ): void {
+    this.particles.push({
+      x,
+      y,
+      kind,
+      color,
+      life,
+      max: life,
+      r,
+      vx: opts.vx ?? 0,
+      vy: opts.vy ?? 0,
+      grow: opts.grow ?? 0,
+      grav: opts.grav ?? 0,
+      alpha: opts.alpha ?? 1,
+    });
+  }
+
+  /** per-map ambient particle field */
+  private spawnAmbient(): void {
+    const x = 40 + Math.random() * (GAME_W - 80);
+    const y = PLAY_TOP + 20 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 40);
+    switch (this.atmoKind) {
+      case 'embers':
+        this.spawnParticle(x, y, 'ember', 0xff7a3c, 2.2, 1 + Math.random() * 1.5, {
+          vx: (Math.random() - 0.5) * 10,
+          vy: -25 - Math.random() * 15,
+          alpha: 0.9,
+        });
+        break;
+      case 'wisps':
+        this.spawnParticle(x, y, 'steam', 0xbfc8d4, 5, 8 + Math.random() * 6, {
+          vx: (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 8),
+          vy: -2,
+          alpha: 0.07,
+        });
+        break;
+      default:
+        // soot flecks drifting down
+        this.spawnParticle(x, y, 'dust', 0x181310, 3.5, 1 + Math.random(), {
+          vx: (Math.random() - 0.5) * 6,
+          vy: 14 + Math.random() * 8,
+          alpha: 0.5,
+        });
+    }
+  }
+
+  /** death visuals: steam + debris + scorch decal (+ extras for bosses) */
+  private deathBurst(x: number, y: number, color: number, boss: boolean): void {
+    this.burstPuffs(x, y);
+    const n = boss ? 8 : 4;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 40 + Math.random() * 60;
+      this.spawnParticle(x, y, 'debris', color, 0.7 + Math.random() * 0.4, 3 + Math.random() * 3, {
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 40,
+        grav: 260,
+      });
+    }
+    this.spawnParticle(x, y, 'spark', 0xffd369, 0.25, 4);
+    this.decals.push({ x, y, r: (boss ? 24 : 11) + Math.random() * 6, life: 7, max: 7 });
+  }
+
+  /** per-tower impact burst style */
+  private impactEffect(x: number, y: number, kind: string, color: number): void {
+    switch (kind) {
+      case 'smoke':
+        for (let i = 0; i < 3; i++) {
+          this.spawnParticle(x, y, 'steam', 0x9a9a92, 0.8, 3 + Math.random() * 2, {
+            vx: (Math.random() - 0.5) * 30,
+            vy: -20 - Math.random() * 10,
+            grow: 8,
+          });
+        }
+        this.effects.push({
+          ttl: 0.15,
+          max: 0.15,
+          render: (g, a) => {
+            g.lineStyle(2, 0xffb066, a * 0.7).strokeCircle(x, y, 10 * (1.3 - a));
+          },
+        });
+        break;
+      case 'frost':
+        for (let i = 0; i < 4; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(x, y, 'spark', 0x9be7ff, 0.35, 2, {
+            vx: Math.cos(a) * 50,
+            vy: Math.sin(a) * 50,
+          });
+        }
+        this.effects.push({
+          ttl: 0.2,
+          max: 0.2,
+          render: (g, a) => {
+            g.lineStyle(2, 0x7fd4e8, a * 0.8).strokeCircle(x, y, 8 * (1.4 - a));
+          },
+        });
+        break;
+      case 'acid':
+        for (let i = 0; i < 5; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(x, y, 'shard', 0x9ee060, 0.5, 3, {
+            vx: Math.cos(a) * 40,
+            vy: Math.sin(a) * 40 - 30,
+            grav: 300,
+          });
+        }
+        break;
+      case 'tracer':
+        this.effects.push({
+          ttl: 0.08,
+          max: 0.08,
+          render: (g, a) => {
+            g.lineStyle(2, 0xffffff, a);
+            g.lineBetween(x - 26, y - 6, x + 6, y + 2);
+          },
+        });
+        break;
+      default:
+        // spark
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(x, y, 'spark', color, 0.2, 2, {
+            vx: Math.cos(a) * 60,
+            vy: Math.sin(a) * 60,
+          });
+        }
+    }
+  }
+
+  /** boss entrance: name banner + brief slow-mo */
+  private showBanner(name: string): void {
+    this.bannerText?.destroy();
+    this.bannerSub?.destroy();
+    const t = this.add
+      .text(GAME_W / 2, 190, name.toUpperCase(), {
+        fontFamily: 'monospace',
+        fontSize: '38px',
+        color: '#eb4d5b',
+      })
+      .setOrigin(0.5)
+      .setDepth(40)
+      .setAlpha(0);
+    const s = this.add
+      .text(GAME_W / 2, 228, "THE BARON'S WAR MACHINE", {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(40)
+      .setAlpha(0);
+    this.bannerText = t;
+    this.bannerSub = s;
+    this.tweens.add({ targets: [t, s], alpha: 1, duration: 180 });
+    this.tweens.add({
+      targets: [t, s],
+      alpha: 0,
+      delay: 1500,
+      duration: 400,
+      onComplete: () => {
+        t.destroy();
+        s.destroy();
+        if (this.bannerText === t) this.bannerText = undefined;
+        if (this.bannerSub === s) this.bannerSub = undefined;
+      },
+    });
+    this.slowmoTimer = 0.8;
   }
 
   private updateSpellBar(): void {
@@ -1091,9 +1323,16 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------------ loop
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     if (this.gameOver) return;
-    const dt = Math.min(delta / 1000, 0.05) * this.speed;
+    const rdt = Math.min(delta / 1000, 0.05);
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer -= rdt;
+      return; // micro-freeze on boss kills
+    }
+    if (this.slowmoTimer > 0) this.slowmoTimer -= rdt;
+    const slow = this.slowmoTimer > 0 ? 0.35 : 1;
+    const dt = rdt * this.speed * slow;
 
     // perk choice freezes the simulation
     if (this.perkOffer) {
@@ -1148,7 +1387,12 @@ export class BattleScene extends Phaser.Scene {
     // towers
     for (const t of this.towers) {
       const target = t.update(dt, this.enemies);
-      if (target) this.fire(t, target);
+      if (target) {
+        t.aimAt(target.position.x, target.position.y);
+        this.fire(t, target);
+      } else {
+        t.spin(dt);
+      }
     }
 
     // projectiles
@@ -1163,33 +1407,62 @@ export class BattleScene extends Phaser.Scene {
     }
     this.projectiles = kept;
 
-    // steam ambience: vents breathe puffs
+    // steam vents breathe puffs
     this.ventTimer -= dt;
     if (this.ventTimer <= 0 && this.vents.length > 0) {
       this.ventTimer = 0.9 + Math.random() * 0.8;
       const v = this.vents[this.rng.int(0, this.vents.length - 1)];
-      this.puffs.push({
-        x: v.x,
-        y: v.y,
+      this.spawnParticle(v.x, v.y, 'steam', 0xd8d3c8, 1.8, 3 + Math.random() * 3, {
         vx: (Math.random() - 0.5) * 8,
         vy: -14 - Math.random() * 10,
-        life: 1.8,
-        max: 1.8,
-        r: 3 + Math.random() * 3,
+        grow: 5,
       });
     }
-    const keptPuffs: typeof this.puffs = [];
-    for (const p of this.puffs) {
+
+    // per-map ambient field (soot / embers / wisps)
+    this.atmoTimer -= dt;
+    if (this.atmoTimer <= 0) {
+      this.atmoTimer = 0.35;
+      this.spawnAmbient();
+    }
+
+    // particles
+    const keptParticles: Particle[] = [];
+    for (const p of this.particles) {
       p.life -= dt;
+      if (p.life <= 0) continue;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.r += 5 * dt;
-      if (p.life > 0) keptPuffs.push(p);
+      if (p.grav) p.vy += p.grav * dt;
+      if (p.grow) p.r += p.grow * dt;
+      keptParticles.push(p);
     }
-    this.puffs = keptPuffs;
+    this.particles = keptParticles;
 
-    // effects
+    // scorch decals fade out
+    this.decalG.clear();
+    const keptDecals: typeof this.decals = [];
+    for (const d of this.decals) {
+      d.life -= dt;
+      if (d.life <= 0) continue;
+      this.decalG.fillStyle(0x120d08, (d.life / d.max) * 0.35);
+      this.decalG.fillCircle(d.x, d.y, d.r);
+      keptDecals.push(d);
+    }
+    this.decals = keptDecals;
+
+    // flyer ground shadows
+    this.shadowG.clear();
+    for (const e of this.enemies) {
+      if (!e.alive || !e.def.flying) continue;
+      const p = e.position;
+      this.shadowG.fillStyle(0x000000, 0.22);
+      this.shadowG.fillEllipse(p.x, p.y + e.def.radius * 0.9, e.def.radius * 1.7, e.def.radius * 0.7);
+    }
+
+    // effects + additive glow layer
     this.fx.clear();
+    this.glow.clear();
     const aliveFx: Effect[] = [];
     for (const fx of this.effects) {
       fx.ttl -= dt;
@@ -1199,9 +1472,49 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.effects = aliveFx;
-    for (const p of this.puffs) {
-      this.fx.fillStyle(0xd8d3c8, Math.max(0, p.life / p.max) * 0.22);
-      this.fx.fillCircle(p.x, p.y, p.r);
+
+    // projectile trails
+    for (const proj of this.projectiles) {
+      const pts = proj.trailPoints;
+      for (let i = 0; i < pts.length; i++) {
+        const a = ((i + 1) / pts.length) * 0.35;
+        this.fx.fillStyle(proj.spec.color, a);
+        this.fx.fillCircle(pts[i].x, pts[i].y, 2 + (i / pts.length) * 2);
+      }
+    }
+
+    // particles: soft on fx, additive on glow
+    for (const p of this.particles) {
+      const a = Math.max(0, p.life / p.max) * (p.alpha ?? 1);
+      if (p.kind === 'steam' || p.kind === 'dust') {
+        this.fx.fillStyle(p.color, a * 0.5);
+        this.fx.fillCircle(p.x, p.y, p.r);
+      } else if (p.kind === 'debris' || p.kind === 'shard') {
+        this.fx.fillStyle(p.color, a);
+        this.fx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+      } else {
+        this.glow.fillStyle(p.color, a);
+        this.glow.fillCircle(p.x, p.y, p.r);
+      }
+    }
+
+    // flickering light pools (additive)
+    const now = time / 1000;
+    this.pools.forEach((pool, i) => {
+      this.glow.fillStyle(0xffb066, 0.1 + 0.04 * Math.sin(now * 2.5 + i * 1.7));
+      this.glow.fillCircle(pool.x, pool.y, 60);
+    });
+
+    // low-integrity pulse vignette
+    this.vignette.clear();
+    const ratio = this.maxIntegrity > 0 ? this.integrity / this.maxIntegrity : 1;
+    if (ratio <= 0.3 && !this.gameOver) {
+      const pulse = 0.12 + 0.08 * Math.sin(now * 5);
+      this.vignette.fillStyle(0xeb4d5b, pulse);
+      this.vignette.fillRect(0, 0, GAME_W, 26);
+      this.vignette.fillRect(0, GAME_H - 26, GAME_W, 26);
+      this.vignette.fillRect(0, 0, 26, GAME_H);
+      this.vignette.fillRect(GAME_W - 26, 0, 26, GAME_H);
     }
 
     if (this.debugOpen) {
@@ -1229,7 +1542,8 @@ export class BattleScene extends Phaser.Scene {
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
         this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
-        this.burstPuffs(e.position.x, e.position.y);
+        this.deathBurst(e.position.x, e.position.y, e.def.color, !!e.def.boss);
+        if (e.def.boss) this.hitstopTimer = 0.12;
         e.destroy();
         continue;
       }

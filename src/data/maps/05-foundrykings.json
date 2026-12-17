@@ -58,5 +58,6 @@
       { "enemy": "skiff", "count": 6, "interval": 1.0, "delay": 6 }
     ] }
   ],
-  "storyKey": "foundrykings"
+  "storyKey": "foundrykings",
+  "atmosphere": { "gradingColor": 2757640, "gradingAlpha": 0.32, "particles": "embers", "lightPools": 4 }
 }

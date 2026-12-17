@@ -55,5 +55,6 @@
       { "enemy": "skiff", "count": 4, "interval": 1.5, "delay": 8 }
     ] }
   ],
-  "storyKey": "foundry"
+  "storyKey": "foundry",
+  "atmosphere": { "gradingColor": 2757640, "gradingAlpha": 0.32, "particles": "embers", "lightPools": 4 }
 }

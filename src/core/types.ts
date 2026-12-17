@@ -98,6 +98,10 @@ export interface TowerDef {
   /** true = instant beam (no projectile travel) */
   instant: boolean;
   projectileSpeed: number;
+  /** impact burst style for projectile towers */
+  impact?: 'spark' | 'smoke' | 'frost' | 'acid' | 'tracer';
+  /** visual loft height for arcing shells (px), 0 = straight */
+  arc?: number;
   /** exactly 3 tiers */
   tiers: TierStats[];
 }
@@ -148,6 +152,16 @@ export interface WaveDef {
   reward: number;
 }
 
+export interface MapAtmosphere {
+  /** soot-grading tint over the world layer */
+  gradingColor: number;
+  gradingAlpha: number;
+  /** ambient particle field */
+  particles: 'soot' | 'embers' | 'wisps';
+  /** flickering additive light pools */
+  lightPools: number;
+}
+
 export interface MapDef {
   id: string;
   name: string;
@@ -170,6 +184,7 @@ export interface MapDef {
   waves: WaveDef[];
   /** key into story data for the pre-battle interlude */
   storyKey?: string;
+  atmosphere?: MapAtmosphere;
 }
 
 // ---------------------------------------------------------------- progression

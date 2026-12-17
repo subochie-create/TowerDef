@@ -25,6 +25,11 @@ export class Enemy {
   private poisonDps = 0;
   private stunTimer = 0;
 
+  /** walk/hover animation phase + hit flash */
+  private readonly phase = Math.random() * Math.PI * 2;
+  private t = 0;
+  private flashTimer = 0;
+
   /** sprite art: Kenney robot (graded) or procedural silhouette */
   private readonly hasArt: boolean;
   private readonly baseColor: number;
@@ -67,6 +72,8 @@ export class Enemy {
 
   /** Advance timers and movement. Poison deaths are flagged here. */
   update(dt: number): void {
+    this.t += dt;
+    if (this.flashTimer > 0) this.flashTimer -= dt;
     if (this.stunTimer > 0) this.stunTimer -= dt;
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
@@ -92,6 +99,7 @@ export class Enemy {
   applyHit(damage: number, pierce = 0): boolean {
     if (!this.alive) return false;
     this.hp -= computeDamage(damage, this.def.armor, pierce);
+    this.flashTimer = 0.07;
     if (this.hp <= 0) this.dead = true;
     this.syncVisual();
     return this.dead;
@@ -126,17 +134,21 @@ export class Enemy {
 
   private syncVisual(): void {
     const p = this.position;
-    this.sprite.setPosition(p.x, p.y);
+    const bob = this.def.flying
+      ? Math.sin(this.t * 3 + this.phase) * 3
+      : Math.sin(this.dist * 0.12 + this.phase) * 1.2;
+    const sy = p.y + bob;
+    this.sprite.setPosition(p.x, sy);
     this.sprite.setTint(this.statusTint());
 
     const pct = Math.max(0, this.hp / this.maxHp);
     const w = this.def.boss ? this.def.radius * 3 : this.def.radius * 2.5;
     const h = this.def.boss ? 6 : 4;
-    const y = p.y - this.def.radius - 9;
+    const y = sy - this.def.radius - 9;
     this.bar.clear();
     if (this.def.boss) {
       // gold ring marks bosses
-      this.bar.lineStyle(2, 0xd9a441, 0.8).strokeCircle(p.x, p.y, this.def.radius + 6);
+      this.bar.lineStyle(2, 0xd9a441, 0.8).strokeCircle(p.x, sy, this.def.radius + 6);
     }
     if (pct < 1) {
       this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
@@ -147,6 +159,7 @@ export class Enemy {
 
   /** Blend the sprite color toward status colors; poison > slow > stun. */
   private statusTint(): number {
+    if (this.flashTimer > 0) return 0xffffff; // hit flash
     if (this.stunTimer <= 0 && this.slowTimer <= 0 && this.poisonTimer <= 0) {
       // art sprites keep their painted colors; procedural ones take faction color
       return this.hasArt ? 0xffffff : this.def.color;

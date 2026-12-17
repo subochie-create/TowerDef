@@ -45,5 +45,6 @@
       { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 5 }
     ] }
   ],
-  "storyKey": "whistleworks"
+  "storyKey": "whistleworks",
+  "atmosphere": { "gradingColor": 2760210, "gradingAlpha": 0.3, "particles": "soot", "lightPools": 2 }
 }

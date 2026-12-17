@@ -71,5 +71,6 @@
       { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 6, "pathIndex": 0 }
     ] }
   ],
-  "storyKey": "aqueduct"
+  "storyKey": "aqueduct",
+  "atmosphere": { "gradingColor": 926768, "gradingAlpha": 0.3, "particles": "wisps", "lightPools": 2 }
 }
