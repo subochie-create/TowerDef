@@ -201,8 +201,9 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 | 3 — Spells/tree/perks | ✅ Done | 4 spells (QWER + click targeting), 17-node skill tree with respec, choose-1-of-3 perks every 3rd wave, BP economy |
 | 4 — Story layer | ✅ Done | Interludes (pre-battle), mid-battle beat at halfway wave, outro overlay on victory, codex with unlock hooks, speakers unlock character entries |
 | 5 — Difficulty + Ironman | ✅ Done | Artificer/Engineer/Master + Ironman (unlock: full Master campaign); economy floor tests |
-| 6 — Content & art | 🔶 Content ✅ / art packs ⬜ | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + **20s procedural music loop** + settings/volumes + **procedural tower/enemy textures** (silhouettes, boss rings, muzzle flash, recoil) + **8/8 towers** (Flak Mortar, Clockwork Workshop aura). Real asset packs deliberately deferred (CREDITS.md documents the policy) |
-| 7 — Polish & ship | ✅ Done (except art packs) | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, SHA-pinned actions ✅, **balance model + CI guard** (`npm run balance`, zero critical flags across 6 maps × 2 difficulties) ✅, **Pages live** ✅ (auto-deploy on push to main). Remaining polish: external art integration, playtest-driven tuning |
+| 6 — Content & art | ✅ Done | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + **20s procedural music loop** + settings/volumes + **procedural tower/enemy textures** (silhouettes, boss rings, muzzle flash, recoil) + **8/8 towers** (Flak Mortar, Clockwork Workshop aura) + **Kenney CC0 hybrid art pass** (tower-defense ground tiles + robot-pack enemies, unified by soot grading; see CREDITS.md) |
+| 7 — Polish & ship | ✅ Done | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, SHA-pinned actions ✅, **balance model + CI guard** (`npm run balance`, zero critical flags across 6 maps × 2 difficulties) ✅, **Pages live** ✅ (auto-deploy on push to main) |
+| 8 — Visual overhaul (v0.8.0) | ✅ Done | Six staged batches, all procedural/data-driven: **(1) motion & juice** — aiming turrets, projectile trails/lofted arcs/per-type impact bursts, enemy walk-bob + hit-flash + debris/scorch deaths, flyer shadows, per-map atmosphere (grading tint, soot/embers/wisps fields, light pools), boss banners + slow-mo + hit-stop, low-integrity vignette; **(2) environment** — seeded decor (barrels/pipes/crates/lamps/welding rig), turning corner gears, cloud bands, aqueduct water shimmer, welding sparks; **(3) UI theme** — brass frames + rivets everywhere, pressure-gauge integrity, ticking gold counter, boss HP bar, skill-tree connector wires + gear badges; **(4) dialogue** — typewriter text, procedural goggled portraits, speaker spotlight; **(5/6) cinematics** — act transition cards, results star-pop + shine sweep + BP roll-up, route-preview toggle (P), smog parallax, skybridge lightning, aqueduct locomotive easter egg |
 
 **Deviations so far:**
 - *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
@@ -213,6 +214,7 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 - Audio is **procedurally synthesized** (`scripts/gen-audio.mjs` SFX + `scripts/gen-music.mjs` 20s A-minor industrial loop, zero license risk) instead of downloaded packs.
 - Balance is guarded by a **coarse analytical model** (`scripts/balance-model.mjs`, `npm run balance`) rather than full simulation; fine-tuning awaits playtests.
 - GitHub Pages is **live** at https://subochie-create.github.io/TowerDef/ — the repo was made public after a full secrets audit (working tree + all git objects clean); auto-deploys on push to `main`.
+- The v0.8.0 visual overhaul is **fully procedural / data-driven** (no new asset packs): atmosphere, decor, particles, UI theme and cinematics all derive from map data + seeded RNG, so every map stays license-clean and tunable from JSON.
 
 ---
 
