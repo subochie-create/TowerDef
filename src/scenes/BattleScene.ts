@@ -22,6 +22,7 @@ import { Tower, type TowerPerkMults } from '../entities/Tower';
 import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
+import { GROUND_KEYS, GRADING_ALPHA, GRADING_COLOR } from '../art/config';
 import {
   cellCenter,
   cellIndex,
@@ -70,6 +71,19 @@ export class BattleScene extends Phaser.Scene {
   private projectiles: Projectile[] = [];
   private effects: Effect[] = [];
   private fx!: Phaser.GameObjects.Graphics;
+
+  /** ambient + burst steam puffs (steampunk ambience) */
+  private puffs: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    life: number;
+    max: number;
+    r: number;
+  }[] = [];
+  private vents: Point[] = [];
+  private ventTimer = 1;
 
   private gold = 0;
   private integrity = 0;
@@ -167,8 +181,23 @@ export class BattleScene extends Phaser.Scene {
     this.integrity = this.maxIntegrity;
 
     // --- world visuals ----------------------------------------------------
+    this.drawGround();
     if (this.map.type === 'fixed') this.drawFixedMap();
     else this.drawOpenMap();
+
+    // soot grading over the whole world layer (steampunk gloom, unifies palettes)
+    this.add
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, GRADING_COLOR, GRADING_ALPHA)
+      .setDepth(16);
+
+    // steam vents (ambient puffs)
+    const ventRng = new Rng(this.map.order * 7919 + 101);
+    this.vents = Array.from({ length: 6 }, () => ({
+      x: ventRng.float(60, GAME_W - 60),
+      y: ventRng.float(PLAY_TOP + 40, PLAY_BOTTOM - 40),
+    }));
+    this.puffs = [];
+    this.ventTimer = 0.5;
 
     this.fx = this.add.graphics().setDepth(20);
     this.ghost = this.add.graphics().setDepth(30);
@@ -216,22 +245,57 @@ export class BattleScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- visuals
 
+  /** Kenney ground tiles (CC0), hash-varied, under everything. */
+  private drawGround(): void {
+    if (!this.textures.exists(GROUND_KEYS[0])) return;
+    const tile = 64;
+    for (let cy = PLAY_TOP; cy < PLAY_BOTTOM; cy += tile) {
+      for (let cx = 0; cx < GAME_W; cx += tile) {
+        const h = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
+        this.add
+          .image(cx + tile / 2, cy + tile / 2, GROUND_KEYS[h % GROUND_KEYS.length])
+          .setDepth(0);
+      }
+    }
+  }
+
   private drawFixedMap(): void {
     const g = this.add.graphics().setDepth(0);
     const w = this.map.pathWidth;
     for (const path of this.map.paths) {
-      // track body
-      g.lineStyle(w, 0x2c3a52, 1);
-      g.beginPath();
-      g.moveTo(path[0].x, path[0].y);
-      for (const p of path.slice(1)) g.lineTo(p.x, p.y);
-      g.strokePath();
-      // rails
-      g.lineStyle(2, 0x55688c, 0.8);
-      g.beginPath();
-      g.moveTo(path[0].x, path[0].y);
-      for (const p of path.slice(1)) g.lineTo(p.x, p.y);
-      g.strokePath();
+      // brass railway: ballast, sleepers, twin rails
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1];
+        const b = path[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len === 0) continue;
+        const ux = dx / len;
+        const uy = dy / len;
+        const px = -uy;
+        const py = ux;
+
+        g.lineStyle(w, 0x241a12, 1);
+        g.lineBetween(a.x, a.y, b.x, b.y);
+
+        g.lineStyle(6, 0x4a3626, 1);
+        for (let d = 10; d < len; d += 26) {
+          const cx = a.x + ux * d;
+          const cy = a.y + uy * d;
+          g.lineBetween(
+            cx - px * w * 0.36,
+            cy - py * w * 0.36,
+            cx + px * w * 0.36,
+            cy + py * w * 0.36,
+          );
+        }
+
+        const off = w * 0.26;
+        g.lineStyle(3, 0xb08d57, 0.95);
+        g.lineBetween(a.x + px * off, a.y + py * off, b.x + px * off, b.y + py * off);
+        g.lineBetween(a.x - px * off, a.y - py * off, b.x - px * off, b.y - py * off);
+      }
       // spawn & exit markers
       const start = path[0];
       const end = path[path.length - 1];
@@ -255,11 +319,23 @@ export class BattleScene extends Phaser.Scene {
       const y = grid.offsetY + r * grid.tile;
       g.lineBetween(grid.offsetX, y, grid.offsetX + grid.cols * grid.tile, y);
     }
-    // terrain walls
-    g.fillStyle(0x3a4664, 1);
+    // terrain walls: riveted steel plates
     for (const cell of this.map.grid!.blocked) {
       const p = cellCenter(cellIndex(cell.col, cell.row, grid.cols), grid);
-      g.fillRect(p.x - grid.tile / 2, p.y - grid.tile / 2, grid.tile, grid.tile);
+      const t = grid.tile;
+      g.fillStyle(0x39415a, 1);
+      g.fillRect(p.x - t / 2, p.y - t / 2, t, t);
+      g.lineStyle(2, 0x565f78, 1);
+      g.strokeRect(p.x - t / 2 + 2, p.y - t / 2 + 2, t - 4, t - 4);
+      g.fillStyle(0x8292b0, 1);
+      for (const [rx, ry] of [
+        [-t / 2 + 8, -t / 2 + 8],
+        [t / 2 - 8, -t / 2 + 8],
+        [-t / 2 + 8, t / 2 - 8],
+        [t / 2 - 8, t / 2 - 8],
+      ]) {
+        g.fillCircle(p.x + rx, p.y + ry, 2.5);
+      }
     }
     // entries & goals
     for (const e of this.map.grid!.entries) {
@@ -886,6 +962,22 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  /** small steam burst (enemy deaths, impacts) */
+  private burstPuffs(x: number, y: number): void {
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.random();
+      this.puffs.push({
+        x,
+        y,
+        vx: Math.cos(a) * 20,
+        vy: Math.sin(a) * 20 - 10,
+        life: 0.9,
+        max: 0.9,
+        r: 2 + Math.random() * 2,
+      });
+    }
+  }
+
   private updateSpellBar(): void {
     if (!this.spellBar) return;
     const states = new Map<string, SpellSlotState>();
@@ -1071,6 +1163,31 @@ export class BattleScene extends Phaser.Scene {
     }
     this.projectiles = kept;
 
+    // steam ambience: vents breathe puffs
+    this.ventTimer -= dt;
+    if (this.ventTimer <= 0 && this.vents.length > 0) {
+      this.ventTimer = 0.9 + Math.random() * 0.8;
+      const v = this.vents[this.rng.int(0, this.vents.length - 1)];
+      this.puffs.push({
+        x: v.x,
+        y: v.y,
+        vx: (Math.random() - 0.5) * 8,
+        vy: -14 - Math.random() * 10,
+        life: 1.8,
+        max: 1.8,
+        r: 3 + Math.random() * 3,
+      });
+    }
+    const keptPuffs: typeof this.puffs = [];
+    for (const p of this.puffs) {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += 5 * dt;
+      if (p.life > 0) keptPuffs.push(p);
+    }
+    this.puffs = keptPuffs;
+
     // effects
     this.fx.clear();
     const aliveFx: Effect[] = [];
@@ -1082,6 +1199,10 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.effects = aliveFx;
+    for (const p of this.puffs) {
+      this.fx.fillStyle(0xd8d3c8, Math.max(0, p.life / p.max) * 0.22);
+      this.fx.fillCircle(p.x, p.y, p.r);
+    }
 
     if (this.debugOpen) {
       this.debugText.setText(
@@ -1108,6 +1229,7 @@ export class BattleScene extends Phaser.Scene {
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
         this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
+        this.burstPuffs(e.position.x, e.position.y);
         e.destroy();
         continue;
       }

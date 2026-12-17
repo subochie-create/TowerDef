@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { EnemyDef } from '../core/types';
 import { WaypointPath } from '../pathing/WaypointPath';
 import { computeDamage } from '../core/Balance';
+import { ENEMY_ART } from '../art/config';
 
 /**
  * One enemy instance. Movement is distance-along-track, so slows,
@@ -24,6 +25,10 @@ export class Enemy {
   private poisonDps = 0;
   private stunTimer = 0;
 
+  /** sprite art: Kenney robot (graded) or procedural silhouette */
+  private readonly hasArt: boolean;
+  private readonly baseColor: number;
+
   dead = false;
   leaked = false;
 
@@ -31,12 +36,18 @@ export class Enemy {
     this.def = def;
     this.track = track;
     this.hp = this.maxHp = def.hp;
-    const texture = scene.textures.exists(`enemy-${def.id}`) ? `enemy-${def.id}` : 'circle';
-    this.sprite = scene.add
-      .image(0, 0, texture)
-      .setTint(def.color)
-      .setScale(def.radius / 12)
-      .setDepth(10);
+
+    const art = ENEMY_ART[def.id];
+    this.hasArt = !!art && scene.textures.exists(art.key);
+    const texture = this.hasArt
+      ? art!.key
+      : scene.textures.exists(`enemy-${def.id}`)
+        ? `enemy-${def.id}`
+        : 'circle';
+    const scale = this.hasArt ? ((def.radius * 2.6) / 148) * art!.scale : def.radius / 12;
+    this.baseColor = this.hasArt ? art!.base : def.color;
+
+    this.sprite = scene.add.image(0, 0, texture).setScale(scale).setDepth(10);
     this.bar = scene.add.graphics().setDepth(11);
     this.syncVisual();
   }
@@ -134,12 +145,16 @@ export class Enemy {
     }
   }
 
-  /** Blend the enemy color toward a status color; poison > slow > stun. */
+  /** Blend the sprite color toward status colors; poison > slow > stun. */
   private statusTint(): number {
-    let color = this.def.color;
-    if (this.stunTimer > 0) color = mixColors(color, 0xffffff, 0.55);
-    if (this.slowTimer > 0) color = mixColors(color, 0x7fd4e8, 0.5);
-    if (this.poisonTimer > 0) color = mixColors(color, 0x9ee060, 0.55);
+    if (this.stunTimer <= 0 && this.slowTimer <= 0 && this.poisonTimer <= 0) {
+      // art sprites keep their painted colors; procedural ones take faction color
+      return this.hasArt ? 0xffffff : this.def.color;
+    }
+    let color = this.baseColor;
+    if (this.stunTimer > 0) color = mixColors(color, 0xffffff, 0.5);
+    if (this.slowTimer > 0) color = mixColors(color, 0x7fd4e8, this.hasArt ? 0.35 : 0.5);
+    if (this.poisonTimer > 0) color = mixColors(color, 0x9ee060, this.hasArt ? 0.4 : 0.55);
     return color;
   }
 

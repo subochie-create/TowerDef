@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
 import { ENEMIES, TOWERS } from '../data';
+import { GROUND_KEYS } from '../art/config';
 
 /**
  * Generates the full procedural texture set (towers, enemies) plus sfx.
@@ -27,6 +28,13 @@ export class PreloadScene extends Phaser.Scene {
     }
     for (const key of MUSIC_KEYS) {
       this.load.audio(key, `assets/audio/${key}.wav`);
+    }
+    // Kenney CC0 art packs (public/assets/art/, see docs/CREDITS.md)
+    for (const key of GROUND_KEYS) {
+      this.load.image(key, `assets/art/${key}.png`);
+    }
+    for (const key of ['robot_blue', 'robot_green', 'robot_red', 'robot_yellow']) {
+      this.load.image(key, `assets/art/${key}.png`);
     }
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       audio.init(this.sound, [...SFX_KEYS], [...MUSIC_KEYS]);
