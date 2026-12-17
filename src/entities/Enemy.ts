@@ -31,6 +31,8 @@ export class Enemy {
   private readonly phase = Math.random() * Math.PI * 2;
   private t = 0;
   private flashTimer = 0;
+  /** accumulated gait phase (slows when badly damaged → limp) */
+  private gaitAcc = 0;
 
   /** sprite art: Kenney robot (graded) or procedural silhouette */
   private readonly hasArt: boolean;
@@ -94,6 +96,8 @@ export class Enemy {
 
     const speed = this.stunTimer > 0 ? 0 : this.def.speed * this.slowFactor;
     this.dist += speed * dt;
+    // badly damaged units limp: the gait phase accumulates slower
+    this.gaitAcc += speed * dt * (this.hp / this.maxHp < 0.4 ? 0.075 : 0.12);
     if (this.dist >= this.track.totalLength) this.leaked = true;
     this.syncVisual();
   }
@@ -139,7 +143,7 @@ export class Enemy {
     const p = this.position;
     const bob = this.def.flying
       ? Math.sin(this.t * 3 + this.phase) * 3
-      : Math.sin(this.dist * 0.12 + this.phase) * 1.2;
+      : Math.sin(this.gaitAcc + this.phase) * 1.2;
     const sy = p.y + bob;
     this.sprite.setPosition(p.x, sy);
     this.sprite.setTint(this.statusTint());
@@ -180,8 +184,9 @@ export class Enemy {
       }
       return;
     }
-    // gait follows distance-along-track, so stunned units freeze mid-stride
-    const gait = this.dist * 0.12 + this.phase;
+    // gait follows accumulated phase, so stuns freeze the stride and
+    // damaged units limp
+    const gait = this.gaitAcc + this.phase;
     g.lineStyle(2, 0x14100c, 0.5);
     for (let i = 0; i < 4; i++) {
       const side = i < 2 ? -1 : 1;

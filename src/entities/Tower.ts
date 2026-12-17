@@ -28,6 +28,8 @@ export class Tower {
   invested: number;
   targeting: TargetingMode = 'first';
   cooldown = 0;
+  /** shots fired this battle — drives the battle-wear scorch mark */
+  shotsFired = 0;
 
   overclockTimer = 0;
   overclockMult = 1;
@@ -39,6 +41,8 @@ export class Tower {
   readonly sprite: Phaser.GameObjects.Image;
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly deco: Phaser.GameObjects.Graphics;
+  private readonly scorch: Phaser.GameObjects.Graphics;
+  private scorched = false;
   private spinAngle = 0;
 
   constructor(
@@ -63,6 +67,7 @@ export class Tower {
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);
     this.deco = scene.add.graphics().setDepth(6);
+    this.scorch = scene.add.graphics().setDepth(4);
     this.refreshDeco();
   }
 
@@ -219,9 +224,23 @@ export class Tower {
     this.ring.fillCircle(this.x, this.y, radius);
   }
 
+  /** Battle wear: a permanent scorch mark after sustained fire. */
+  markScorched(): void {
+    if (this.scorched) return;
+    this.scorched = true;
+    const g = this.scorch;
+    g.fillStyle(0x0d0a07, 0.35).fillEllipse(this.x, this.y + 12, 34, 14);
+    g.fillStyle(0x0d0a07, 0.3);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + 0.4;
+      g.fillCircle(this.x + Math.cos(a) * 16, this.y + 10 + Math.sin(a) * 6, 1.5 + (i % 3));
+    }
+  }
+
   destroy(): void {
     this.sprite.destroy();
     this.ring.destroy();
     this.deco.destroy();
+    this.scorch.destroy();
   }
 }

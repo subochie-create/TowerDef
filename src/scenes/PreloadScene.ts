@@ -21,6 +21,7 @@ export class PreloadScene extends Phaser.Scene {
   create(): void {
     this.generateTowerTextures();
     this.generateEnemyTextures();
+    this.generateLightTextures();
 
     // greybox sfx (scripts/gen-audio.mjs) + looping music (scripts/gen-music.mjs)
     for (const key of SFX_KEYS) {
@@ -156,6 +157,33 @@ export class PreloadScene extends Phaser.Scene {
         g.generateTexture(`tower-${def.id}-t${tier}`, SIZE, SIZE);
         g.destroy();
       }
+    }
+  }
+
+  // ------------------------------------------------------------- lights
+
+  /** Soft radial light sprites for the darkness-mask pass (canvas gradients). */
+  private generateLightTextures(): void {
+    const sizes: [string, number][] = [
+      ['light_s', 64],
+      ['light_m', 128],
+      ['light_l', 256],
+    ];
+    for (const [key, size] of sizes) {
+      if (this.textures.exists(key)) continue;
+      const ct = this.textures.createCanvas(key, size, size);
+      if (!ct) continue;
+      const ctx = ct.context;
+      const grad = ctx.createRadialGradient(
+        size / 2, size / 2, 0,
+        size / 2, size / 2, size / 2,
+      );
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.55, 'rgba(255,255,255,0.5)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      ct.refresh();
     }
   }
 

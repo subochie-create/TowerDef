@@ -56,5 +56,5 @@
     ] }
   ],
   "storyKey": "foundry",
-  "atmosphere": { "gradingColor": 2757640, "gradingAlpha": 0.32, "particles": "embers", "lightPools": 4 }
+  "atmosphere": { "gradingColor": 2757640, "gradingAlpha": 0.32, "particles": "embers", "lightPools": 4, "darkness": 0.28, "weather": "shimmer" }
 }

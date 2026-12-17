@@ -9,6 +9,7 @@ import {
   GAME_H,
   PLAY_BOTTOM,
   PLAY_TOP,
+  type MapAtmosphere,
   type MapDef,
   type PerkDef,
   type Point,
@@ -55,17 +56,18 @@ interface Particle {
   max: number;
   r: number;
   color: number;
-  kind: 'steam' | 'dust' | 'debris' | 'shard' | 'spark' | 'ember' | 'flash';
+  kind: 'steam' | 'dust' | 'debris' | 'shard' | 'spark' | 'ember' | 'flash' | 'rain' | 'shimmer';
   grow?: number;
   grav?: number;
   alpha?: number;
 }
 
-const DEFAULT_ATMOS = {
+const DEFAULT_ATMOS: MapAtmosphere = {
   gradingColor: GRADING_COLOR,
   gradingAlpha: GRADING_ALPHA,
-  particles: 'soot' as const,
+  particles: 'soot',
   lightPools: 2,
+  darkness: 0.2,
 };
 
 export interface BattleData {
@@ -136,6 +138,13 @@ export class BattleScene extends Phaser.Scene {
   /** spawn portals: swirling gear rings that charge before each spawn */
   private portals: Point[] = [];
   private portalGlow = 0;
+
+  // --- Tier 2b: lighting pass & weather ---
+  private lightRT!: Phaser.GameObjects.RenderTexture;
+  private flashLights: { x: number; y: number; size: 'light_s' | 'light_m' | 'light_l'; ttl: number; max: number }[] = [];
+  private darknessAlpha = 0.2;
+  private weatherKind: 'rain' | 'fog' | 'shimmer' | null = null;
+  private weatherTimer = 0;
 
   private gold = 0;
   private integrity = 0;
@@ -259,6 +268,10 @@ export class BattleScene extends Phaser.Scene {
       y: ventRng.float(PLAY_TOP + 50, PLAY_BOTTOM - 50),
     }));
     this.atmoKind = atmo.particles;
+    this.darknessAlpha = atmo.darkness ?? 0.2;
+    this.weatherKind = atmo.weather ?? null;
+    this.weatherTimer = 0;
+    this.flashLights = [];
     this.particles = [];
     this.decals = [];
     this.ventTimer = 0.5;
@@ -306,6 +319,8 @@ export class BattleScene extends Phaser.Scene {
     this.bossG = this.add.graphics().setDepth(55);
     this.pathG = this.add.graphics().setDepth(2);
     this.smogTop = this.add.graphics().setDepth(16);
+    // darkness mask over the world; light sources erase holes into it
+    this.lightRT = this.add.renderTexture(0, 0, GAME_W, GAME_H).setDepth(16);
 
     if (this.map.type === 'open') {
       this.clouds = Array.from({ length: 3 }, (_, i) => ({
@@ -670,6 +685,7 @@ export class BattleScene extends Phaser.Scene {
         g.fillStyle(0xdfeaff, a * 0.16).fillRect(0, PLAY_TOP, GAME_W, PLAY_BOTTOM - PLAY_TOP);
       },
     });
+    this.flashLight(pts[0].x, PLAY_TOP + 140, 'light_l', 0.35);
     audio.play('boom', { volume: 0.1, rate: 0.5 });
   }
 
@@ -1083,6 +1099,7 @@ export class BattleScene extends Phaser.Scene {
     // portal discharge: ring + steam at the spawn point
     const pp = this.portalPos(entryIndex);
     if (pp) {
+      this.flashLight(pp.x, pp.y, 'light_m', 0.2);
       this.effects.push({
         ttl: 0.25,
         max: 0.25,
@@ -1119,6 +1136,9 @@ export class BattleScene extends Phaser.Scene {
     if (tower.sprite.active) {
       this.tweens.add({ targets: tower.sprite, scale: 1.12, duration: 60, yoyo: true });
     }
+    this.flashLight(tower.x, tower.y - 10, 'light_s', 0.09);
+    tower.shotsFired++;
+    if (tower.shotsFired === 45) tower.markScorched();
     this.effects.push({
       ttl: 0.07,
       max: 0.07,
@@ -1251,6 +1271,7 @@ export class BattleScene extends Phaser.Scene {
     });
     // additive ground flash
     this.spawnParticle(x, y, 'flash', color, 0.22, radius * 1.1, { alpha: 0.55 });
+    this.flashLight(x, y, radius > 60 ? 'light_l' : 'light_m', 0.22);
   }
 
   // ---------------------------------------------------------------- spells
@@ -1366,6 +1387,11 @@ export class BattleScene extends Phaser.Scene {
         grow: 6,
       });
     }
+  }
+
+  /** Transient light source for the darkness-mask pass (muzzle, blast, …). */
+  private flashLight(x: number, y: number, size: 'light_s' | 'light_m' | 'light_l', ttl: number): void {
+    this.flashLights.push({ x, y, size, ttl, max: ttl });
   }
 
   private spawnParticle(
@@ -1717,7 +1743,16 @@ export class BattleScene extends Phaser.Scene {
 
     // enemies
     for (const e of this.enemies) {
-      if (e.alive) e.update(dt);
+      if (!e.alive) continue;
+      e.update(dt);
+      // badly damaged units trail smoke
+      if (e.hp / e.maxHp < 0.4 && Math.random() < dt * 1.6) {
+        this.spawnParticle(e.position.x, e.position.y - e.def.radius * 0.6, 'steam', 0x4a4a45, 0.9, 2 + Math.random() * 2, {
+          vy: -20,
+          grow: 6,
+          alpha: 0.45,
+        });
+      }
     }
     this.sweepEnemies();
 
@@ -1763,6 +1798,70 @@ export class BattleScene extends Phaser.Scene {
       this.spawnAmbient();
     }
 
+    // weather: rain streaks + ripples, thickening fog, foundry heat shimmer
+    this.weatherTimer -= dt;
+    if (this.weatherTimer <= 0 && this.weatherKind) {
+      switch (this.weatherKind) {
+        case 'rain':
+          this.weatherTimer = 0.05;
+          for (let i = 0; i < 2; i++) {
+            this.spawnParticle(
+              40 + Math.random() * (GAME_W - 80),
+              PLAY_TOP + Math.random() * (PLAY_BOTTOM - PLAY_TOP),
+              'rain',
+              0x9fb4cc,
+              0.5,
+              1,
+              { vx: -60, vy: 420, alpha: 0.35 },
+            );
+          }
+          if (Math.random() < 0.3) {
+            const rx = 40 + Math.random() * (GAME_W - 80);
+            const ry = PLAY_TOP + 20 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 40);
+            this.effects.push({
+              ttl: 0.3,
+              max: 0.3,
+              render: (g, a) => {
+                g.lineStyle(1, 0x9fb4cc, a * 0.3).strokeCircle(rx, ry, 3 + (1 - a) * 6);
+              },
+            });
+          }
+          break;
+        case 'fog': {
+          this.weatherTimer = 0.5;
+          // fog thickens as the battle drags on
+          const density = Math.min(1, 0.35 + Math.max(0, this.director.waveIndex) * 0.12);
+          if (Math.random() < density) {
+            this.spawnParticle(
+              Math.random() * GAME_W,
+              PLAY_TOP + 40 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 80),
+              'steam',
+              0xbfc8d4,
+              6,
+              26 + Math.random() * 22,
+              {
+                vx: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 6),
+                vy: -1,
+                alpha: 0.05 + density * 0.05,
+              },
+            );
+          }
+          break;
+        }
+        case 'shimmer': {
+          this.weatherTimer = 0.22;
+          const v = this.vents.length > 0 ? this.vents[this.rng.int(0, this.vents.length - 1)] : null;
+          if (v) {
+            this.spawnParticle(v.x + (Math.random() - 0.5) * 12, v.y, 'shimmer', 0xd9c9a8, 1.2, 2 + Math.random() * 2, {
+              vy: -30,
+              alpha: 0.12,
+            });
+          }
+          break;
+        }
+      }
+    }
+
     // particles
     const keptParticles: Particle[] = [];
     for (const p of this.particles) {
@@ -1772,6 +1871,7 @@ export class BattleScene extends Phaser.Scene {
       p.y += p.vy * dt;
       if (p.grav) p.vy += p.grav * dt;
       if (p.grow) p.r += p.grow * dt;
+      if (p.kind === 'shimmer') p.x += Math.sin(p.life * 18) * 16 * dt;
       keptParticles.push(p);
     }
     this.particles = keptParticles;
@@ -1854,6 +1954,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.weldTimer <= 0) {
       this.weldTimer = 1.6 + Math.random() * 2.4;
       if (this.weldPoint) {
+        this.flashLight(this.weldPoint.x + 8, this.weldPoint.y - 12, 'light_s', 0.18);
         for (let i = 0; i < 7; i++) {
           const a = Math.random() * Math.PI * 2;
           this.spawnParticle(this.weldPoint.x + 8, this.weldPoint.y - 12, 'spark', 0xcfe8ff, 0.32, 1.5, {
@@ -1962,7 +2063,10 @@ export class BattleScene extends Phaser.Scene {
     // particles: soft on fx, additive on glow
     for (const p of this.particles) {
       const a = Math.max(0, p.life / p.max) * (p.alpha ?? 1);
-      if (p.kind === 'steam' || p.kind === 'dust') {
+      if (p.kind === 'rain') {
+        this.fx.lineStyle(1, p.color, a);
+        this.fx.lineBetween(p.x, p.y, p.x + 1.6, p.y + 7);
+      } else if (p.kind === 'steam' || p.kind === 'dust' || p.kind === 'shimmer') {
         this.fx.fillStyle(p.color, a * 0.5);
         this.fx.fillCircle(p.x, p.y, p.r);
       } else if (p.kind === 'debris' || p.kind === 'shard') {
@@ -1988,6 +2092,27 @@ export class BattleScene extends Phaser.Scene {
       this.glow.fillStyle(0x6ab04c, 0.07 + this.portalGlow * 0.22);
       this.glow.fillCircle(pt.x, pt.y, 15 + this.portalGlow * 9);
     }
+
+    // lighting pass: darkness mask with light holes punched out.
+    // erase() has no alpha in Phaser 3.90 — holes are binary; the soft
+    // radial texture edges + additive flash particles carry the fade.
+    const eraseAt = (key: 'light_s' | 'light_m' | 'light_l', x: number, y: number): void => {
+      const s = key === 'light_s' ? 64 : key === 'light_m' ? 128 : 256;
+      this.lightRT.erase(key, x - s / 2, y - s / 2);
+    };
+    this.lightRT.clear();
+    this.lightRT.fill(0x0a0e18, this.darknessAlpha);
+    for (const lamp of this.lamps) eraseAt('light_m', lamp.x, lamp.y - 10);
+    for (const pool of this.pools) eraseAt('light_l', pool.x, pool.y);
+    for (const pt of this.portals) eraseAt('light_m', pt.x, pt.y);
+    const keptLights: typeof this.flashLights = [];
+    for (const L of this.flashLights) {
+      L.ttl -= rdt;
+      if (L.ttl <= 0) continue;
+      eraseAt(L.size, L.x, L.y);
+      keptLights.push(L);
+    }
+    this.flashLights = keptLights;
 
     // low-integrity pulse vignette
     this.vignette.clear();

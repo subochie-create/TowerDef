@@ -160,6 +160,10 @@ export interface MapAtmosphere {
   particles: 'soot' | 'embers' | 'wisps';
   /** flickering additive light pools */
   lightPools: number;
+  /** darkness-mask strength (0 = none, 0.4 = heavy night ops) */
+  darkness?: number;
+  /** ambient weather effect */
+  weather?: 'rain' | 'fog' | 'shimmer';
 }
 
 export interface MapDef {

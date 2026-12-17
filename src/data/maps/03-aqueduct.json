@@ -72,5 +72,5 @@
     ] }
   ],
   "storyKey": "aqueduct",
-  "atmosphere": { "gradingColor": 926768, "gradingAlpha": 0.3, "particles": "wisps", "lightPools": 2 }
+  "atmosphere": { "gradingColor": 926768, "gradingAlpha": 0.3, "particles": "wisps", "lightPools": 2, "darkness": 0.32 }
 }

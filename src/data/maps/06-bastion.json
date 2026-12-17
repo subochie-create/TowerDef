@@ -69,5 +69,5 @@
     ] }
   ],
   "storyKey": "bastion",
-  "atmosphere": { "gradingColor": 2756114, "gradingAlpha": 0.3, "particles": "embers", "lightPools": 5 }
+  "atmosphere": { "gradingColor": 2756114, "gradingAlpha": 0.3, "particles": "embers", "lightPools": 5, "darkness": 0.35, "weather": "rain" }
 }

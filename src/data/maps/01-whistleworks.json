@@ -46,5 +46,5 @@
     ] }
   ],
   "storyKey": "whistleworks",
-  "atmosphere": { "gradingColor": 2760210, "gradingAlpha": 0.3, "particles": "soot", "lightPools": 2 }
+  "atmosphere": { "gradingColor": 2760210, "gradingAlpha": 0.3, "particles": "soot", "lightPools": 2, "darkness": 0.15 }
 }
