@@ -62,9 +62,16 @@ describe('SaveManager', () => {
     };
     const migrated = migrate(v1 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.7 });
+    expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5 });
     expect(migrated.bp).toBe(12);
     expect(migrated.completedMaps).toEqual(['a']);
+  });
+
+  it('migrates v2 saves by adding the music volume', () => {
+    const v2 = { ...defaultSave(), version: 2, settings: { sfx: 0.3 } };
+    const migrated = migrate(v2 as ReturnType<typeof defaultSave>);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.settings).toEqual({ sfx: 0.3, music: 0.5 });
   });
 
   it('reset clears storage', () => {

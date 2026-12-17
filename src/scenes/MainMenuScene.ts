@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../core/AudioManager';
 import { GAME_W, GAME_H } from '../core/types';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
@@ -9,6 +10,9 @@ export class MainMenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Browsers require a gesture before audio can start — hook the first click.
+    this.input.once('pointerdown', () => audio.startMusic());
+
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
 
     // decorative gear rings

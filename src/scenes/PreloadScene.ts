@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { audio, SFX_KEYS } from '../core/AudioManager';
+import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
 import { ENEMIES, TOWERS } from '../data';
 
 /**
@@ -21,12 +21,15 @@ export class PreloadScene extends Phaser.Scene {
     this.generateTowerTextures();
     this.generateEnemyTextures();
 
-    // greybox sfx (scripts/gen-audio.mjs)
+    // greybox sfx (scripts/gen-audio.mjs) + looping music (scripts/gen-music.mjs)
     for (const key of SFX_KEYS) {
       this.load.audio(key, `assets/audio/${key}.wav`);
     }
+    for (const key of MUSIC_KEYS) {
+      this.load.audio(key, `assets/audio/${key}.wav`);
+    }
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      audio.init(this.sound, [...SFX_KEYS]);
+      audio.init(this.sound, [...SFX_KEYS], [...MUSIC_KEYS]);
       this.scene.start('MainMenuScene');
     });
     this.load.start();

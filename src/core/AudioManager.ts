@@ -12,20 +12,26 @@ export interface PlayOptions {
 
 /**
  * Thin wrapper over Phaser's sound manager with:
- * - user volume from the save (settings.sfx)
+ * - user volumes from the save (settings.sfx / settings.music)
  * - per-sound throttling so kill/shoot spam stays pleasant
+ * - looping music track with volume controls
  * - safe no-ops when audio is unavailable (autoplay policies etc.)
  */
 class AudioManager {
   private sound: Phaser.Sound.BaseSoundManager | null = null;
   private keys = new Set<string>();
+  private musicKeys = new Set<string>();
   private lastPlayed = new Map<string, number>();
   private sfxVolume = 0.7;
+  private musicVolume = 0.5;
 
-  init(sound: Phaser.Sound.BaseSoundManager, keys: string[]): void {
+  init(sound: Phaser.Sound.BaseSoundManager, keys: string[], musicKeys: string[] = []): void {
     this.sound = sound;
     this.keys = new Set(keys);
-    this.sfxVolume = saveManager.load().settings.sfx;
+    this.musicKeys = new Set(musicKeys);
+    const settings = saveManager.load().settings;
+    this.sfxVolume = settings.sfx;
+    this.musicVolume = settings.music;
   }
 
   get volume(): number {
@@ -37,6 +43,24 @@ class AudioManager {
     saveManager.update((d) => {
       d.settings.sfx = this.sfxVolume;
     });
+  }
+
+  get musicVolumeCurrent(): number {
+    return this.musicVolume;
+  }
+
+  setMusicVolume(v: number): void {
+    this.musicVolume = Math.max(0, Math.min(1, Math.round(v * 10) / 10));
+    saveManager.update((d) => {
+      d.settings.music = this.musicVolume;
+    });
+    // Restart the loop at the new volume (stopAll also cuts in-flight sfx —
+    // acceptable while the player is fiddling with a slider in Settings).
+    if (!this.sound) return;
+    this.sound.stopAll();
+    if (this.musicVolume > 0 && this.musicKeys.has('music')) {
+      this.sound.play('music', { loop: true, volume: this.musicVolume });
+    }
   }
 
   play(name: string, opts: PlayOptions = {}): void {
@@ -52,6 +76,17 @@ class AudioManager {
       this.sound.play(name, { volume: this.sfxVolume * volume, rate });
     } catch {
       // Audio blocked (e.g. no user gesture yet) — stay silent, never crash.
+    }
+  }
+
+  /** Start the looping music track (call from a user gesture for autoplay policies). */
+  startMusic(): void {
+    if (!this.sound || !this.musicKeys.has('music') || this.musicVolume <= 0) return;
+    if (this.sound.isPlaying('music')) return;
+    try {
+      this.sound.play('music', { loop: true, volume: this.musicVolume });
+    } catch {
+      // Blocked until first gesture — the caller retries on the next one.
     }
   }
 }
@@ -74,3 +109,6 @@ export const SFX_KEYS = [
   'victory',
   'defeat',
 ] as const;
+
+/** Music keys (public/assets/audio/music.wav — scripts/gen-music.mjs). */
+export const MUSIC_KEYS = ['music'] as const;

@@ -18,14 +18,15 @@ is in its greybox phase.
 | Asset | Source | License |
 | --- | --- | --- |
 | Sound effects (`public/assets/audio/*.wav`) | Synthesized by `scripts/gen-audio.mjs` (this repo) | MIT — same as project |
-| Textures (circles, squares, effects) | Generated at runtime in `src/scenes/PreloadScene.ts` | MIT — same as project |
+| Music loop (`public/assets/audio/music.wav`) | Synthesized by `scripts/gen-music.mjs` (this repo) — 20s seamless A-minor industrial loop | MIT — same as project |
+| Textures (towers, enemies, effects) | Generated at runtime in `src/scenes/PreloadScene.ts` | MIT — same as project |
 | Fonts | System monospace stack (no font files shipped) | n/a |
-| Music | None yet — planned for a later content pass | — |
 
-To regenerate SFX after editing the synth script:
+To regenerate audio after editing the synth scripts:
 
 ```bash
 node scripts/gen-audio.mjs
+node scripts/gen-music.mjs
 ```
 
 ## Planned third-party assets (Phase 6 art pass)
