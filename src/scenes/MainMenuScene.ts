@@ -82,7 +82,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.add
-      .text(GAME_W / 2, GAME_H - 24, 'v0.8.0 — full campaign, procedural art & audio', {
+      .text(GAME_W / 2, GAME_H - 24, 'v0.9.0 — full campaign, procedural art & audio', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#4a5878',
