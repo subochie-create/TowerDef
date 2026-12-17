@@ -22,5 +22,15 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'dist',
     sourcemap: true,
+    // Split the heavy engine out for better caching; it legitimately exceeds
+    // the default 500 kB advisory, so raise the limit for the vendor chunk.
+    chunkSizeWarningLimit: 1400,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          phaser: ['phaser'],
+        },
+      },
+    },
   },
 });

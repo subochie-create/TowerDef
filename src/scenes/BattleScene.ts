@@ -1067,6 +1067,7 @@ export class BattleScene extends Phaser.Scene {
         this.gold += reward;
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
+        this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
         e.destroy();
         continue;
       }

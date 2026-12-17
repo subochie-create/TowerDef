@@ -77,7 +77,7 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.add
-      .text(GAME_W / 2, GAME_H - 24, 'v0.1.0 — greybox build', {
+      .text(GAME_W / 2, GAME_H - 24, 'v0.6.0 — full campaign, greybox art', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#4a5878',

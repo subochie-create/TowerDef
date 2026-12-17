@@ -57,10 +57,11 @@ Full game design and milestones: **[docs/GAME_PLAN.md](./docs/GAME_PLAN.md)** �
 - [x] Phase 3: Spells, perks, meta skill tree
 - [x] Phase 4: Story layer (interludes, codex)
 - [x] Phase 5: Difficulty + Ironman
-- [ ] Phase 6: Content & art (maps 3–6, bosses, real assets, audio)
-- [ ] Phase 7: Polish & ship (GitHub Pages deploy)
+- [x] Phase 6a: Campaign content (maps 3–6, bosses, story acts II–IV, procedural SFX, settings)
+- [ ] Phase 6b: Real art/audio packs + music + final balance pass
+- [ ] Phase 7: Live GitHub Pages deploy (blocked: private repo on Free plan)
 
-Current build is a **playable greybox**: two campaign maps, full systems, placeholder art. Run `npm test` for the system test suite.
+Current build: **full 6-map campaign, all systems, greybox art + synthesized SFX.** Run `npm test` for the system test suite (86 tests).
 
 ## Assets
 
@@ -71,6 +72,16 @@ this.load.image('tower', 'assets/images/tower.png');
 this.load.audio('shoot', 'assets/audio/shoot.ogg');
 ```
 
+## Deployment
+
+The production build deploys to **GitHub Pages** via `.github/workflows/pages.yml`.
+The repo is currently **private**, and Pages for private repos requires a paid plan
+(Free plan supports public repos only) — so the workflow is manual-trigger for now.
+To go live: make the repo public (or upgrade), enable Pages once
+(`gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`), then run the
+workflow from the Actions tab. `vite.config.ts` already uses a relative `base`, so
+the build works from any subpath.
+
 ## License
 
-See [LICENSE](./LICENSE).
+See [LICENSE](./LICENSE) and [docs/CREDITS.md](./docs/CREDITS.md).

@@ -3,11 +3,12 @@
 > Working title: **Brasshold Siege** (alternates: *Steam & Spire*, *The Iron Baron*)
 > A story-driven steampunk tower defense for the browser — Phaser 3 + TypeScript + Vite.
 
-> **Status — Phases 0–5 complete (greybox).** Core loop, both map types, 6 towers,
-> spells, skill tree, perks, story layer, difficulties + Ironman are implemented and
-> covered by unit tests (see `tests/`). Phase 6 (maps 3–6, bosses, real art/audio)
-> and Phase 7 (polish, Pages deploy) remain. Deviations from the original design are
-> noted in the Progress section below.
+> **Status — v0.6.0: full campaign, greybox art.** Phases 0–5 complete; Phase 6
+> content complete (6 maps, 12 enemy types incl. 6 bosses, full story, procedural
+> SFX, settings); Phase 7 mostly complete (CREDITS, bundle splitting, version,
+> Pages workflow staged — deploy pending a public repo or paid plan). Phase 6's
+> *real art/audio packs* and final balance pass remain. Deviations are noted in
+> the Progress section below.
 
 ---
 
@@ -205,14 +206,17 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 | 3 — Spells/tree/perks | ✅ Done | 4 spells (QWER + click targeting), 17-node skill tree with respec, choose-1-of-3 perks every 3rd wave, BP economy |
 | 4 — Story layer | ✅ Done | Interludes (pre-battle), mid-battle beat at halfway wave, outro overlay on victory, codex with unlock hooks, speakers unlock character entries |
 | 5 — Difficulty + Ironman | ✅ Done | Artificer/Engineer/Master + Ironman (unlock: full Master campaign); economy floor tests |
-| 6 — Content & art | ⬜ Next | Maps 3–6 (Skybridge, Foundry Kings, Bastion), Cogsworth/colossus bosses, real asset packs, audio |
-| 7 — Polish & ship | ⬜ | Settings, save migration tests, CREDITS.md, GitHub Pages deploy, v1.0 |
+| 6 — Content & art | 🔶 Content ✅ / art packs ⬜ | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + settings/volume. Real asset packs & music deliberately deferred (CREDITS.md documents the policy) |
+| 7 — Polish & ship | 🔶 Mostly ✅ | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, v0.6.0 ✅, Pages workflow staged ⏸ (private repo + Free plan can't publish Pages — needs public repo or paid plan). Remaining: final balance pass, manual playtest at 60fps, live deploy |
 
 **Deviations so far:**
 - *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
 - *Ironman* = Master rules with **1 integrity, no continues** (a defeat restarts the map; campaign stars/BP are kept).
 - Flak Mortar & Clockwork Workshop remain **stretch goals** (6 of 8 towers shipped).
-- Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9.
+- Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9 (bastion: 4/7/10).
+- Map 6 "hybrid" shipped as an **open-field fortress** (3 breach points, chokepoint walls) ending with dual bosses (Iron Colossus + War Zeppelin Leviathan) rather than literal two-phase maps.
+- Audio is **procedurally synthesized** (`scripts/gen-audio.mjs`, zero license risk) instead of downloaded packs; music deferred.
+- GitHub Pages deploy is **staged but not live** — private repo + Free plan limitation; workflow is manual-trigger until the repo goes public or the plan is upgraded.
 
 ---
 

@@ -1,0 +1,60 @@
+# Deploy the production build to GitHub Pages.
+#
+# NOTE: the repo is currently PRIVATE, and GitHub Pages for private repos
+# requires a paid plan (Free plan = public repos only). The workflow is kept
+# ready but manual-trigger only; to go live either:
+#   1. make the repo public (Settings → General → Danger Zone), or
+#   2. upgrade the plan —
+# then run this workflow manually (Actions → Deploy to GitHub Pages → Run workflow)
+# after enabling Pages once:  gh api -X POST repos/subochie-create/TowerDef/pages -f build_type=workflow
+name: Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow one concurrent deployment; don't cancel in-progress runs.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
