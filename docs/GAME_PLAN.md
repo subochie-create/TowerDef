@@ -3,6 +3,12 @@
 > Working title: **Brasshold Siege** (alternates: *Steam & Spire*, *The Iron Baron*)
 > A story-driven steampunk tower defense for the browser — Phaser 3 + TypeScript + Vite.
 
+> **Status — Phases 0–5 complete (greybox).** Core loop, both map types, 6 towers,
+> spells, skill tree, perks, story layer, difficulties + Ironman are implemented and
+> covered by unit tests (see `tests/`). Phase 6 (maps 3–6, bosses, real art/audio)
+> and Phase 7 (polish, Pages deploy) remain. Deviations from the original design are
+> noted in the Progress section below.
+
 ---
 
 ## 1. Vision & Pillars
@@ -186,6 +192,27 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 | **7. Polish & ship** | Settings (volume, speed), save migration, CREDITS.md, GitHub Pages deploy, v1.0 tag | CI green; playable end-to-end on Pages; Lighthouse-ish sanity | M |
 
 **Phase gates:** each phase ends with a playable build. Phases 1–3 constitute the MVP greybox — playable, fun, content-poor. Do not start art (Phase 6) before the loop is fun.
+
+---
+
+## 6.1 Progress log
+
+| Phase | Status | Notes / deviations |
+| --- | --- | --- |
+| 0 — Foundation | ✅ Done | EventBus, seeded RNG, SaveManager (injectable storage + migrations), balance math, WaypointPath + grid A*, JSON data schemas, 40+ unit tests |
+| 1 — Core combat loop | ✅ Done | Full loop on Whistleworks Gate: 6 towers, 8 enemy types, targeting modes, splash/chain/slow/poison, stars, 2× speed, debug overlay (F9) |
+| 2 — Open field | ✅ Done | Foundry Floor maze with no-full-block validation, A* re-routing live, flying enemies (straight-line), routability tests |
+| 3 — Spells/tree/perks | ✅ Done | 4 spells (QWER + click targeting), 17-node skill tree with respec, choose-1-of-3 perks every 3rd wave, BP economy |
+| 4 — Story layer | ✅ Done | Interludes (pre-battle), mid-battle beat at halfway wave, outro overlay on victory, codex with unlock hooks, speakers unlock character entries |
+| 5 — Difficulty + Ironman | ✅ Done | Artificer/Engineer/Master + Ironman (unlock: full Master campaign); economy floor tests |
+| 6 — Content & art | ⬜ Next | Maps 3–6 (Skybridge, Foundry Kings, Bastion), Cogsworth/colossus bosses, real asset packs, audio |
+| 7 — Polish & ship | ⬜ | Settings, save migration tests, CREDITS.md, GitHub Pages deploy, v1.0 |
+
+**Deviations so far:**
+- *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
+- *Ironman* = Master rules with **1 integrity, no continues** (a defeat restarts the map; campaign stars/BP are kept).
+- Flak Mortar & Clockwork Workshop remain **stretch goals** (6 of 8 towers shipped).
+- Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9.
 
 ---
 

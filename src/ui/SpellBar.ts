@@ -16,7 +16,7 @@ interface Slot {
   mask: Phaser.GameObjects.Rectangle;
 }
 
-const BTN_W = 36;
+const BTN_W = 32;
 const BTN_H = 56;
 const BTN_Y = 680;
 
@@ -26,7 +26,7 @@ export class SpellBar {
 
   constructor(scene: Phaser.Scene, spells: SpellDef[], onPick: (id: string) => void) {
     spells.forEach((def, i) => {
-      const x = 20 + i * (BTN_W + 4) + BTN_W / 2;
+      const x = 16 + i * (BTN_W + 4) + BTN_W / 2;
 
       const bg = scene.add
         .rectangle(x, BTN_Y, BTN_W, BTN_H, 0x1b2333, 1)
