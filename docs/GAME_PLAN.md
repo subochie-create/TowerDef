@@ -3,12 +3,7 @@
 > Working title: **Brasshold Siege** (alternates: *Steam & Spire*, *The Iron Baron*)
 > A story-driven steampunk tower defense for the browser — Phaser 3 + TypeScript + Vite.
 
-> **Status — v0.6.0: full campaign, greybox art.** Phases 0–5 complete; Phase 6
-> content complete (6 maps, 12 enemy types incl. 6 bosses, full story, procedural
-> SFX, settings); Phase 7 mostly complete (CREDITS, bundle splitting, version,
-> Pages workflow staged — deploy pending a public repo or paid plan). Phase 6's
-> *real art/audio packs* and final balance pass remain. Deviations are noted in
-> the Progress section below.
+> **Status — v0.7.0: full campaign, procedural art & audio.** Phases 0–5 complete; Phase 6 content complete (6 maps, 12 enemy types incl. 6 bosses, full story, **8/8 towers**, procedural SFX + looping music, settings, procedural texture pass); Phase 7 complete except external art packs (CREDITS, bundle splitting, SHA-pinned actions, balance model + CI guards, **Pages live**). Remaining: real asset-pack integration and playtest-driven tuning. Deviations are noted in the Progress section below.
 
 ---
 
@@ -206,8 +201,8 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 | 3 — Spells/tree/perks | ✅ Done | 4 spells (QWER + click targeting), 17-node skill tree with respec, choose-1-of-3 perks every 3rd wave, BP economy |
 | 4 — Story layer | ✅ Done | Interludes (pre-battle), mid-battle beat at halfway wave, outro overlay on victory, codex with unlock hooks, speakers unlock character entries |
 | 5 — Difficulty + Ironman | ✅ Done | Artificer/Engineer/Master + Ironman (unlock: full Master campaign); economy floor tests |
-| 6 — Content & art | 🔶 Content ✅ / art packs ⬜ | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + settings/volume. Real asset packs & music deliberately deferred (CREDITS.md documents the policy) |
-| 7 — Polish & ship | ✅ Done | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, v0.6.0 ✅, **Pages live** ✅ (repo made public after secrets audit; auto-deploy on push to main). Remaining polish: final balance pass, manual playtest at 60fps |
+| 6 — Content & art | 🔶 Content ✅ / art packs ⬜ | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + **20s procedural music loop** + settings/volumes + **procedural tower/enemy textures** (silhouettes, boss rings, muzzle flash, recoil) + **8/8 towers** (Flak Mortar, Clockwork Workshop aura). Real asset packs deliberately deferred (CREDITS.md documents the policy) |
+| 7 — Polish & ship | ✅ Done (except art packs) | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, SHA-pinned actions ✅, **balance model + CI guard** (`npm run balance`, zero critical flags across 6 maps × 2 difficulties) ✅, **Pages live** ✅ (auto-deploy on push to main). Remaining polish: external art integration, playtest-driven tuning |
 
 **Deviations so far:**
 - *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
@@ -215,7 +210,8 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 - ~~Flak Mortar & Clockwork Workshop remain stretch goals~~ — **shipped in v0.7.0** (8/8 towers): Flak Mortar = rapid AA specialist with light splash; Clockwork Workshop = non-attacking support aura (+fire rate/+range to covered towers, best-wins, never stacks).
 - Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9 (bastion: 4/7/10).
 - Map 6 "hybrid" shipped as an **open-field fortress** (3 breach points, chokepoint walls) ending with dual bosses (Iron Colossus + War Zeppelin Leviathan) rather than literal two-phase maps.
-- Audio is **procedurally synthesized** (`scripts/gen-audio.mjs`, zero license risk) instead of downloaded packs; music deferred.
+- Audio is **procedurally synthesized** (`scripts/gen-audio.mjs` SFX + `scripts/gen-music.mjs` 20s A-minor industrial loop, zero license risk) instead of downloaded packs.
+- Balance is guarded by a **coarse analytical model** (`scripts/balance-model.mjs`, `npm run balance`) rather than full simulation; fine-tuning awaits playtests.
 - GitHub Pages is **live** at https://subochie-create.github.io/TowerDef/ — the repo was made public after a full secrets audit (working tree + all git objects clean); auto-deploys on push to `main`.
 
 ---

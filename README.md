@@ -17,6 +17,10 @@ npm run dev     # start dev server at http://localhost:5173
 | `npm run build`     | Type-check, then build for production    |
 | `npm run preview`   | Serve the production build locally       |
 | `npm run typecheck` | Run TypeScript checks only               |
+| `npm run test`      | Unit tests (vitest)                      |
+| `npm run balance`   | Balance model report (DPS vs economy)    |
+| `node scripts/gen-audio.mjs` | Regenerate SFX WAVs              |
+| `node scripts/gen-music.mjs` | Regenerate the music loop          |
 
 ## Project Structure
 
