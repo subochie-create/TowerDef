@@ -1,12 +1,14 @@
 /**
- * Art mapping for the Kenney CC0 packs (see docs/CREDITS.md).
+ * Art mapping (see docs/CREDITS.md).
  *
- * Hybrid steampunk direction: Kenney tiles/robots as the base layer, unified
- * by a soot-grading overlay + brass railway paths + procedural motifs.
- * Enemies without an entry here (flyers) keep procedural sprites.
+ * Hybrid steampunk direction: generated Brasshold art packs (ChatGPT image
+ * generation, Dec 2026) as the primary layer — towers, enemies, biome tiles
+ * and portraits — unified by the soot-grading + darkness passes. Kenney CC0
+ * ground tiles remain as a fallback when a biome tile is missing.
  */
+import { ENEMIES } from '../data';
 
-/** Tiling ground variants (public/assets/art/ground_*.png). */
+/** Tiling ground variants (public/assets/art/ground_*.png) — fallback only. */
 export const GROUND_KEYS = [
   'ground_0',
   'ground_1',
@@ -22,6 +24,25 @@ export const GROUND_KEYS = [
   'ground_11',
 ];
 
+/** Per-map biome ground tile (public/assets/art/tile_*.png). */
+export const MAP_TILES: Record<string, string> = {
+  whistleworks: 'tile_whistleworks',
+  foundry: 'tile_foundry',
+  aqueduct: 'tile_aqueduct',
+  skybridge: 'tile_skybridge',
+  foundrykings: 'tile_foundry',
+  bastion: 'tile_bastion',
+};
+
+/** Dialogue portrait per speaker (public/assets/art/portrait_*.png). */
+export const PORTRAIT_KEYS: Record<string, string> = {
+  'Wren Halloway': 'portrait_wren',
+  'Gideon Marlowe': 'portrait_gideon',
+  Kestrel: 'portrait_kestrel',
+  'Baron Aldric Thorne': 'portrait_baron',
+  Cogsworth: 'portrait_cogsworth',
+};
+
 export interface EnemyArt {
   /** texture key in public/assets/art/ */
   key: string;
@@ -31,18 +52,11 @@ export interface EnemyArt {
   scale: number;
 }
 
-/** Ground units → Kenney robot-pack top-view sprites (clockwork army). */
-export const ENEMY_ART: Record<string, EnemyArt> = {
-  sapper: { key: 'robot_blue', base: 0x7fa8d9, scale: 1 },
-  hound: { key: 'robot_yellow', base: 0xf0c040, scale: 0.9 },
-  ironclad: { key: 'robot_red', base: 0xe2704f, scale: 1.1 },
-  gearling: { key: 'robot_green', base: 0x7fd0b0, scale: 0.55 },
-  foreman: { key: 'robot_red', base: 0xe2704f, scale: 1.5 },
-  warden: { key: 'robot_blue', base: 0x7fa8d9, scale: 1.4 },
-  brute: { key: 'robot_red', base: 0xe2704f, scale: 1.6 },
-  colossus: { key: 'robot_red', base: 0xe2704f, scale: 1.9 },
-  cogsworth: { key: 'robot_yellow', base: 0xf0c040, scale: 1.4 },
-};
+/** All enemies use the generated clockwork-army sprites; status blending
+ *  tints toward the faction color from enemies.json. */
+export const ENEMY_ART: Record<string, EnemyArt> = Object.fromEntries(
+  ENEMIES.map((e) => [e.id, { key: `unit-${e.id}`, base: e.color, scale: 1 }]),
+);
 
 /** Full-screen soot grading over the world layer (steampunk gloom). */
 export const GRADING_COLOR = 0x2a1e12;

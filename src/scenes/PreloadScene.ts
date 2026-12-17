@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
 import { ENEMIES, TOWERS } from '../data';
-import { GROUND_KEYS } from '../art/config';
+import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../art/config';
 
 /**
  * Generates the full procedural texture set (towers, enemies) plus sfx.
@@ -30,11 +30,24 @@ export class PreloadScene extends Phaser.Scene {
     for (const key of MUSIC_KEYS) {
       this.load.audio(key, `assets/audio/${key}.wav`);
     }
-    // Kenney CC0 art packs (public/assets/art/, see docs/CREDITS.md)
+    // Kenney CC0 ground tiles (fallback) + generated Brasshold art packs
+    // (public/assets/art/, see docs/CREDITS.md and docs/ART_PROMPTS.md)
     for (const key of GROUND_KEYS) {
       this.load.image(key, `assets/art/${key}.png`);
     }
-    for (const key of ['robot_blue', 'robot_green', 'robot_red', 'robot_yellow']) {
+    for (const def of TOWERS) {
+      for (let tier = 0; tier <= 2; tier++) {
+        const key = `tower-${def.id}-t${tier}`;
+        this.load.image(key, `assets/art/tower_${def.id}_t${tier}.png`);
+      }
+    }
+    for (const def of ENEMIES) {
+      this.load.image(`unit-${def.id}`, `assets/art/enemy_${def.id}.png`);
+    }
+    for (const key of Object.values(MAP_TILES)) {
+      this.load.image(key, `assets/art/${key}.png`);
+    }
+    for (const key of Object.values(PORTRAIT_KEYS)) {
       this.load.image(key, `assets/art/${key}.png`);
     }
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
@@ -154,7 +167,7 @@ export class PreloadScene extends Phaser.Scene {
           g.fillStyle(BODY, 0.9).fillTriangle(SIZE - 6, C - 3, SIZE - 6, C + 3, SIZE - 1, C);
         }
 
-        g.generateTexture(`tower-${def.id}-t${tier}`, SIZE, SIZE);
+        g.generateTexture(`towerproc-${def.id}-t${tier}`, SIZE, SIZE);
         g.destroy();
       }
     }

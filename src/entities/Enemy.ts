@@ -53,7 +53,13 @@ export class Enemy {
       : scene.textures.exists(`enemy-${def.id}`)
         ? `enemy-${def.id}`
         : 'circle';
-    const scale = this.hasArt ? ((def.radius * 2.6) / 148) * art!.scale : def.radius / 12;
+    // scale so the sprite's on-screen body matches its radius, whatever the
+    // source frame size (generated packs vary 64–192px); the 3.0 factor
+    // accounts for the painted margin inside each frame
+    const src = scene.textures.exists(texture)
+      ? scene.textures.get(texture).getSourceImage().width
+      : 64;
+    const scale = this.hasArt ? ((def.radius * 3.0) / src) * art!.scale : def.radius / 12;
     this.baseColor = this.hasArt ? art!.base : def.color;
 
     this.sprite = scene.add.image(0, 0, texture).setScale(scale).setDepth(10);

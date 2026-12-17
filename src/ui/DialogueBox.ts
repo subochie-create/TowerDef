@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import type { DialogueLine } from '../core/types';
+import { PORTRAIT_KEYS } from '../art/config';
 import { drawBrassFrame } from './panel';
 
 const SPEAKER_COLORS: Record<string, string> = {
@@ -39,6 +40,7 @@ export class DialogueBox {
   private readonly portrait: Phaser.GameObjects.Rectangle;
   private readonly portraitFrame: Phaser.GameObjects.Graphics;
   private readonly portraitArt: Phaser.GameObjects.Graphics;
+  private readonly portraitImg?: Phaser.GameObjects.Image;
   private readonly speakerText: Phaser.GameObjects.Text;
   private readonly bodyText: Phaser.GameObjects.Text;
   private readonly hint: Phaser.GameObjects.Text;
@@ -78,6 +80,14 @@ export class DialogueBox {
       rivets: false,
     });
     this.portraitArt = scene.add.graphics().setDepth(121);
+    // painted portrait from the generated pack when available
+    const firstKey = PORTRAIT_KEYS[this.opts.lines[0]?.speaker ?? ''];
+    if (firstKey && scene.textures.exists(firstKey)) {
+      this.portraitImg = scene.add
+        .image(110, this.boxY - 20, firstKey)
+        .setDepth(121)
+        .setScale(0.5);
+    }
 
     this.speakerText = scene.add
       .text(160, this.boxY - 52, '', {
@@ -120,6 +130,7 @@ export class DialogueBox {
       this.bodyText,
       this.hint,
     );
+    if (this.portraitImg) this.objects.push(this.portraitImg);
 
     scene.input.on('pointerdown', this.advance, this);
     scene.input.keyboard?.on('keydown-SPACE', this.advance, this);
@@ -135,7 +146,15 @@ export class DialogueBox {
       return;
     }
     const color = Phaser.Display.Color.HexStringToColor(speakerColor(line.speaker)).color;
-    this.drawPortrait(line.speaker, color);
+    const portraitKey = PORTRAIT_KEYS[line.speaker];
+    const hasPortrait = !!portraitKey && this.scene.textures.exists(portraitKey);
+    if (this.portraitImg) {
+      this.portraitImg.setVisible(hasPortrait);
+      if (hasPortrait) this.portraitImg.setTexture(portraitKey);
+    }
+    this.portrait.setVisible(!hasPortrait);
+    this.portraitArt.setVisible(!hasPortrait);
+    if (!hasPortrait) this.drawPortrait(line.speaker, color);
     this.drawSpotlight(color);
     this.speakerText.setText(line.speaker).setColor(speakerColor(line.speaker));
 

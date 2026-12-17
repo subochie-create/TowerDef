@@ -45,6 +45,8 @@ export class Tower {
   private scorched = false;
   private spinAngle = 0;
   private rangeShown = false;
+  /** true when using a grayscale procedural fallback (needs faction tint) */
+  private readonly tinted: boolean;
 
   constructor(
     scene: Phaser.Scene,
@@ -61,9 +63,13 @@ export class Tower {
     this.cell = cell;
     this.invested = def.buildCost;
     const texture = this.pickTexture(scene, 0);
+    // generated art is full-color (no tint); procedural fallbacks are
+    // grayscale and get tinted to the faction color
+    this.tinted = !scene.textures.exists(`tower-${def.id}-t0`);
     this.sprite = scene.add
       .image(x, y, texture)
-      .setTint(def.color)
+      .setTint(this.tinted ? def.color : 0xffffff)
+      .setScale(40 / scene.textures.get(texture).getSourceImage().width)
       .setDepth(5)
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);
@@ -72,11 +78,13 @@ export class Tower {
     this.refreshDeco();
   }
 
-  /** Newest tier texture that exists, falling back to the plain plate. */
+  /** Newest tier texture that exists: generated art, then procedural, then plate. */
   private pickTexture(scene: Phaser.Scene, tier: number): string {
-    const key = `tower-${this.def.id}-t${tier}`;
-    if (scene.textures.exists(key)) return key;
-    return scene.textures.exists(`tower-${this.def.id}`) ? `tower-${this.def.id}` : 'square';
+    const art = `tower-${this.def.id}-t${tier}`;
+    if (scene.textures.exists(art)) return art;
+    const proc = `towerproc-${this.def.id}-t${tier}`;
+    if (scene.textures.exists(proc)) return proc;
+    return 'square';
   }
 
   /** Rotate the turret toward a world point. */
@@ -162,7 +170,9 @@ export class Tower {
     this.invested += cost;
     this.tier++;
     this.sprite.setTexture(this.pickTexture(this.sprite.scene, this.tier));
-    this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
+    if (this.tinted) {
+      this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
+    }
     this.refreshDeco();
   }
 

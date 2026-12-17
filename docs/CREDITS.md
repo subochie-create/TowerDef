@@ -1,8 +1,9 @@
 # Credits & Licenses
 
-This project ships **no third-party art or audio assets** — everything visual and
-audible is generated in code, so the repository stays license-clean while the game
-is in its greybox phase.
+The game's primary art is a **generated Brasshold Siege pack** (see below);
+audio and code-generated textures remain self-generated. Kenney CC0 ground
+tiles ship as a fallback only. The repository stays license-clean: every
+committed asset is listed here.
 
 ## Engines & Libraries
 
@@ -13,18 +14,31 @@ is in its greybox phase.
 | [TypeScript](https://www.typescriptlang.org/) | Apache-2.0 | Language (dev dependency) |
 | [Vitest](https://vitest.dev/) | MIT | Test runner (dev dependency) |
 
-## Third-party assets
+## Generated art pack (primary)
+
+| Asset | Source | License |
+| --- | --- | --- |
+| 46 PNGs (`public/assets/art/`): 24 tower tiers, 12 enemy sprites, 5 biome tiles, 5 portraits | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch from the project's written art brief (`docs/ART_PROMPTS.md`); no third-party art used as image references | Use subject to applicable OpenAI tool terms; commissioned for this project |
+
+Provenance note from the pack author, verbatim:
+
+> Original Brasshold Siege art pack generated for Ilya Suboch using built-in
+> ChatGPT image generation, December 2026. All artwork was generated for the
+> project from the user's written art brief and the approved generated visual
+> references. No third-party art assets were supplied as image references.
+> Use is subject to applicable tool terms.
+
+Post-processing (downscale/crop/quantize) uses `scripts/art-process.mjs`
+(this repo, MIT).
+
+## Third-party assets (fallback only)
 
 | Asset | Source | License |
 | --- | --- | --- |
 | Ground tiles (`public/assets/art/ground_*.png`, 12 files) | Kenney — *Tower Defense (top-down)* pack, [kenney.nl](https://kenney.nl) | **CC0 1.0** (public domain) |
-| Enemy sprites (`public/assets/art/robot_*.png`, 4 files) | Kenney — *Robot Pack* (top view), [kenney.nl](https://kenney.nl) | **CC0 1.0** (public domain) |
 
-Selected tiles/sprites are copied verbatim; the game applies its own soot-grading
-overlay, tints and motifs on top (see `src/art/config.ts`). Attribution is
-appreciated but not required by CC0; credited here and in-game via the menu.
-
-All other assets (SFX, music, tower/UI textures) are self-generated — see below.
+Used only when a biome tile is missing; the generated pack covers all six
+campaign maps. Attribution is appreciated but not required by CC0.
 
 ## Self-generated assets
 
@@ -32,7 +46,7 @@ All other assets (SFX, music, tower/UI textures) are self-generated — see belo
 | --- | --- | --- |
 | Sound effects (`public/assets/audio/*.wav`) | Synthesized by `scripts/gen-audio.mjs` (this repo) | MIT — same as project |
 | Music loop (`public/assets/audio/music.wav`) | Synthesized by `scripts/gen-music.mjs` (this repo) — 20s seamless A-minor industrial loop | MIT — same as project |
-| Textures (towers, effects) | Generated at runtime in `src/scenes/PreloadScene.ts` | MIT — same as project |
+| Fallback textures (procedural towers/enemies, effects) | Generated at runtime in `src/scenes/PreloadScene.ts`; used only when a generated-pack texture is missing | MIT — same as project |
 | Fonts | System monospace stack (no font files shipped) | n/a |
 
 To regenerate audio after editing the synth scripts:

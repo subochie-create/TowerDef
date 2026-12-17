@@ -25,7 +25,7 @@ import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
 import { BRASS, drawBrassFrame } from '../ui/panel';
-import { GROUND_KEYS, GRADING_ALPHA, GRADING_COLOR } from '../art/config';
+import { GROUND_KEYS, MAP_TILES, GRADING_ALPHA, GRADING_COLOR } from '../art/config';
 import {
   cellCenter,
   cellIndex,
@@ -466,8 +466,19 @@ export class BattleScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- visuals
 
-  /** Kenney ground tiles (CC0), hash-varied, under everything. */
+  /** Ground layer: per-map biome tile (generated packs), hash-varied
+   *  Kenney tiles as fallback. */
   private drawGround(): void {
+    const tileKey = MAP_TILES[this.map.id];
+    if (tileKey && this.textures.exists(tileKey)) {
+      const tile = 128;
+      for (let cy = PLAY_TOP; cy < PLAY_BOTTOM; cy += tile) {
+        for (let cx = 0; cx < GAME_W; cx += tile) {
+          this.add.image(cx + tile / 2, cy + tile / 2, tileKey).setDepth(0);
+        }
+      }
+      return;
+    }
     if (!this.textures.exists(GROUND_KEYS[0])) return;
     const tile = 64;
     for (let cy = PLAY_TOP; cy < PLAY_BOTTOM; cy += tile) {
@@ -1222,7 +1233,13 @@ export class BattleScene extends Phaser.Scene {
 
     // procedural feedback: recoil pulse + muzzle flash
     if (tower.sprite.active) {
-      this.tweens.add({ targets: tower.sprite, scale: 1.12, duration: 60, yoyo: true });
+      const baseScale = tower.sprite.scale;
+      this.tweens.add({
+        targets: tower.sprite,
+        scale: baseScale * 1.12,
+        duration: 60,
+        yoyo: true,
+      });
     }
     this.flashLight(tower.x, tower.y - 10, 'light_s', 0.09);
     tower.shotsFired++;
