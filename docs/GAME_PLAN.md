@@ -207,7 +207,7 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 | 4 — Story layer | ✅ Done | Interludes (pre-battle), mid-battle beat at halfway wave, outro overlay on victory, codex with unlock hooks, speakers unlock character entries |
 | 5 — Difficulty + Ironman | ✅ Done | Artificer/Engineer/Master + Ironman (unlock: full Master campaign); economy floor tests |
 | 6 — Content & art | 🔶 Content ✅ / art packs ⬜ | All 6 campaign maps + 6 bosses + full story (acts I–IV) + 12 procedural SFX + settings/volume. Real asset packs & music deliberately deferred (CREDITS.md documents the policy) |
-| 7 — Polish & ship | 🔶 Mostly ✅ | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, v0.6.0 ✅, Pages workflow staged ⏸ (private repo + Free plan can't publish Pages — needs public repo or paid plan). Remaining: final balance pass, manual playtest at 60fps, live deploy |
+| 7 — Polish & ship | ✅ Done | Settings ✅, CREDITS ✅, vendor chunk splitting ✅, v0.6.0 ✅, **Pages live** ✅ (repo made public after secrets audit; auto-deploy on push to main). Remaining polish: final balance pass, manual playtest at 60fps |
 
 **Deviations so far:**
 - *Steam Vent* is a **radial** knockback burst (not a cone) — better mouse feel; cone can be revisited in polish.
@@ -216,7 +216,7 @@ Effort assumes focused part-time work; sizes are T-shirt (S <1 wk, M 1–2 wk, L
 - Mid-point beats fire once per battle at `ceil(waves/2)`; perks fire on waves 3/6/9 (bastion: 4/7/10).
 - Map 6 "hybrid" shipped as an **open-field fortress** (3 breach points, chokepoint walls) ending with dual bosses (Iron Colossus + War Zeppelin Leviathan) rather than literal two-phase maps.
 - Audio is **procedurally synthesized** (`scripts/gen-audio.mjs`, zero license risk) instead of downloaded packs; music deferred.
-- GitHub Pages deploy is **staged but not live** — private repo + Free plan limitation; workflow is manual-trigger until the repo goes public or the plan is upgraded.
+- GitHub Pages is **live** at https://subochie-create.github.io/TowerDef/ — the repo was made public after a full secrets audit (working tree + all git objects clean); auto-deploys on push to `main`.
 
 ---
 

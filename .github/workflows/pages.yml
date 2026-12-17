@@ -1,15 +1,14 @@
 # Deploy the production build to GitHub Pages.
 #
-# NOTE: the repo is currently PRIVATE, and GitHub Pages for private repos
-# requires a paid plan (Free plan = public repos only). The workflow is kept
-# ready but manual-trigger only; to go live either:
-#   1. make the repo public (Settings → General → Danger Zone), or
-#   2. upgrade the plan —
-# then run this workflow manually (Actions → Deploy to GitHub Pages → Run workflow)
-# after enabling Pages once:  gh api -X POST repos/subochie-create/TowerDef/pages -f build_type=workflow
+# The repo is public, so Pages works on the Free plan. This workflow runs
+# automatically on every push to main (and can be triggered manually from
+# the Actions tab). One-time setup already done:
+#   gh api -X POST repos/subochie-create/TowerDef/pages -f build_type=workflow
 name: Deploy to GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

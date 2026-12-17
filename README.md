@@ -59,7 +59,7 @@ Full game design and milestones: **[docs/GAME_PLAN.md](./docs/GAME_PLAN.md)** �
 - [x] Phase 5: Difficulty + Ironman
 - [x] Phase 6a: Campaign content (maps 3–6, bosses, story acts II–IV, procedural SFX, settings)
 - [ ] Phase 6b: Real art/audio packs + music + final balance pass
-- [ ] Phase 7: Live GitHub Pages deploy (blocked: private repo on Free plan)
+- [x] Phase 7: GitHub Pages deploy — live at https://subochie-create.github.io/TowerDef/ (auto-deploys on push to main)
 
 Current build: **full 6-map campaign, all systems, greybox art + synthesized SFX.** Run `npm test` for the system test suite (86 tests).
 
@@ -74,13 +74,12 @@ this.load.audio('shoot', 'assets/audio/shoot.ogg');
 
 ## Deployment
 
-The production build deploys to **GitHub Pages** via `.github/workflows/pages.yml`.
-The repo is currently **private**, and Pages for private repos requires a paid plan
-(Free plan supports public repos only) — so the workflow is manual-trigger for now.
-To go live: make the repo public (or upgrade), enable Pages once
-(`gh api -X POST repos/<owner>/<repo>/pages -f build_type=workflow`), then run the
-workflow from the Actions tab. `vite.config.ts` already uses a relative `base`, so
-the build works from any subpath.
+The game is live on **GitHub Pages**: **https://subochie-create.github.io/TowerDef/**
+
+Every push to `main` rebuilds and redeploys automatically via
+`.github/workflows/pages.yml` (can also be run manually from the Actions tab).
+`vite.config.ts` uses a relative `base`, so the build works from the Pages
+subpath. To run it locally instead: `npm run build && npm run preview`.
 
 ## License
 
