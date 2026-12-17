@@ -6,8 +6,11 @@ import {
   PERKS,
   SKILL_NODES,
   SPELLS,
+  STORY,
   TOWERS,
+  beatById,
   beatsFor,
+  codexIdForSpeaker,
   enemyById,
   nodeById,
   towerById,
@@ -128,5 +131,36 @@ describe('data integrity', () => {
     for (const t of TOWERS) expect(titles.has(t.name.toLowerCase()), t.id).toBe(true);
     for (const s of SPELLS) expect(titles.has(s.name.toLowerCase()), s.id).toBe(true);
     for (const e of ENEMIES) expect(titles.has(e.name.toLowerCase()), e.id).toBe(true);
+  });
+});
+
+describe('story data', () => {
+  it('every map with a storyKey resolves to beats', () => {
+    for (const map of MAPS) {
+      const beats = beatsFor(map.storyKey);
+      expect(beats.length, map.id).toBeGreaterThanOrEqual(1);
+      for (const beat of beats) {
+        expect(beat.lines.length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('beatById finds every beat', () => {
+    for (const beats of Object.values(beatsFor('whistleworks').concat(beatsFor('foundry')))) {
+      expect(beatById(beats.id)?.id).toBe(beats.id);
+    }
+  });
+
+  it('every dialogue speaker maps to a codex entry', () => {
+    const codexIds = new Set(CODEX.map((c) => c.id));
+    for (const beats of Object.values(STORY)) {
+      for (const beat of beats) {
+        for (const line of beat.lines) {
+          const entryId = codexIdForSpeaker(line.speaker);
+          expect(entryId, line.speaker).toBeDefined();
+          expect(codexIds.has(entryId!)).toBe(true);
+        }
+      }
+    }
   });
 });

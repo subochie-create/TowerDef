@@ -26,7 +26,6 @@ export interface DialogueBoxOptions {
 export class DialogueBox {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private index = 0;
-  private readonly onDone: () => void;
   private finished = false;
 
   private readonly bg: Phaser.GameObjects.Rectangle;
@@ -37,7 +36,6 @@ export class DialogueBox {
   private readonly hint: Phaser.GameObjects.Text;
 
   constructor(private scene: Phaser.Scene, private opts: DialogueBoxOptions) {
-    const { lines } = opts;
     const boxH = 170;
     const boxY = 720 - boxH / 2;
 
@@ -111,18 +109,13 @@ export class DialogueBox {
       this.close();
       return;
     }
-    const initials = line.speaker
-      .split(' ')
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-    this.portrait.setFillStyle(Phaser.Display.Color.HexStringToColor(speakerColor(line.speaker)).color, 0.35);
-    (this.portrait as unknown as { initialsText?: Phaser.GameObjects.Text });
+    this.portrait.setFillStyle(
+      Phaser.Display.Color.HexStringToColor(speakerColor(line.speaker)).color,
+      0.35,
+    );
     this.speakerText.setText(line.speaker).setColor(speakerColor(line.speaker));
     this.bodyText.setText(line.text);
     this.hint.setText(this.index === this.opts.lines.length - 1 ? '▼ close' : '▼ click / space');
-    void initials;
   }
 
   private advance(): void {

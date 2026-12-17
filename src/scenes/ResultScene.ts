@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { bpForResult } from '../core/Balance';
 import type { DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
-import { MAPS, mapById } from '../data';
+import { MAPS, beatsFor, mapById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
 
@@ -22,6 +22,16 @@ export class ResultScene extends Phaser.Scene {
   create(data: ResultData): void {
     const map = mapById.get(data.mapId)!;
     this.applyProgress(data);
+
+    // First victory: play the story outro over the results screen
+    if (data.won && map.storyKey) {
+      const beats = beatsFor(map.storyKey);
+      const outro = beats[beats.length - 1];
+      const save = saveManager.load();
+      if (outro && outro.id !== beats[0]?.id && !save.seenStories.includes(outro.id)) {
+        this.scene.launch('DialogueScene', { beatId: outro.id, overlay: true });
+      }
+    }
 
     this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
 

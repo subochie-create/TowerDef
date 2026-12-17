@@ -47,6 +47,8 @@ export interface BattleData {
   difficulty: DifficultyId;
   mods?: TreeModifiers;
   unlockedSpells?: string[];
+  /** mid-battle story beat shown once at the halfway wave */
+  midBeatId?: string;
 }
 
 const INTERMISSION = 4;
@@ -104,6 +106,12 @@ export class BattleScene extends Phaser.Scene {
   private repairPerWave = 0;
   private perkSpellCd = 1;
 
+  // --- story (Phase 4) ---
+  private midBeatId: string | undefined;
+  private midWave = 0;
+  private midShown = false;
+  private lastRewardedWave = -1;
+
   constructor() {
     super('BattleScene');
   }
@@ -115,6 +123,7 @@ export class BattleScene extends Phaser.Scene {
     this.diff = DIFFICULTIES[data.difficulty] ?? DIFFICULTIES.engineer;
     this.mods = data.mods ?? ZERO_MODIFIERS;
     this.unlockedSpells = data.unlockedSpells ?? [];
+    this.midBeatId = data.midBeatId;
   }
 
   create(): void {
@@ -135,6 +144,9 @@ export class BattleScene extends Phaser.Scene {
     this.perkSpellCd = 1;
     this.perkOffer = null;
     this.perkMults = { damage: 1, fireRate: 1, range: 1 };
+    this.midShown = false;
+    this.lastRewardedWave = -1;
+    this.midWave = Math.ceil(this.map.waves.length / 2);
 
     // --- routes -----------------------------------------------------------
     if (this.map.type === 'fixed') {
@@ -1063,26 +1075,39 @@ export class BattleScene extends Phaser.Scene {
     const alive = this.enemies.filter((e) => e.alive).length;
     if (!this.director.isWaveComplete(alive)) return;
 
-    const wave = this.director.currentWave!;
-    const mult = this.diff.gold * (1 + this.mods.waveGold) * this.waveRewardMult;
-    const reward = waveReward(wave.reward, mult);
-    this.gold += reward;
-    this.waveRewardMult = 1;
-    bus.emit('wave:completed', { index: this.director.waveIndex, reward });
+    const waveNumber = this.director.waveIndex + 1;
 
-    const repairs = this.mods.repairPerWave + this.repairPerWave;
-    if (repairs > 0) {
-      this.integrity = Math.min(this.maxIntegrity, this.integrity + repairs);
+    // pay the wave reward exactly once (a dialogue overlay may interrupt)
+    if (this.lastRewardedWave !== this.director.waveIndex) {
+      this.lastRewardedWave = this.director.waveIndex;
+      const wave = this.director.currentWave!;
+      const mult = this.diff.gold * (1 + this.mods.waveGold) * this.waveRewardMult;
+      const reward = waveReward(wave.reward, mult);
+      this.gold += reward;
+      this.waveRewardMult = 1;
+      bus.emit('wave:completed', { index: this.director.waveIndex, reward });
+
+      const repairs = this.mods.repairPerWave + this.repairPerWave;
+      if (repairs > 0) {
+        this.integrity = Math.min(this.maxIntegrity, this.integrity + repairs);
+      }
+      this.refreshHud();
     }
-    this.refreshHud();
 
     if (this.director.waveIndex >= this.director.totalWaves - 1) {
       this.endGame(true);
       return;
     }
 
+    // mid-battle story beat, shown once at the halfway wave
+    if (this.midBeatId && waveNumber === this.midWave && !this.midShown) {
+      this.midShown = true;
+      this.scene.pause();
+      this.scene.launch('DialogueScene', { beatId: this.midBeatId, resume: true });
+      return;
+    }
+
     // rogue-lite beat: choose 1 of 3 perks every 3rd wave
-    const waveNumber = this.director.waveIndex + 1;
     if (waveNumber % 3 === 0) {
       this.offerPerks(() => this.director.startIntermission(INTERMISSION));
     } else {

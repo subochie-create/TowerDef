@@ -48,3 +48,25 @@ export function beatsFor(storyKey: string | undefined): StoryBeat[] {
   if (!storyKey) return [];
   return STORY[storyKey] ?? [];
 }
+
+/** Look up a single beat by id across all story files. */
+export function beatById(id: string): StoryBeat | undefined {
+  for (const beats of Object.values(STORY)) {
+    const found = beats.find((b) => b.id === id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+const SPEAKER_CODEX: Record<string, string> = {
+  'Wren Halloway': 'char-wren',
+  'Gideon Marlowe': 'char-marlowe',
+  Kestrel: 'char-kestrel',
+  'Baron Aldric Thorne': 'char-thorne',
+  Cogsworth: 'char-cogsworth',
+};
+
+/** Codex entry unlocked when a speaker appears in dialogue. */
+export function codexIdForSpeaker(speaker: string): string | undefined {
+  return SPEAKER_CODEX[speaker];
+}

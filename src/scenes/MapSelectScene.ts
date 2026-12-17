@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { computeModifiers } from '../core/Balance';
 import { DIFFICULTIES, type DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
-import { MAPS, nodeById } from '../data';
+import { MAPS, beatsFor, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
 
@@ -166,11 +166,28 @@ export class MapSelectScene extends Phaser.Scene {
     const mods = computeModifiers(
       save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
     );
-    this.scene.start('BattleScene', {
+
+    // unseen intro beat → interlude first; otherwise straight to battle
+    const map = MAPS.find((m) => m.id === mapId);
+    const beats = beatsFor(map?.storyKey);
+    const intro = beats[0];
+
+    const battleData = {
       mapId,
       difficulty: this.difficulty,
       mods,
       unlockedSpells: save.unlockedSpells,
-    });
+      midBeatId: beats[1]?.id,
+    };
+
+    if (intro && !save.seenStories.includes(intro.id)) {
+      this.scene.start('DialogueScene', {
+        beatId: intro.id,
+        nextScene: 'BattleScene',
+        nextData: battleData,
+      });
+      return;
+    }
+    this.scene.start('BattleScene', battleData);
   }
 }
