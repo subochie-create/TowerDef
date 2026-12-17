@@ -89,14 +89,22 @@ export class ResultScene extends Phaser.Scene {
 
   private lastBp = 0;
 
-  /** Persist stars/BP/completion. Ironman unlock: full Master campaign. */
-  private applyProgress(data: ResultData): void {
-    if (!data.won) return;
+  /**
+   * Persist stars/BP/completion. Ironman unlock: full Master campaign.
+   * Story gift: first Whistleworks victory grants Artillery Strike.
+   * Returns true when this was a first clear.
+   */
+  private applyProgress(data: ResultData): boolean {
+    if (!data.won) return false;
+    const before = saveManager.load();
+    const firstClear = !before.completedMaps.includes(data.mapId);
+
     saveManager.update((save) => {
-      const firstClear = !save.completedMaps.includes(data.mapId);
       const prevStars = save.stars[data.mapId] ?? 0;
       if (data.stars > prevStars) save.stars[data.mapId] = data.stars;
-      if (firstClear) save.completedMaps.push(data.mapId);
+      if (firstClear && !save.completedMaps.includes(data.mapId)) {
+        save.completedMaps.push(data.mapId);
+      }
       const bp = bpForResult(firstClear, data.stars);
       this.lastBp = bp;
       save.bp += bp;
@@ -106,6 +114,12 @@ export class ResultScene extends Phaser.Scene {
         const allDone = MAPS.every((m) => save.completedMaps.includes(m.id));
         if (allDone) save.ironmanUnlocked = true;
       }
+
+      // Story gift: Kestrel's spotter after the gate holds
+      if (firstClear && data.mapId === 'whistleworks' && !save.unlockedSpells.includes('artillery')) {
+        save.unlockedSpells.push('artillery');
+      }
     });
+    return firstClear;
   }
 }

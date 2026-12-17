@@ -16,6 +16,7 @@ export class PauseScene extends Phaser.Scene {
       mapId: data.mapId,
       difficulty: data.difficulty,
       mods: data.mods,
+      unlockedSpells: data.unlockedSpells,
     };
 
     this.add

@@ -74,6 +74,13 @@ export class MapSelectScene extends Phaser.Scene {
       height: 36,
       fontSize: 15,
     });
+
+    makeButton(this, 110, GAME_H - 30, 'Skill Tree', () => this.scene.start('SkillTreeScene'), {
+      width: 150,
+      height: 36,
+      fontSize: 15,
+      bg: 0x24405a,
+    });
   }
 
   private renderDifficulty(label: Phaser.GameObjects.Text): void {
@@ -163,6 +170,7 @@ export class MapSelectScene extends Phaser.Scene {
       mapId,
       difficulty: this.difficulty,
       mods,
+      unlockedSpells: save.unlockedSpells,
     });
   }
 }

@@ -1,19 +1,25 @@
 import Phaser from 'phaser';
 import { bus } from '../core/bus';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
-import { starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
+import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
+import { Rng } from '../core/Rng';
 import {
   GAME_W,
+  GAME_H,
   PLAY_BOTTOM,
   PLAY_TOP,
   type MapDef,
+  type PerkDef,
   type Point,
+  type SpellDef,
   type TreeModifiers,
 } from '../core/types';
-import { enemyById, mapById, towerById, TOWERS } from '../data';
+import { enemyById, mapById, towerById, PERKS, SPELLS, TOWERS } from '../data';
 import { Enemy } from '../entities/Enemy';
 import { Projectile, type ProjectileSpec } from '../entities/Projectile';
 import { Tower, type TowerPerkMults } from '../entities/Tower';
+import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
+import { makeButton } from '../ui/Button';
 import {
   cellCenter,
   cellIndex,
@@ -40,6 +46,7 @@ export interface BattleData {
   mapId: string;
   difficulty: DifficultyId;
   mods?: TreeModifiers;
+  unlockedSpells?: string[];
 }
 
 const INTERMISSION = 4;
@@ -82,6 +89,21 @@ export class BattleScene extends Phaser.Scene {
 
   private perkMults: TowerPerkMults = { damage: 1, fireRate: 1, range: 1 };
 
+  // --- spells & perks (Phase 3) ---
+  private rng = new Rng();
+  private unlockedSpells: string[] = [];
+  private spellDefs: SpellDef[] = [];
+  private spellCdLeft = new Map<string, number>();
+  private spellCdTotal = new Map<string, number>();
+  private targetingSpell: SpellDef | null = null;
+  private spellBar: SpellBar | null = null;
+  private blasts: { timer: number; x: number; y: number; radius: number; damage: number }[] = [];
+  private perkOffer: { onDone: () => void } | null = null;
+  private perkObjects: Phaser.GameObjects.GameObject[] = [];
+  private goldPerSec = 0;
+  private repairPerWave = 0;
+  private perkSpellCd = 1;
+
   constructor() {
     super('BattleScene');
   }
@@ -92,6 +114,7 @@ export class BattleScene extends Phaser.Scene {
     this.map = map;
     this.diff = DIFFICULTIES[data.difficulty] ?? DIFFICULTIES.engineer;
     this.mods = data.mods ?? ZERO_MODIFIERS;
+    this.unlockedSpells = data.unlockedSpells ?? [];
   }
 
   create(): void {
@@ -105,6 +128,13 @@ export class BattleScene extends Phaser.Scene {
     this.selected = null;
     this.leaks = 0;
     this.waveRewardMult = 1;
+    this.targetingSpell = null;
+    this.blasts = [];
+    this.goldPerSec = 0;
+    this.repairPerWave = 0;
+    this.perkSpellCd = 1;
+    this.perkOffer = null;
+    this.perkMults = { damage: 1, fireRate: 1, range: 1 };
 
     // --- routes -----------------------------------------------------------
     if (this.map.type === 'fixed') {
@@ -151,6 +181,19 @@ export class BattleScene extends Phaser.Scene {
       .setOrigin(1, 0)
       .setDepth(70)
       .setVisible(false);
+
+    // --- spells -------------------------------------------------------------
+    this.spellDefs = SPELLS.filter((s) => this.unlockedSpells.includes(s.id));
+    this.spellCdLeft.clear();
+    this.spellCdTotal.clear();
+    for (const s of this.spellDefs) {
+      const total = spellCooldown(s.cooldown, this.mods) * this.perkSpellCd;
+      this.spellCdLeft.set(s.id, 0);
+      this.spellCdTotal.set(s.id, total);
+    }
+    if (this.spellDefs.length > 0) {
+      this.spellBar = new SpellBar(this, this.spellDefs, (id) => this.pickSpell(id));
+    }
 
     this.bindEvents();
     this.bindInput();
@@ -231,6 +274,9 @@ export class BattleScene extends Phaser.Scene {
       this.hud?.destroy();
       this.towerPanel?.destroy();
       this.selectionPanel?.destroy();
+      this.spellBar?.destroy();
+      this.spellBar = null;
+      this.clearPerkOverlay();
     });
   }
 
@@ -250,13 +296,18 @@ export class BattleScene extends Phaser.Scene {
     });
 
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.gameOver) return;
+      if (this.gameOver || this.perkOffer) return;
       if (pointer.rightButtonDown()) {
         this.cancelPlacement();
+        this.targetingSpell = null;
         this.deselect();
         return;
       }
       if (this.isOverUi(pointer.x, pointer.y)) return;
+      if (this.targetingSpell) {
+        this.castSpell(this.targetingSpell, pointer.x, pointer.y);
+        return;
+      }
       if (this.placingId) {
         this.tryPlace(pointer.x, pointer.y);
         return;
@@ -275,11 +326,16 @@ export class BattleScene extends Phaser.Scene {
     kb.on('keydown-SIX', () => this.startPlacement(TOWERS[5].id));
     kb.on('keydown-ESC', () => {
       this.cancelPlacement();
+      this.targetingSpell = null;
       this.deselect();
     });
     kb.on('keydown-SPACE', () => this.pauseGame());
     kb.on('keydown-F', () => this.toggleSpeed());
     kb.on('keydown-T', () => this.cycleTargeting());
+    kb.on('keydown-Q', () => this.hotkeySpell('q'));
+    kb.on('keydown-W', () => this.hotkeySpell('w'));
+    kb.on('keydown-E', () => this.hotkeySpell('e'));
+    kb.on('keydown-R', () => this.hotkeySpell('r'));
     kb.on('keydown-F9', () => this.toggleDebug());
     // debug commands (only while overlay is open)
     kb.on('keydown-G', () => this.debugOpen && this.addGold(100));
@@ -324,6 +380,14 @@ export class BattleScene extends Phaser.Scene {
 
   private updateGhost(x: number, y: number): void {
     this.ghost.clear();
+    if (this.targetingSpell) {
+      const r = this.spellRadius(this.targetingSpell);
+      this.ghost
+        .lineStyle(2, 0xd9a441, 0.8)
+        .strokeCircle(x, y, r);
+      this.ghost.fillStyle(this.targetingSpell.color, 0.15).fillCircle(x, y, r);
+      return;
+    }
     if (!this.placingId) return;
     const def = towerById.get(this.placingId)!;
     const spot = this.snapPlacement(x, y);
@@ -398,6 +462,7 @@ export class BattleScene extends Phaser.Scene {
       this.rerouteGroundEnemies();
     }
     bus.emit('tower:placed', { towerId: def.id });
+    bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
     this.updateGhost(x, y);
   }
 
@@ -503,6 +568,7 @@ export class BattleScene extends Phaser.Scene {
   private spawnEnemy(enemyId: string, entryIndex: number): void {
     const def = enemyById.get(enemyId);
     if (!def) return;
+    bus.emit('codex:unlock', { entryId: `enemy-${def.id}` });
 
     let track: WaypointPath;
     if (this.map.type === 'fixed') {
@@ -654,6 +720,199 @@ export class BattleScene extends Phaser.Scene {
     });
   }
 
+  // ---------------------------------------------------------------- spells
+
+  private hotkeySpell(hotkey: string): void {
+    const def = this.spellDefs.find((s) => s.hotkey === hotkey);
+    if (def) this.pickSpell(def.id);
+  }
+
+  private pickSpell(id: string): void {
+    if (this.gameOver || this.perkOffer) return;
+    const def = this.spellDefs.find((s) => s.id === id);
+    if (!def) return;
+    if ((this.spellCdLeft.get(id) ?? 0) > 0) return;
+    if (def.targeting === 'none') {
+      this.castSpell(def, GAME_W / 2, GAME_H / 2);
+      return;
+    }
+    this.cancelPlacement();
+    this.deselect();
+    this.targetingSpell = this.targetingSpell === def ? null : def;
+  }
+
+  private spellRadius(def: SpellDef): number {
+    const base = def.radius ?? 0;
+    if (def.id === 'artillery') return base * (1 + this.mods.artilleryRadius);
+    if (def.id === 'vent') return base * (1 + this.mods.ventRadius);
+    return base;
+  }
+
+  private castSpell(def: SpellDef, x: number, y: number): void {
+    this.targetingSpell = null;
+    const total = spellCooldown(def.cooldown, this.mods) * this.perkSpellCd;
+    this.spellCdLeft.set(def.id, total);
+    this.spellCdTotal.set(def.id, total);
+    bus.emit('spell:cast', { spellId: def.id });
+    bus.emit('codex:unlock', { entryId: `spell-${def.id}` });
+
+    switch (def.id) {
+      case 'artillery':
+        this.blasts.push({
+          timer: 0.7,
+          x,
+          y,
+          radius: this.spellRadius(def),
+          damage: def.damage ?? 0,
+        });
+        break;
+      case 'vent': {
+        const r = this.spellRadius(def);
+        const stun = (def.stunDuration ?? 0) + this.mods.ventStun;
+        for (const e of this.enemies) {
+          if (!e.alive || e.def.flying) continue;
+          if (Math.hypot(e.position.x - x, e.position.y - y) <= r + e.def.radius) {
+            e.applyKnockback(def.knockback ?? 0);
+            e.applyStun(stun);
+          }
+        }
+        this.ringEffect(x, y, r, def.color);
+        break;
+      }
+      case 'overclock': {
+        const r = def.radius ?? 0;
+        const dur = (def.duration ?? 0) + this.mods.overclockDuration;
+        for (const t of this.towers) {
+          if (Math.hypot(t.x - x, t.y - y) <= r) {
+            t.applyOverclock(def.fireRateMult ?? 1.5, dur);
+          }
+        }
+        this.ringEffect(x, y, r, def.color);
+        break;
+      }
+      case 'repair': {
+        const amount = def.repair ?? 0;
+        this.integrity = Math.min(this.maxIntegrity, this.integrity + amount);
+        bus.emit('integrity:changed', { integrity: this.integrity, delta: amount });
+        break;
+      }
+    }
+  }
+
+  private detonate(blast: { x: number; y: number; radius: number; damage: number }): void {
+    // artillery hits everything in the blast zone, air and ground alike
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      if (Math.hypot(e.position.x - blast.x, e.position.y - blast.y) <= blast.radius + e.def.radius) {
+        e.applyHit(blast.damage);
+      }
+    }
+    this.explosion(blast.x, blast.y, blast.radius, 0xff8c42);
+    this.cameras.main.shake(120, 0.004);
+  }
+
+  private ringEffect(x: number, y: number, radius: number, color: number): void {
+    this.effects.push({
+      ttl: 0.3,
+      max: 0.3,
+      render: (g, alpha) => {
+        g.lineStyle(3, color, alpha * 0.8).strokeCircle(x, y, radius * (1.1 - alpha * 0.1));
+      },
+    });
+  }
+
+  private updateSpellBar(): void {
+    if (!this.spellBar) return;
+    const states = new Map<string, SpellSlotState>();
+    for (const def of this.spellDefs) {
+      states.set(def.id, {
+        cdLeft: this.spellCdLeft.get(def.id) ?? 0,
+        cdTotal: this.spellCdTotal.get(def.id) ?? 1,
+        selected: this.targetingSpell?.id === def.id,
+      });
+    }
+    this.spellBar.update(states);
+  }
+
+  // ---------------------------------------------------------------- perks
+
+  private offerPerks(onDone: () => void): void {
+    const options = this.rng.sample(PERKS, 3);
+    const done = onDone;
+    this.perkOffer = { onDone };
+
+    const dim = this.add
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x000000, 0.55)
+      .setDepth(80);
+    const panel = this.add
+      .rectangle(GAME_W / 2, 370, 1000, 250, 0x1b2333, 1)
+      .setStrokeStyle(1, 0xd9a441, 1)
+      .setDepth(81);
+    const title = this.add
+      .text(GAME_W / 2, 280, 'FIELD UPGRADES — choose one', {
+        fontFamily: 'monospace',
+        fontSize: '20px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(82);
+    this.perkObjects.push(dim, panel, title);
+
+    options.forEach((perk, i) => {
+      const x = GAME_W / 2 + (i - 1) * 330;
+      const y = 390;
+      const btn = makeButton(
+        this,
+        x,
+        y,
+        perk.name,
+        () => {
+          this.applyPerk(perk);
+          this.clearPerkOverlay();
+          this.perkOffer = null;
+          this.refreshHud();
+          done();
+        },
+        { width: 300, height: 110, fontSize: 17 },
+      );
+      btn.bg.setDepth(82);
+      btn.label.setDepth(83);
+      const desc = this.add
+        .text(x, y + 26, perk.description, {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#aeb9d0',
+          wordWrap: { width: 280 },
+          align: 'center',
+        })
+        .setOrigin(0.5)
+        .setDepth(83);
+      this.perkObjects.push(btn.bg, btn.label, desc);
+    });
+  }
+
+  private applyPerk(perk: PerkDef): void {
+    const e = perk.effect;
+    // Towers hold a reference to perkMults, so existing towers benefit too.
+    if (e.damageMult) this.perkMults.damage *= e.damageMult;
+    if (e.fireRateMult) this.perkMults.fireRate *= e.fireRateMult;
+    if (e.rangeMult) this.perkMults.range *= e.rangeMult;
+    if (e.gold) this.addGold(e.gold);
+    if (e.integrity) {
+      this.integrity = Math.min(this.maxIntegrity, this.integrity + e.integrity);
+      bus.emit('integrity:changed', { integrity: this.integrity, delta: e.integrity });
+    }
+    if (e.waveGoldMult) this.waveRewardMult *= e.waveGoldMult;
+    if (e.spellCdMult) this.perkSpellCd *= e.spellCdMult;
+    if (e.goldPerSec) this.goldPerSec += e.goldPerSec;
+    if (e.repairPerWave) this.repairPerWave += e.repairPerWave;
+  }
+
+  private clearPerkOverlay(): void {
+    for (const o of this.perkObjects) o.destroy();
+    this.perkObjects = [];
+  }
+
   // ------------------------------------------------------------------ speed
 
   private toggleSpeed(): void {
@@ -668,6 +927,7 @@ export class BattleScene extends Phaser.Scene {
       mapId: this.map.id,
       difficulty: this.diff.id,
       mods: this.mods,
+      unlockedSpells: this.unlockedSpells,
     });
   }
 
@@ -676,6 +936,33 @@ export class BattleScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     if (this.gameOver) return;
     const dt = Math.min(delta / 1000, 0.05) * this.speed;
+
+    // perk choice freezes the simulation
+    if (this.perkOffer) {
+      this.updateSpellBar();
+      return;
+    }
+
+    // spell cooldowns
+    for (const [id, left] of this.spellCdLeft) {
+      if (left > 0) this.spellCdLeft.set(id, Math.max(0, left - dt));
+    }
+
+    // artillery shells in flight
+    if (this.blasts.length > 0) {
+      const kept: typeof this.blasts = [];
+      for (const b of this.blasts) {
+        b.timer -= dt;
+        if (b.timer <= 0) this.detonate(b);
+        else kept.push(b);
+      }
+      this.blasts = kept;
+    }
+
+    // passive gold perks
+    if (this.goldPerSec > 0) {
+      this.gold += this.goldPerSec * dt;
+    }
 
     // intermission countdown
     if (this.director.state === 'intermission') {
@@ -742,6 +1029,7 @@ export class BattleScene extends Phaser.Scene {
       );
     }
 
+    this.updateSpellBar();
     this.checkWaveEnd();
   }
 
@@ -782,7 +1070,7 @@ export class BattleScene extends Phaser.Scene {
     this.waveRewardMult = 1;
     bus.emit('wave:completed', { index: this.director.waveIndex, reward });
 
-    const repairs = this.mods.repairPerWave;
+    const repairs = this.mods.repairPerWave + this.repairPerWave;
     if (repairs > 0) {
       this.integrity = Math.min(this.maxIntegrity, this.integrity + repairs);
     }
@@ -790,6 +1078,13 @@ export class BattleScene extends Phaser.Scene {
 
     if (this.director.waveIndex >= this.director.totalWaves - 1) {
       this.endGame(true);
+      return;
+    }
+
+    // rogue-lite beat: choose 1 of 3 perks every 3rd wave
+    const waveNumber = this.director.waveIndex + 1;
+    if (waveNumber % 3 === 0) {
+      this.offerPerks(() => this.director.startIntermission(INTERMISSION));
     } else {
       this.director.startIntermission(INTERMISSION);
     }

@@ -109,7 +109,7 @@
     "id": "art_5",
     "branch": "artifice",
     "name": "Emergency Patch",
-    "description": "Unlocks Field Repair, +1 integrity restored.",
+    "description": "Unlocks Field Repair (restores 3 integrity, 45s cooldown).",
     "cost": 40,
     "requires": ["art_2"],
     "effects": {}

@@ -7,6 +7,7 @@ import { MapSelectScene } from './scenes/MapSelectScene';
 import { BattleScene } from './scenes/BattleScene';
 import { ResultScene } from './scenes/ResultScene';
 import { PauseScene } from './scenes/PauseScene';
+import { SkillTreeScene } from './scenes/SkillTreeScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -22,6 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
     BattleScene,
     ResultScene,
     PauseScene,
+    SkillTreeScene,
   ],
   scale: {
     mode: Phaser.Scale.FIT,
