@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawBlueprintBackground } from '../ui/panel';
 import { GAME_W, GAME_H } from '../core/types';
 import { CODEX } from '../data';
 import { saveManager } from '../core/SaveManager';
@@ -20,7 +21,7 @@ export class CodexScene extends Phaser.Scene {
     const save = saveManager.load();
     const unlocked = new Set(save.codex);
 
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBlueprintBackground(this);
     this.add
       .text(GAME_W / 2, 34, 'CODEX', {
         fontFamily: 'monospace',

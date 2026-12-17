@@ -1,16 +1,20 @@
 import Phaser from 'phaser';
 import { audio } from '../core/AudioManager';
 import { GAME_W, GAME_H } from '../core/types';
+import { saveManager, type SaveSettings } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { drawBlueprintBackground } from '../ui/panel';
 
-/** Audio/settings screen. Volumes are persisted in the save (settings.sfx/music). */
+const QUALITY_ORDER: SaveSettings['quality'][] = ['low', 'medium', 'high'];
+
+/** Audio/settings screen. Settings are persisted in the save. */
 export class SettingsScene extends Phaser.Scene {
   constructor() {
     super('SettingsScene');
   }
 
   create(): void {
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBlueprintBackground(this);
     this.add
       .text(GAME_W / 2, 90, 'SETTINGS', {
         fontFamily: 'monospace',
@@ -20,18 +24,37 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    this.renderVolumeRow(200, 'Sound effects', audio.volume, (v) => {
+    this.renderVolumeRow(170, 'Sound effects', audio.volume, (v) => {
       audio.setVolume(v);
       this.scene.restart();
     });
 
-    this.renderVolumeRow(340, 'Music (looping theme)', audio.musicVolumeCurrent, (v) => {
+    this.renderVolumeRow(290, 'Music (looping theme)', audio.musicVolumeCurrent, (v) => {
       audio.setMusicVolume(v);
       this.scene.restart();
     });
 
+    // particle quality (cycles low → medium → high)
+    const quality = saveManager.load().settings.quality ?? 'high';
     this.add
-      .text(GAME_W / 2, 452, 'Muted at 0%. Volumes are saved automatically.', {
+      .text(GAME_W / 2, 410, 'Particle quality', {
+        fontFamily: 'monospace',
+        fontSize: '18px',
+        color: '#eaf6f6',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+    makeButton(
+      this,
+      GAME_W / 2,
+      466,
+      `Particles: ${quality[0].toUpperCase()}${quality.slice(1)}`,
+      () => this.cycleQuality(),
+      { width: 240, height: 48, fontSize: 16 },
+    );
+
+    this.add
+      .text(GAME_W / 2, 524, 'Muted at 0%. Settings are saved automatically.', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#8292b0',
@@ -40,22 +63,30 @@ export class SettingsScene extends Phaser.Scene {
       .setDepth(1);
 
     // previews
-    makeButton(this, GAME_W / 2 - 110, 510, 'Test sfx', () => audio.play('boom', { volume: 0.4 }), {
+    makeButton(this, GAME_W / 2 - 110, 570, 'Test sfx', () => audio.play('boom', { volume: 0.4 }), {
       width: 180,
       height: 40,
       fontSize: 15,
     });
-    makeButton(this, GAME_W / 2 + 110, 510, 'Test music', () => audio.startMusic(), {
+    makeButton(this, GAME_W / 2 + 110, 570, 'Test music', () => audio.startMusic(), {
       width: 180,
       height: 40,
       fontSize: 15,
     });
 
-    makeButton(this, GAME_W / 2, GAME_H - 60, 'Back', () => this.scene.start('MainMenuScene'), {
+    makeButton(this, GAME_W / 2, GAME_H - 56, 'Back', () => this.scene.start('MainMenuScene'), {
       width: 160,
       height: 44,
       fontSize: 17,
     });
+  }
+
+  private cycleQuality(): void {
+    saveManager.update((d) => {
+      const cur = QUALITY_ORDER.indexOf(d.settings.quality ?? 'high');
+      d.settings.quality = QUALITY_ORDER[(cur + 1) % QUALITY_ORDER.length];
+    });
+    this.scene.restart();
   }
 
   private renderVolumeRow(

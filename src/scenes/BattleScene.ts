@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio } from '../core/AudioManager';
 import { bus } from '../core/bus';
+import { saveManager } from '../core/SaveManager';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
 import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
 import { Rng } from '../core/Rng';
@@ -149,6 +150,11 @@ export class BattleScene extends Phaser.Scene {
   /** battlefield-reveal camera pan before the first wave */
   private revealing = false;
   private revealTween?: Phaser.Tweens.Tween;
+  /** particle density from settings (0.3 / 0.6 / 1) */
+  private qualityFactor = 1;
+  /** temporary gear spin-up on victory */
+  private envGearBoost = 1;
+  private victoryFxTimer = 0;
 
   private gold = 0;
   private integrity = 0;
@@ -276,6 +282,10 @@ export class BattleScene extends Phaser.Scene {
     this.weatherKind = atmo.weather ?? null;
     this.weatherTimer = 0;
     this.flashLights = [];
+    const q = saveManager.load().settings.quality ?? 'high';
+    this.qualityFactor = q === 'low' ? 0.3 : q === 'medium' ? 0.6 : 1;
+    this.envGearBoost = 1;
+    this.victoryFxTimer = 0;
     this.particles = [];
     this.decals = [];
     this.ventTimer = 0.5;
@@ -1457,7 +1467,8 @@ export class BattleScene extends Phaser.Scene {
 
   /** small steam burst (enemy deaths, impacts) */
   private burstPuffs(x: number, y: number): void {
-    for (let i = 0; i < 4; i++) {
+    const n = Math.max(2, Math.round(4 * this.qualityFactor));
+    for (let i = 0; i < n; i++) {
       const a = (i / 4) * Math.PI * 2 + Math.random();
       this.spawnParticle(x, y, 'steam', 0xd8d3c8, 0.9, 2 + Math.random() * 2, {
         vx: Math.cos(a) * 20,
@@ -1523,6 +1534,7 @@ export class BattleScene extends Phaser.Scene {
 
   /** per-map ambient particle field */
   private spawnAmbient(): void {
+    if (Math.random() > this.qualityFactor) return;
     const x = 40 + Math.random() * (GAME_W - 80);
     const y = PLAY_TOP + 20 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 40);
     switch (this.atmoKind) {
@@ -1553,7 +1565,7 @@ export class BattleScene extends Phaser.Scene {
   /** death visuals: steam + debris + scorch decal (+ extras for bosses) */
   private deathBurst(x: number, y: number, color: number, boss: boolean): void {
     this.burstPuffs(x, y);
-    const n = boss ? 8 : 4;
+    const n = Math.max(2, Math.round((boss ? 8 : 4) * this.qualityFactor));
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 40 + Math.random() * 60;
@@ -1789,7 +1801,8 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ loop
 
   update(time: number, delta: number): void {
-    if (this.gameOver) return;
+    // NOTE: the sim keeps running briefly after game over so the victory/
+    // defeat world reactions animate; every input path is gameOver-guarded.
     const rdt = Math.min(delta / 1000, 0.05);
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= rdt;
@@ -1848,7 +1861,7 @@ export class BattleScene extends Phaser.Scene {
       if (!e.alive) continue;
       e.update(dt);
       // badly damaged units trail smoke
-      if (e.hp / e.maxHp < 0.4 && Math.random() < dt * 1.6) {
+      if (e.hp / e.maxHp < 0.4 && Math.random() < dt * 1.6 * this.qualityFactor) {
         this.spawnParticle(e.position.x, e.position.y - e.def.radius * 0.6, 'steam', 0x4a4a45, 0.9, 2 + Math.random() * 2, {
           vy: -20,
           grow: 6,
@@ -1901,13 +1914,27 @@ export class BattleScene extends Phaser.Scene {
       this.spawnAmbient();
     }
 
+    // victory: spark shower over the held line
+    if (this.victoryFxTimer > 0) {
+      this.victoryFxTimer -= dt;
+      for (let i = 0; i < 2; i++) {
+        const x = 40 + Math.random() * (GAME_W - 80);
+        const y = PLAY_TOP + 20 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 40);
+        this.spawnParticle(x, y, 'ember', 0xffd369, 1.4 + Math.random(), 1.5 + Math.random() * 2, {
+          vx: (Math.random() - 0.5) * 50,
+          vy: -30 - Math.random() * 40,
+          alpha: 0.9,
+        });
+      }
+    }
+
     // weather: rain streaks + ripples, thickening fog, foundry heat shimmer
     this.weatherTimer -= dt;
     if (this.weatherTimer <= 0 && this.weatherKind) {
       switch (this.weatherKind) {
         case 'rain':
           this.weatherTimer = 0.05;
-          for (let i = 0; i < 2; i++) {
+          for (let i = 0; i < (this.qualityFactor >= 0.6 ? 2 : 1); i++) {
             this.spawnParticle(
               40 + Math.random() * (GAME_W - 80),
               PLAY_TOP + Math.random() * (PLAY_BOTTOM - PLAY_TOP),
@@ -1918,7 +1945,7 @@ export class BattleScene extends Phaser.Scene {
               { vx: -60, vy: 420, alpha: 0.35 },
             );
           }
-          if (Math.random() < 0.3) {
+          if (Math.random() < 0.3 * this.qualityFactor) {
             const rx = 40 + Math.random() * (GAME_W - 80);
             const ry = PLAY_TOP + 20 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 40);
             this.effects.push({
@@ -1934,7 +1961,7 @@ export class BattleScene extends Phaser.Scene {
           this.weatherTimer = 0.5;
           // fog thickens as the battle drags on
           const density = Math.min(1, 0.35 + Math.max(0, this.director.waveIndex) * 0.12);
-          if (Math.random() < density) {
+          if (Math.random() < density * this.qualityFactor) {
             this.spawnParticle(
               Math.random() * GAME_W,
               PLAY_TOP + 40 + Math.random() * (PLAY_BOTTOM - PLAY_TOP - 80),
@@ -1954,7 +1981,7 @@ export class BattleScene extends Phaser.Scene {
         case 'shimmer': {
           this.weatherTimer = 0.22;
           const v = this.vents.length > 0 ? this.vents[this.rng.int(0, this.vents.length - 1)] : null;
-          if (v) {
+          if (v && Math.random() < this.qualityFactor) {
             this.spawnParticle(v.x + (Math.random() - 0.5) * 12, v.y, 'shimmer', 0xd9c9a8, 1.2, 2 + Math.random() * 2, {
               vy: -30,
               alpha: 0.12,
@@ -2001,7 +2028,8 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // animated environment: gears, clouds, water shimmer, welding sparks
-    this.envGearAngle += dt * 0.5;
+    this.envGearAngle += dt * 0.5 * this.envGearBoost;
+    this.envGearBoost += (1 - this.envGearBoost) * Math.min(1, dt * 0.8);
     this.envG.clear();
     for (const gear of this.gears) {
       this.drawGear(
@@ -2378,7 +2406,32 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('game:over', { won, stars });
     audio.play(won ? 'victory' : 'defeat', { volume: 0.5 });
     this.hud.setNextWave(null);
-    this.time.delayedCall(900, () => {
+    if (won) {
+      // the works spin up + a spark shower over the held line
+      this.envGearBoost = 6;
+      this.victoryFxTimer = 1.6;
+      this.tweens.add({
+        targets: this.cameras.main,
+        zoom: 1.05,
+        duration: 220,
+        yoyo: true,
+        ease: 'Quad.easeOut',
+      });
+    } else {
+      // the line breaks: grey wash + slow camera drift
+      const wash = this.add
+        .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x2a2d33, 1)
+        .setDepth(56)
+        .setAlpha(0);
+      this.tweens.add({ targets: wash, alpha: 0.45, duration: 1300 });
+      this.tweens.add({
+        targets: this.cameras.main,
+        scrollY: '+=26',
+        duration: 2400,
+        ease: 'Sine.easeIn',
+      });
+    }
+    this.time.delayedCall(won ? 1800 : 2100, () => {
       this.scene.start('ResultScene', {
         mapId: this.map.id,
         difficulty: this.diff.id,

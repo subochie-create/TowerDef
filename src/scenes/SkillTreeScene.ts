@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawBlueprintBackground } from '../ui/panel';
 import { GAME_W, GAME_H, type SkillBranch, type SkillNodeDef } from '../core/types';
 import { SKILL_NODES, SPELLS, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
@@ -26,7 +27,7 @@ export class SkillTreeScene extends Phaser.Scene {
     const owned = new Set(save.tree);
     const totalStars = saveManager.totalStars(save);
 
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBlueprintBackground(this);
     this.add
       .text(GAME_W / 2, 36, 'ENGINEER\'S BLUEPRINTS', {
         fontFamily: 'monospace',

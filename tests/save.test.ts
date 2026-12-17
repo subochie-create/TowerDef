@@ -62,7 +62,7 @@ describe('SaveManager', () => {
     };
     const migrated = migrate(v1 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5 });
+    expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5, quality: 'high' });
     expect(migrated.bp).toBe(12);
     expect(migrated.completedMaps).toEqual(['a']);
   });
@@ -71,7 +71,19 @@ describe('SaveManager', () => {
     const v2 = { ...defaultSave(), version: 2, settings: { sfx: 0.3 } };
     const migrated = migrate(v2 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.3, music: 0.5 });
+    expect(migrated.settings).toEqual({ sfx: 0.3, music: 0.5, quality: 'high' });
+  });
+
+  it('migrates v3 saves by adding the quality setting', () => {
+    const v3 = {
+      ...defaultSave(),
+      version: 3,
+      settings: { sfx: 0.4, music: 0.6 } as ReturnType<typeof defaultSave>['settings'],
+    };
+    delete (v3.settings as Partial<ReturnType<typeof defaultSave>['settings']>).quality;
+    const migrated = migrate(v3 as ReturnType<typeof defaultSave>);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.settings).toEqual({ sfx: 0.4, music: 0.6, quality: 'high' });
   });
 
   it('reset clears storage', () => {

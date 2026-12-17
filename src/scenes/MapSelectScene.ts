@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawBlueprintBackground } from '../ui/panel';
 import { computeModifiers } from '../core/Balance';
 import { DIFFICULTIES, type DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
@@ -17,7 +18,7 @@ export class MapSelectScene extends Phaser.Scene {
     const save = saveManager.load();
     this.difficulty = save.difficulty;
 
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBlueprintBackground(this);
     this.add
       .text(GAME_W / 2, 48, 'CAMPAIGN', {
         fontFamily: 'monospace',

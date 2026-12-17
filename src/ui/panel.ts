@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { GAME_W, GAME_H } from '../core/types';
 
 /** Shared brass theme for panels, bars and icons (Tier 2 UI pass). */
 export const BRASS = 0xd9a441;
@@ -67,4 +68,37 @@ export function drawGearIcon(
   }
   g.fillCircle(x, y, r * 0.78);
   g.fillStyle(0x11151d, alpha).fillCircle(x, y, r * 0.32);
+}
+
+/**
+ * Blueprint-style menu backdrop: deep-blue base, drafting grid and faint
+ * gear outlines in the corners. Used by every full-screen menu scene.
+ */
+export function drawBlueprintBackground(scene: Phaser.Scene, depth = 0): Phaser.GameObjects.Graphics {
+  const g = scene.add.graphics().setDepth(depth);
+  g.fillStyle(0x101a2e, 1).fillRect(0, 0, GAME_W, GAME_H);
+  g.lineStyle(1, 0x6fc3df, 0.05);
+  for (let x = 0; x <= GAME_W; x += 40) g.lineBetween(x, 0, x, GAME_H);
+  for (let y = 0; y <= GAME_H; y += 40) g.lineBetween(0, y, GAME_W, y);
+  const gears: [number, number, number, number][] = [
+    [140, 130, 90, 10],
+    [GAME_W - 150, GAME_H - 120, 120, 12],
+    [GAME_W - 90, 100, 55, 8],
+    [110, GAME_H - 100, 70, 9],
+  ];
+  for (const [x, y, r, teeth] of gears) {
+    g.lineStyle(2, 0x6fc3df, 0.07);
+    g.strokeCircle(x, y, r);
+    g.strokeCircle(x, y, r * 0.55);
+    for (let i = 0; i < teeth; i++) {
+      const a = (i / teeth) * Math.PI * 2;
+      g.lineBetween(
+        x + Math.cos(a) * r,
+        y + Math.sin(a) * r,
+        x + Math.cos(a) * (r + 9),
+        y + Math.sin(a) * (r + 9),
+      );
+    }
+  }
+  return g;
 }

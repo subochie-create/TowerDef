@@ -4,13 +4,15 @@
 import type { DifficultyId } from './Difficulty';
 
 export const SAVE_KEY = 'brasshold-siege-save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface SaveSettings {
   /** sfx volume, 0..1 */
   sfx: number;
   /** music volume, 0..1 */
   music: number;
+  /** particle density */
+  quality: 'low' | 'medium' | 'high';
 }
 
 export interface SaveData {
@@ -63,7 +65,7 @@ export function defaultSave(): SaveData {
     ironmanUnlocked: false,
     difficulty: 'engineer',
     completedMaps: [],
-    settings: { sfx: 0.7, music: 0.5 },
+    settings: { sfx: 0.7, music: 0.5, quality: 'high' },
   };
 }
 
@@ -86,7 +88,19 @@ export function migrate(data: SaveData): SaveData {
     const prev = out.settings ?? defaultSave().settings;
     out = {
       ...out,
-      settings: { sfx: prev.sfx ?? 0.7, music: prev.music ?? 0.5 },
+      settings: { sfx: prev.sfx ?? 0.7, music: prev.music ?? 0.5, quality: prev.quality ?? 'high' },
+    };
+  }
+  if (out.version < 4) {
+    // v3 → v4: particle quality setting.
+    const prev = out.settings ?? defaultSave().settings;
+    out = {
+      ...out,
+      settings: {
+        sfx: prev.sfx ?? 0.7,
+        music: prev.music ?? 0.5,
+        quality: prev.quality ?? 'high',
+      },
     };
   }
   out.version = SAVE_VERSION;

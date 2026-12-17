@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawBlueprintBackground } from '../ui/panel';
 import { bpForResult } from '../core/Balance';
 import type { DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
@@ -34,7 +35,7 @@ export class ResultScene extends Phaser.Scene {
       }
     }
 
-    this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x0f1626).setDepth(0);
+    drawBlueprintBackground(this);
     drawBrassFrame(this, GAME_W / 2, GAME_H / 2, GAME_W - 28, GAME_H - 28, 1);
 
     const title = this.add
