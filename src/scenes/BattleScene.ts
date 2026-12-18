@@ -333,8 +333,13 @@ export class BattleScene extends Phaser.Scene {
     this.bossG = this.add.graphics().setDepth(55);
     this.pathG = this.add.graphics().setDepth(2);
     this.smogTop = this.add.graphics().setDepth(16);
-    // darkness mask over the world; light sources erase holes into it
-    this.lightRT = this.add.renderTexture(0, 0, GAME_W, GAME_H).setDepth(16);
+    // darkness mask over the world; light sources erase holes into it.
+    // RenderTexture inherits Image's 0.5 origin — pin it to the top-left so
+    // texture coords match world coords.
+    this.lightRT = this.add
+      .renderTexture(0, 0, GAME_W, GAME_H)
+      .setOrigin(0, 0)
+      .setDepth(16);
 
     if (this.map.type === 'open') {
       this.clouds = Array.from({ length: 3 }, (_, i) => ({
@@ -1233,6 +1238,8 @@ export class BattleScene extends Phaser.Scene {
 
     // procedural feedback: recoil pulse + muzzle flash
     if (tower.sprite.active) {
+      // kill any in-flight pulse first: overlapping tweens would ratchet scale
+      this.tweens.killTweensOf(tower.sprite);
       const baseScale = tower.sprite.scale;
       this.tweens.add({
         targets: tower.sprite,

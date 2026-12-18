@@ -107,7 +107,7 @@ export class MapSelectScene extends Phaser.Scene {
 
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.add
-      .text(x - w / 2 + 20, y + 12, `${map.order}. ${map.name}`, {
+      .text(x - w / 2 + 20, y + 8, `${map.order}. ${map.name}`, {
         fontFamily: 'monospace',
         fontSize: '18px',
         color: unlocked ? '#eaf6f6' : '#4a5878',
@@ -116,43 +116,44 @@ export class MapSelectScene extends Phaser.Scene {
       .setDepth(2);
 
     this.add
-      .text(x - w / 2 + 20, y + 40, map.description, {
+      .text(x - w / 2 + 20, y + 36, map.description, {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: unlocked ? '#8292b0' : '#3a4664',
-        wordWrap: { width: w - 240 },
+        wordWrap: { width: w - 420 },
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
+    // stars top-right, act line bottom-right: both clear of the button lane
     this.add
-      .text(x + w / 2 - 140, y + 12, starText, {
+      .text(x + w / 2 - 16, y + 8, starText, {
         fontFamily: 'monospace',
         fontSize: '16px',
         color: '#d9a441',
       })
-      .setOrigin(0, 0)
+      .setOrigin(1, 0)
       .setDepth(2);
 
     this.add
-      .text(x + w / 2 - 140, y + 40, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
+      .text(x + w / 2 - 16, y + 56, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#8292b0',
       })
-      .setOrigin(0, 0)
+      .setOrigin(1, 0)
       .setDepth(2);
 
     if (unlocked) {
-      makeButton(this, x + w / 2 - 60, y + h / 2, 'DEFEND', () => this.startMap(map.id), {
-        width: 110,
+      makeButton(this, x + w / 2 - 62, y + h - 26, 'DEFEND', () => this.startMap(map.id), {
+        width: 96,
         height: 40,
-        fontSize: 15,
+        fontSize: 14,
         bg: 0x2e4a3a,
       });
     } else {
       this.add
-        .text(x + w / 2 - 60, y + h / 2, '🔒 locked', {
+        .text(x + w / 2 - 62, y + h - 26, '🔒 locked', {
           fontFamily: 'monospace',
           fontSize: '13px',
           color: '#4a5878',
