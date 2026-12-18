@@ -20,7 +20,7 @@ import {
   type SpellDef,
   type TreeModifiers,
 } from '../core/types';
-import { enemyById, mapById, towerById, PERKS, SPELLS, TOWERS } from '../data';
+import { CODEX, enemyById, mapById, towerById, PERKS, SPELLS, TOWERS } from '../data';
 import { Enemy } from '../entities/Enemy';
 import { Projectile, type ProjectileSpec } from '../entities/Projectile';
 import { Tower, TARGETING_MODES, type TowerPerkMults } from '../entities/Tower';
@@ -176,6 +176,10 @@ export class BattleScene extends Phaser.Scene {
   // --- Tier 2b: lighting pass & weather ---
   private lightRT!: Phaser.GameObjects.RenderTexture;
   private flashLights: { x: number; y: number; size: 'light_s' | 'light_m' | 'light_l'; ttl: number; max: number }[] = [];
+  /** expanding rings at leak points (salience: integrity loss) */
+  private leakPulses: { x: number; y: number; ttl: number; max: number }[] = [];
+  /** boss nameplates that follow their enemy for a few seconds */
+  private bossPlates: { text: Phaser.GameObjects.Text; enemy: Enemy; ttl: number }[] = [];
   private darknessAlpha = 0.2;
   private weatherKind: 'rain' | 'fog' | 'shimmer' | null = null;
   private weatherTimer = 0;
@@ -357,6 +361,8 @@ export class BattleScene extends Phaser.Scene {
     this.weatherKind = atmo.weather ?? null;
     this.weatherTimer = 0;
     this.flashLights = [];
+    this.leakPulses = [];
+    this.bossPlates = [];
     const q = saveManager.load().settings.quality ?? 'high';
     this.qualityFactor = q === 'low' ? 0.3 : q === 'medium' ? 0.6 : 1;
     const s = saveManager.load().settings;
@@ -928,6 +934,7 @@ export class BattleScene extends Phaser.Scene {
       bus.on('gold:changed', () => this.refreshHud()),
       bus.on('integrity:changed', () => this.refreshHud()),
       bus.on('wave:started', () => this.refreshHud()),
+      bus.on('wave:started', () => this.showWaveBanner()),
       bus.on('achievement:unlocked', (e) => showAchievementToast(this, e.id)),
     );
     this.events.once('shutdown', () => {
@@ -1724,6 +1731,57 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /** wave-start banner sweep: salience for the beat's beginning */
+  private showWaveBanner(): void {
+    const n = this.director.waveIndex + 1;
+    const t = this.add
+      .text(GAME_W / 2, GAME_H / 2 - 70, `WAVE ${n}`, {
+        fontFamily: 'monospace',
+        fontSize: '34px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(60)
+      .setAlpha(0)
+      .setScale(0.92);
+    this.tweens.add({
+      targets: t,
+      alpha: 1,
+      scale: 1,
+      duration: 180,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        this.tweens.add({
+          targets: t,
+          alpha: 0,
+          delay: 750,
+          duration: 350,
+          onComplete: () => t.destroy(),
+        });
+      },
+    });
+  }
+
+  /** codex title for a boss enemy, falling back to the raw id */
+  private bossTitle(id: string): string {
+    return CODEX.find((c) => c.id === `enemy-${id}`)?.title ?? id.toUpperCase();
+  }
+
+  private addBossPlate(e: Enemy): void {
+    const text = this.add
+      .text(0, 0, this.bossTitle(e.def.id), {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#ffd369',
+        backgroundColor: '#11151f',
+        padding: { x: 6, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(60)
+      .setAlpha(0);
+    this.bossPlates.push({ text, enemy: e, ttl: 4 });
+  }
+
   private floatText(x: number, y: number, text: string, color: string): void {
     if (!feelFlags.floaters) return;
     if (this.floatsActive >= 8) return; // cap concurrent floaters
@@ -2115,7 +2173,23 @@ export class BattleScene extends Phaser.Scene {
     // spawns
     for (const spawn of this.director.update(dt)) {
       this.spawnEnemy(spawn.enemyId, spawn.entryIndex);
+      const spawned = this.enemies[this.enemies.length - 1];
+      if (spawned?.def.boss) this.addBossPlate(spawned);
     }
+
+    // boss nameplates follow their enemy, then fade
+    const keptPlates: typeof this.bossPlates = [];
+    for (const p of this.bossPlates) {
+      p.ttl -= dt;
+      if (p.ttl <= 0 || !p.enemy.alive) {
+        p.text.destroy();
+        continue;
+      }
+      p.text.setPosition(p.enemy.position.x, p.enemy.position.y - p.enemy.def.radius - 26);
+      p.text.setAlpha(Math.min(1, p.ttl / 0.6));
+      keptPlates.push(p);
+    }
+    this.bossPlates = keptPlates;
 
     // enemies
     for (const e of this.enemies) {
@@ -2485,6 +2559,17 @@ export class BattleScene extends Phaser.Scene {
       this.glow.fillStyle(0x6ab04c, 0.07 + this.portalGlow * 0.22);
       this.glow.fillCircle(pt.x, pt.y, 15 + this.portalGlow * 9);
     }
+    // leak pulses: expanding additive ring marks where integrity was lost
+    const keptPulses: typeof this.leakPulses = [];
+    for (const p of this.leakPulses) {
+      p.ttl -= rdt;
+      if (p.ttl <= 0) continue;
+      const k = 1 - p.ttl / p.max;
+      this.glow.lineStyle(3, 0xeb4d5b, 0.55 * (p.ttl / p.max));
+      this.glow.strokeCircle(p.x, p.y, 12 + k * 34);
+      keptPulses.push(p);
+    }
+    this.leakPulses = keptPulses;
 
     // lighting pass: darkness mask with light holes punched out.
     // erase() has no alpha in Phaser 3.90 — holes are binary; the soft
@@ -2607,6 +2692,7 @@ export class BattleScene extends Phaser.Scene {
         this.integrity -= e.def.leakCost;
         bus.emit('enemy:leaked', { enemyId: e.def.id, cost: e.def.leakCost });
         audio.play('leak', { volume: 0.5 });
+        this.leakPulses.push({ x: e.position.x, y: e.position.y, ttl: 0.45, max: 0.45 });
         this.floatText(e.position.x, e.position.y - 14, `-${e.def.leakCost}`, '#eb4d5b');
         e.destroy();
         if (this.integrity <= 0 && !this.gameOver) this.endGame(false);
