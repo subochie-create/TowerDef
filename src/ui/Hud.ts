@@ -57,7 +57,12 @@ export class Hud {
 
     // instrument strip: the ui_hud skin cropped to its dial band (derived
     // frame 'ui_hud_strip') scales to the exact bar height at the left edge;
-    // the three readouts become ink numerals on the cream faces
+    // the three readouts become ink numerals on the cream faces. Derived
+    // lazily here: the loader-event derivation proved unreliable in browsers
+    // (the frame never existed, so the bar fell back to plain text).
+    if (scene.textures.exists('ui_hud') && !scene.textures.exists('ui_hud_strip')) {
+      scene.textures.get('ui_hud').add('ui_hud_strip', 0, 0, 60, 960, 200);
+    }
     const hasStrip = scene.textures.exists('ui_hud_strip');
     if (hasStrip) {
       this.plaque = scene.add

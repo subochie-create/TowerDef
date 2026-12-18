@@ -32,9 +32,13 @@ export function drawBrassFrame(
   if (scene.textures.exists('ui_panel')) {
     // NB: Phaser's NineSlice signature is (x, y, texture, frame, width,
     // height, leftWidth, rightWidth, topHeight, bottomHeight) — size before
-    // insets; swapping them degenerates the slice into a brass column
+    // insets; swapping them degenerates the slice into a brass column.
+    // Insets also have to fit the target: top+bottom insets above the
+    // height (64px bars vs 34px corners) collapse the centre field and
+    // bleed brass through gaps — scale insets down on small panels.
+    const inset = Math.max(8, Math.min(34, Math.floor(w / 4), Math.floor(h / 4)));
     return scene.add
-      .nineslice(cx, cy, 'ui_panel', undefined, w, h, 34, 34, 34, 34)
+      .nineslice(cx, cy, 'ui_panel', undefined, w, h, inset, inset, inset, inset)
       .setDepth(depth)
       .setAlpha(opts.alpha ?? 1);
   }

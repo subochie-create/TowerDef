@@ -87,12 +87,8 @@ export class PreloadScene extends Phaser.Scene {
     // procedural — the procedural versions read well and the explosion sheet
     // is an abstract substitute, not a literal blast)
     this.load.image('fx_spawn_portal', 'assets/art/fx_spawn_portal.png');
-    // derived frame: the skin cropped to its dial band (drops the outer
-    // border rows, keeps ring margin) so it scales to the exact HUD bar
-    // height with dial faces wide enough to carry ink numerals
-    this.load.once('complete', () => {
-      this.textures.get('ui_hud').add('ui_hud_strip', 0, 0, 60, 960, 200);
-    });
+    // the ui_hud dial-band crop ('ui_hud_strip') is derived lazily in the
+    // Hud constructor — the loader-event derivation never ran in browsers
     for (const id of Object.keys(DIFFICULTIES)) {
       this.load.image(`ui_difficulty_${id}`, `assets/art/ui_difficulty_${id}.png`);
     }
