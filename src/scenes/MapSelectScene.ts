@@ -51,12 +51,12 @@ export class MapSelectScene extends Phaser.Scene {
     makeButton(this, GAME_W / 2 + 190, 100, '▶', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
     this.renderDifficulty(diffLabel);
 
-    // map cards (compact: 6 maps fit above the fold)
+    // map cards (compact: 8 maps fit above the fold)
     const completed = new Set(save.completedMaps);
     MAPS.forEach((map, i) => {
       const prev = i > 0 ? MAPS[i - 1] : null;
       const unlocked = !prev || completed.has(prev.id);
-      const y = 142 + i * 86;
+      const y = 126 + i * 68;
       this.renderMapCard(
         map,
         y,
@@ -105,7 +105,7 @@ export class MapSelectScene extends Phaser.Scene {
     endlessBest: number,
   ): void {
     const w = 900;
-    const h = 76;
+    const h = 62;
     const x = GAME_W / 2;
 
     const card = this.add
@@ -116,9 +116,9 @@ export class MapSelectScene extends Phaser.Scene {
 
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.add
-      .text(x - w / 2 + 20, y + 6, `${map.order}. ${map.name}`, {
+      .text(x - w / 2 + 20, y + 3, `${map.order}. ${map.name}`, {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         color: unlocked ? '#eaf6f6' : '#4a5878',
       })
       .setOrigin(0, 0)
@@ -132,18 +132,18 @@ export class MapSelectScene extends Phaser.Scene {
     ];
     if (isCompleted && endlessBest > 0) infoBits.push(`endless best: ${endlessBest}`);
     this.add
-      .text(x - w / 2 + 20, y + 26, infoBits.join(' · '), {
+      .text(x - w / 2 + 20, y + 20, infoBits.join(' · '), {
         fontFamily: 'monospace',
-        fontSize: '11px',
+        fontSize: '10px',
         color: '#8292b0',
       })
       .setOrigin(0, 0)
       .setDepth(2);
 
     this.add
-      .text(x - w / 2 + 20, y + 42, map.description, {
+      .text(x - w / 2 + 20, y + 31, map.description, {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: '11px',
         color: unlocked ? '#8292b0' : '#3a4664',
         wordWrap: { width: w - 420 },
       })
@@ -151,9 +151,9 @@ export class MapSelectScene extends Phaser.Scene {
       .setDepth(2);
 
     this.add
-      .text(x + w / 2 - 16, y + 8, starText, {
+      .text(x + w / 2 - 16, y + 3, starText, {
         fontFamily: 'monospace',
-        fontSize: '16px',
+        fontSize: '14px',
         color: '#d9a441',
       })
       .setOrigin(1, 0)
@@ -162,24 +162,24 @@ export class MapSelectScene extends Phaser.Scene {
     if (unlocked) {
       // endless mode unlocks once the map has been cleared
       if (isCompleted) {
-        makeButton(this, x + w / 2 - 166, y + h - 26, 'ENDLESS', () => this.startEndless(map.id), {
+        makeButton(this, x + w / 2 - 166, y + h - 21, 'ENDLESS', () => this.startEndless(map.id), {
           width: 96,
-          height: 40,
-          fontSize: 14,
+          height: 32,
+          fontSize: 12,
           bg: 0x3a3560,
         });
       }
-      makeButton(this, x + w / 2 - 62, y + h - 26, 'DEFEND', () => this.startMap(map.id), {
+      makeButton(this, x + w / 2 - 62, y + h - 21, 'DEFEND', () => this.startMap(map.id), {
         width: 96,
-        height: 40,
-        fontSize: 14,
+        height: 32,
+        fontSize: 12,
         bg: 0x2e4a3a,
       });
     } else {
       this.add
-        .text(x + w / 2 - 62, y + h - 26, '🔒 locked', {
+        .text(x + w / 2 - 62, y + h - 21, '🔒 locked', {
           fontFamily: 'monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#4a5878',
         })
         .setOrigin(0.5)
