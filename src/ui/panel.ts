@@ -30,8 +30,11 @@ export function drawBrassFrame(
   // corners stay fixed, edges stretch — the procedural vector frame stays
   // as the fallback for every caller
   if (scene.textures.exists('ui_panel')) {
+    // NB: Phaser's NineSlice signature is (x, y, texture, frame, width,
+    // height, leftWidth, rightWidth, topHeight, bottomHeight) — size before
+    // insets; swapping them degenerates the slice into a brass column
     return scene.add
-      .nineslice(cx, cy, 'ui_panel', undefined, 34, 34, 34, 34, w, h)
+      .nineslice(cx, cy, 'ui_panel', undefined, w, h, 34, 34, 34, 34)
       .setDepth(depth)
       .setAlpha(opts.alpha ?? 1);
   }
