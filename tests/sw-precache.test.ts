@@ -49,6 +49,8 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
       expected.add(`assets/art/thumb_${map.id}.png`);
     }
     expected.add('assets/art/ui_trophy.png');
+    expected.add('assets/art/ui_dialogue.png');
+    expected.add('assets/art/ui_hud.png');
     for (const id of Object.keys(DIFFICULTIES)) {
       expected.add(`assets/art/ui_difficulty_${id}.png`);
     }

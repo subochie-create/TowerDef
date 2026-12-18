@@ -31,6 +31,9 @@ export class Hud {
   private goldTarget = 0;
   private goldShown = 0;
   private destroyed = false;
+  /** instrument-cluster plaque (generated ui_hud skin) + readout shift */
+  private readonly plaque?: Phaser.GameObjects.Image;
+  private readonly ox: number;
 
   constructor(scene: Phaser.Scene, cb: HudCallbacks) {
     this.scene = scene;
@@ -42,18 +45,29 @@ export class Hud {
       rivetEvery: 64,
     });
 
+    // the 960x320 instrument skin scales to the bar height at the left edge;
+    // readouts shift right of it (cream dial faces carry no readable text)
+    const hasPlaque = scene.textures.exists('ui_hud');
+    this.ox = hasPlaque ? 212 : 0;
+    if (hasPlaque) {
+      this.plaque = scene.add
+        .image(20 + 96, PLAY_TOP / 2, 'ui_hud')
+        .setScale(0.2)
+        .setDepth(60);
+    }
+
     const style = { fontFamily: 'monospace', fontSize: '18px', color: '#eaf6f6' };
     this.goldText = scene.add
-      .text(20, PLAY_TOP / 2, '⚙ 0', { ...style, color: '#ffd369' })
+      .text(20 + this.ox, PLAY_TOP / 2, '⚙ 0', { ...style, color: '#ffd369' })
       .setOrigin(0, 0.5)
       .setDepth(61);
     this.gaugeG = scene.add.graphics().setDepth(61);
     this.integrityText = scene.add
-      .text(GAUGE_X + GAUGE_R + 10, PLAY_TOP / 2, '', { ...style, color: '#eb4d5b', fontSize: '15px' })
+      .text(GAUGE_X + this.ox + GAUGE_R + 10, PLAY_TOP / 2, '', { ...style, color: '#eb4d5b', fontSize: '15px' })
       .setOrigin(0, 0.5)
       .setDepth(61);
     this.waveText = scene.add
-      .text(330, PLAY_TOP / 2, 'Wave 0/0', style)
+      .text(330 + this.ox, PLAY_TOP / 2, 'Wave 0/0', style)
       .setOrigin(0, 0.5)
       .setDepth(61);
 
@@ -101,7 +115,7 @@ export class Hud {
     const ratio = max > 0 ? Phaser.Math.Clamp(integrity / max, 0, 1) : 0;
     const g = this.gaugeG;
     g.clear();
-    const cx = GAUGE_X;
+    const cx = GAUGE_X + this.ox;
     const cy = PLAY_TOP / 2;
     // dial
     g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
@@ -235,6 +249,7 @@ export class Hud {
     this.lastIncoming = null;
     this.bg.destroy();
     this.frame.destroy();
+    this.plaque?.destroy();
     this.goldText.destroy();
     this.gaugeG.destroy();
     this.integrityText.destroy();

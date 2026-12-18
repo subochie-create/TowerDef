@@ -65,6 +65,8 @@ export class PreloadScene extends Phaser.Scene {
       this.load.image(`thumb_${map.id}`, `assets/art/thumb_${map.id}.png`);
     }
     this.load.image('ui_trophy', 'assets/art/ui_trophy.png');
+    this.load.image('ui_dialogue', 'assets/art/ui_dialogue.png');
+    this.load.image('ui_hud', 'assets/art/ui_hud.png');
     for (const id of Object.keys(DIFFICULTIES)) {
       this.load.image(`ui_difficulty_${id}`, `assets/art/ui_difficulty_${id}.png`);
     }

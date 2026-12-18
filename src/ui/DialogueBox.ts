@@ -33,8 +33,8 @@ export class DialogueBox {
   private index = 0;
   private finished = false;
 
-  private readonly bg: Phaser.GameObjects.Rectangle;
-  private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly bg?: Phaser.GameObjects.Rectangle;
+  private readonly frame?: Phaser.GameObjects.Graphics;
   private readonly spot: Phaser.GameObjects.Graphics;
   private readonly titleText: Phaser.GameObjects.Text;
   private readonly portrait: Phaser.GameObjects.Rectangle;
@@ -47,6 +47,9 @@ export class DialogueBox {
 
   /** typewriter state */
   private readonly boxY: number;
+  /** portrait centre — differs between plate and box layouts */
+  private readonly px: number;
+  private readonly py: number;
   private fullText = '';
   private shown = 0;
   private typing = false;
@@ -56,16 +59,28 @@ export class DialogueBox {
     const boxH = 170;
     this.boxY = 720 - boxH / 2;
 
-    this.bg = scene.add
-      .rectangle(640, this.boxY, 1180, boxH, 0x11151f, 0.97)
-      .setDepth(120);
-    this.frame = drawBrassFrame(scene, 640, this.boxY, 1180, boxH, 120);
+    // plate mode: the generated dialogue skin (960x320) sits bottom-anchored
+    // at its natural size and provides frame + backdrop itself; the thin
+    // procedural box below stays as the fallback when the texture is absent
+    const hasSkin = scene.textures.exists('ui_dialogue');
+    this.px = hasSkin ? 250 : 110;
+    this.py = hasSkin ? 595 : this.boxY - 20;
 
-    // soft spotlight wash tinted by the current speaker
-    this.spot = scene.add.graphics().setDepth(119);
+    if (!hasSkin) {
+      this.bg = scene.add
+        .rectangle(640, this.boxY, 1180, boxH, 0x11151f, 0.97)
+        .setDepth(120);
+      this.frame = drawBrassFrame(scene, 640, this.boxY, 1180, boxH, 120);
+    } else {
+      this.objects.push(scene.add.image(640, 560, 'ui_dialogue').setDepth(120));
+    }
+
+    // soft spotlight wash tinted by the current speaker (over the skin in
+    // plate mode, around the box edges otherwise)
+    this.spot = scene.add.graphics().setDepth(hasSkin ? 120 : 119);
 
     this.titleText = scene.add
-      .text(640, 720 - boxH - 22, opts.title ?? '', {
+      .text(640, hasSkin ? 386 : 720 - boxH - 22, opts.title ?? '', {
         fontFamily: 'monospace',
         fontSize: '18px',
         color: '#d9a441',
@@ -74,9 +89,9 @@ export class DialogueBox {
       .setDepth(120);
 
     this.portrait = scene.add
-      .rectangle(110, this.boxY - 20, 56, 56, 0x0c0f16, 1)
+      .rectangle(this.px, this.py, 56, 56, 0x0c0f16, 1)
       .setDepth(121);
-    this.portraitFrame = drawBrassFrame(scene, 110, this.boxY - 20, 60, 60, 121, {
+    this.portraitFrame = drawBrassFrame(scene, this.px, this.py, 60, 60, 121, {
       rivets: false,
     });
     this.portraitArt = scene.add.graphics().setDepth(121);
@@ -84,13 +99,13 @@ export class DialogueBox {
     const firstKey = PORTRAIT_KEYS[this.opts.lines[0]?.speaker ?? ''];
     if (firstKey && scene.textures.exists(firstKey)) {
       this.portraitImg = scene.add
-        .image(110, this.boxY - 20, firstKey)
+        .image(this.px, this.py, firstKey)
         .setDepth(121)
         .setScale(0.5);
     }
 
     this.speakerText = scene.add
-      .text(160, this.boxY - 52, '', {
+      .text(hasSkin ? 300 : 160, hasSkin ? 545 : this.boxY - 52, '', {
         fontFamily: 'monospace',
         fontSize: '16px',
         color: '#eaf6f6',
@@ -99,18 +114,18 @@ export class DialogueBox {
       .setDepth(121);
 
     this.bodyText = scene.add
-      .text(160, this.boxY - 14, '', {
+      .text(hasSkin ? 300 : 160, hasSkin ? 568 : this.boxY - 14, '', {
         fontFamily: 'monospace',
         fontSize: '15px',
         color: '#cfd8e6',
-        wordWrap: { width: 1000 },
+        wordWrap: { width: hasSkin ? 760 : 1000 },
         lineSpacing: 5,
       })
       .setOrigin(0, 0)
       .setDepth(121);
 
     this.hint = scene.add
-      .text(1180, 720 - 18, '▼ …', {
+      .text(hasSkin ? 1080 : 1180, hasSkin ? 686 : 720 - 18, '▼ …', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#4a5878',
@@ -119,8 +134,6 @@ export class DialogueBox {
       .setDepth(121);
 
     this.objects.push(
-      this.bg,
-      this.frame,
       this.spot,
       this.titleText,
       this.portrait,
@@ -130,6 +143,8 @@ export class DialogueBox {
       this.bodyText,
       this.hint,
     );
+    if (this.bg) this.objects.push(this.bg);
+    if (this.frame) this.objects.push(this.frame);
     if (this.portraitImg) this.objects.push(this.portraitImg);
 
     scene.input.on('pointerdown', this.advance, this);
@@ -193,8 +208,8 @@ export class DialogueBox {
   private drawPortrait(speaker: string, color: number): void {
     const g = this.portraitArt;
     g.clear();
-    const x = 110;
-    const y = this.boxY - 20;
+    const x = this.px;
+    const y = this.py;
     const dark = 0x05070c;
     const trim = 0x1a2233;
 
@@ -244,8 +259,8 @@ export class DialogueBox {
   private drawSpotlight(color: number): void {
     const g = this.spot;
     g.clear();
-    const x = 110;
-    const y = this.boxY - 20;
+    const x = this.px;
+    const y = this.py;
     for (let i = 5; i >= 1; i--) {
       g.fillStyle(color, 0.03);
       g.fillCircle(x, y, 18 + i * 16);
