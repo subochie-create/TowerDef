@@ -51,6 +51,8 @@ export class PreloadScene extends Phaser.Scene {
     for (const key of Object.values(PORTRAIT_KEYS)) {
       this.load.image(key, `assets/art/${key}.png`);
     }
+    // main-menu key art (full-bleed background; see MainMenuScene)
+    this.load.image('menu_keyart', 'assets/art/menu_keyart.png');
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
       audio.init(this.sound, [...SFX_KEYS], [...MUSIC_KEYS]);
       this.scene.start('MainMenuScene');

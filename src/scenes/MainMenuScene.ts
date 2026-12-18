@@ -14,44 +14,64 @@ export class MainMenuScene extends Phaser.Scene {
     // Browsers require a gesture before audio can start — hook the first click.
     this.input.once('pointerdown', () => audio.startMusic());
 
-    drawBlueprintBackground(this);
-
-    // decorative gear rings
-    const deco = this.add.graphics().setDepth(0);
-    deco.lineStyle(2, 0x2a3550, 0.6);
-    for (const [x, y, r] of [
-      [140, 560, 90],
-      [1150, 140, 120],
-      [1080, 620, 60],
-    ] as const) {
-      deco.strokeCircle(x, y, r);
-      deco.strokeCircle(x, y, r * 0.6);
+    // Full-bleed key art when present; otherwise the greybox blueprint fallback.
+    const hasArt = this.textures.exists('menu_keyart');
+    if (hasArt) {
+      // 1280×720 source = exact native fit, no scaling needed
+      this.add.image(GAME_W / 2, GAME_H / 2, 'menu_keyart').setDepth(0);
+      this.drawMenuScrim();
+    } else {
+      drawBlueprintBackground(this);
+      // decorative gear rings
+      const deco = this.add.graphics().setDepth(0);
+      deco.lineStyle(2, 0x2a3550, 0.6);
+      for (const [x, y, r] of [
+        [140, 560, 90],
+        [1150, 140, 120],
+        [1080, 620, 60],
+      ] as const) {
+        deco.strokeCircle(x, y, r);
+        deco.strokeCircle(x, y, r * 0.6);
+      }
     }
+
+    // drop shadow keeps the title legible over the busy art
+    const shadow: Phaser.Types.GameObjects.Text.TextShadow = {
+      offsetX: 0,
+      offsetY: 3,
+      color: '#000000',
+      blur: 8,
+      fill: true,
+      stroke: false,
+    };
 
     this.add
       .text(GAME_W / 2, 200, 'BRASSHOLD', {
         fontFamily: 'monospace',
         fontSize: '72px',
-        color: '#d9a441',
+        color: '#e8b451',
+        shadow,
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(2);
     this.add
       .text(GAME_W / 2, 268, 'S I E G E', {
         fontFamily: 'monospace',
         fontSize: '40px',
-        color: '#4ecca3',
+        color: '#5ad6ab',
+        shadow,
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(2);
     this.add
       .text(GAME_W / 2, 330, 'A steampunk tower defense', {
         fontFamily: 'monospace',
         fontSize: '16px',
-        color: '#8292b0',
+        color: '#d3dae6',
+        shadow,
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(2);
 
     const save = saveManager.load();
     makeButton(this, GAME_W / 2, 396, 'Campaign', () => {
@@ -75,22 +95,42 @@ export class MainMenuScene extends Phaser.Scene {
         .text(GAME_W / 2, 634, `Blueprint Points: ${save.bp}`, {
           fontFamily: 'monospace',
           fontSize: '15px',
-          color: '#6fc3df',
+          color: '#8fd6ef',
+          shadow,
         })
         .setOrigin(0.5)
-        .setDepth(1);
+        .setDepth(2);
     }
 
     this.add
       .text(GAME_W / 2, GAME_H - 24, `v${__APP_VERSION__} — full campaign, procedural art & audio`, {
         fontFamily: 'monospace',
         fontSize: '12px',
-        color: '#4a5878',
+        color: '#9aa6bd',
+        shadow,
       })
       .setOrigin(0.5)
-      .setDepth(1);
+      .setDepth(2);
 
     this.checkForUpdate();
+  }
+
+  /**
+   * Readability scrim over the key art: a vertical gradient that darkens the
+   * top (title) and bottom (buttons) while leaving the middle clearer so the
+   * fortress and locomotive stay visible. Banded (36 rows) — smooth enough at
+   * 720px and dependency-free.
+   */
+  private drawMenuScrim(): void {
+    const g = this.add.graphics().setDepth(1);
+    const bands = 36;
+    const bh = GAME_H / bands;
+    for (let i = 0; i < bands; i++) {
+      const t = i / (bands - 1); // 0 top → 1 bottom
+      // 0.28 through the centre, up to ~0.60 at the very top/bottom edges
+      const a = 0.28 + 0.32 * Math.pow(Math.abs(t - 0.5) * 2, 1.4);
+      g.fillStyle(0x0a0e14, a).fillRect(0, i * bh, GAME_W, bh + 1);
+    }
   }
 
   /**

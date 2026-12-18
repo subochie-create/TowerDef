@@ -19,6 +19,7 @@ committed asset is listed here.
 | Asset | Source | License |
 | --- | --- | --- |
 | 46 PNGs (`public/assets/art/`): 24 tower tiers, 12 enemy sprites, 5 biome tiles, 5 portraits | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch from the project's written art brief (`docs/ART_PROMPTS.md`); no third-party art used as image references | Use subject to applicable OpenAI tool terms; commissioned for this project |
+| Main-menu key art (`public/assets/art/menu_keyart.png`, 1280×720) | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch; downscaled from the 1672×941 original via `scripts/art-process.mjs` | Use subject to applicable OpenAI tool terms; commissioned for this project |
 
 Provenance note from the pack author, verbatim:
 
