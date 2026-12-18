@@ -134,6 +134,17 @@ describe('SaveManager', () => {
     expect(migrated.achievements).toEqual([]);
   });
 
+  it('migrates v7 saves by adding daily bests', () => {
+    const v7 = {
+      ...defaultSave(),
+      version: 7,
+    } as ReturnType<typeof defaultSave>;
+    delete (v7 as Partial<ReturnType<typeof defaultSave>>).dailyBest;
+    const migrated = migrate(v7);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.dailyBest).toEqual({});
+  });
+
   it('persists unlocked achievements', () => {
     const sm = new SaveManager(memoryStorage());
     sm.update((d) => {

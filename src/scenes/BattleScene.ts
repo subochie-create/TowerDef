@@ -4,6 +4,7 @@ import { bus } from '../core/bus';
 import { saveManager } from '../core/SaveManager';
 import { feelFlags } from '../core/flags';
 import { showAchievementToast } from '../ui/toast';
+import type { ChallengeMods } from '../core/Daily';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
 import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
 import { Rng } from '../core/Rng';
@@ -96,6 +97,10 @@ export interface BattleData {
   stats?: RunStats;
   /** endless/survival mode: generated scaling waves instead of the campaign list */
   endless?: boolean;
+  /** daily challenge: enemy/economy modifiers layered on top of difficulty */
+  challenge?: ChallengeMods;
+  /** daily challenge date key (forwarded to ResultScene to record the best) */
+  dailyKey?: string;
 }
 
 const INTERMISSION = 4;
@@ -106,6 +111,8 @@ export class BattleScene extends Phaser.Scene {
   private diff!: DifficultyMods;
   /** endless/survival mode flag (generated waves, no campaign story beats) */
   private endless = false;
+  /** daily-challenge date key, forwarded to the results screen */
+  private dailyKey: string | undefined;
   private mods: TreeModifiers = ZERO_MODIFIERS;
 
   private tracks: WaypointPath[] = [];
@@ -238,6 +245,19 @@ export class BattleScene extends Phaser.Scene {
     this.unlockedSpells = data.unlockedSpells ?? [];
     this.midBeatId = data.midBeatId;
     this.endless = !!data.endless;
+    this.dailyKey = data.dailyKey;
+    // daily challenge: layer the modifier stack on top of the base difficulty
+    if (data.challenge) {
+      const c = data.challenge;
+      const base = this.diff;
+      this.diff = {
+        ...base,
+        hp: base.hp * (c.hp ?? 1),
+        speed: base.speed * (c.speed ?? 1),
+        gold: base.gold * (c.gold ?? 1),
+        integrity: Math.max(1, base.integrity + (c.integrity ?? 0)),
+      };
+    }
   }
 
   create(): void {
@@ -2602,6 +2622,7 @@ export class BattleScene extends Phaser.Scene {
         stars,
         leaks: this.leaks,
         endless: this.endless,
+        dailyKey: this.dailyKey,
         endlessInfo: this.endless ? endlessInfo : undefined,
         goldEarned: Math.round(this.goldEarned),
         integrity: Math.max(0, Math.round(this.integrity)),

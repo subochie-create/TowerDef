@@ -1,14 +1,15 @@
 import Phaser from 'phaser';
 import { drawBlueprintBackground, drawBrassFrame } from '../ui/panel';
-import { bpForResult } from '../core/Balance';
+import { bpForResult, computeModifiers } from '../core/Balance';
 import type { DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
-import { MAPS, beatsFor, mapById } from '../data';
+import { MAPS, beatsFor, mapById, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
 import { achievements } from '../core/Achievements';
 import { bus } from '../core/bus';
 import { showAchievementToast } from '../ui/toast';
+import { dailyScore, isBetterDaily, getDaily, type DailyResult } from '../core/Daily';
 
 export interface TowerStat {
   id: string;
@@ -24,6 +25,13 @@ export interface EndlessInfo {
   newBest: boolean;
 }
 
+/** Outcome of recording a daily run: the run, the previous best (if any), and whether this beat it. */
+export interface DailyRecord {
+  result: DailyResult;
+  prev?: DailyResult;
+  newBest: boolean;
+}
+
 export interface ResultData {
   mapId: string;
   difficulty: DifficultyId;
@@ -33,6 +41,8 @@ export interface ResultData {
   /** endless/survival run (no campaign stars; personal-best focus) */
   endless?: boolean;
   endlessInfo?: EndlessInfo;
+  /** daily-challenge date key (records a local best; no campaign progress) */
+  dailyKey?: string;
   /** run summary fields (optional so older callers still typecheck) */
   goldEarned?: number;
   integrity?: number;
@@ -57,6 +67,7 @@ export class ResultScene extends Phaser.Scene {
     this.applyProgress(data);
     // progress just persisted (stars/completions) — credit derived achievements
     achievements.refresh(true);
+    const daily = data.dailyKey ? this.recordDaily(data) : null;
 
     // First victory: play the story outro over the results screen (campaign only)
     if (data.won && !data.endless && map.storyKey) {
@@ -90,9 +101,11 @@ export class ResultScene extends Phaser.Scene {
       .setScale(1.25);
     this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 380, ease: 'Cubic.easeOut' });
 
-    const subText = data.endless
-      ? `${map.name} — Endless siege`
-      : `${map.name} — ${map.waves.length} waves`;
+    const subText = data.dailyKey
+      ? `${map.name} — Daily Challenge · ${data.dailyKey}`
+      : data.endless
+        ? `${map.name} — Endless siege`
+        : `${map.name} — ${map.waves.length} waves`;
     const sub = this.add
       .text(GAME_W / 2, 152, subText, {
         fontFamily: 'monospace',
@@ -104,7 +117,9 @@ export class ResultScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({ targets: sub, alpha: 1, delay: 200, duration: 300 });
 
-    if (data.endless) {
+    if (data.dailyKey) {
+      this.renderDaily(data, daily!);
+    } else if (data.endless) {
       this.renderEndless(data);
     } else if (data.won) {
       this.renderStars(data.stars);
@@ -121,15 +136,33 @@ export class ResultScene extends Phaser.Scene {
     }
 
     // run summary: stat strip + top damage contributors
-    this.renderSummary(data, data.endless || data.won ? 330 : 300);
+    this.renderSummary(data, data.endless || data.won || data.dailyKey ? 330 : 300);
 
     const y = GAME_H - 96;
     makeButton(this, GAME_W / 2 - 200, y, 'Retry', () => {
-      this.scene.start('BattleScene', {
-        mapId: data.mapId,
-        difficulty: data.difficulty,
-        endless: data.endless,
-      });
+      if (data.dailyKey) {
+        const d = getDaily(data.dailyKey);
+        const save = saveManager.load();
+        // daily scores are compared across retries — always re-arm the
+        // player's current build so attempts stay comparable
+        const mods = computeModifiers(
+          save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
+        );
+        this.scene.start('BattleScene', {
+          mapId: d.mapId,
+          difficulty: d.difficulty,
+          challenge: d.mods,
+          dailyKey: d.key,
+          mods,
+          unlockedSpells: save.unlockedSpells,
+        });
+      } else {
+        this.scene.start('BattleScene', {
+          mapId: data.mapId,
+          difficulty: data.difficulty,
+          endless: data.endless,
+        });
+      }
     }, { width: 150, height: 46, fontSize: 18 });
     makeButton(this, GAME_W / 2, y, 'Map Select', () => {
       this.scene.start('MapSelectScene');
@@ -258,6 +291,74 @@ export class ResultScene extends Phaser.Scene {
     }
   }
 
+  /** Persist this daily run when it beats the stored best for its date key. */
+  private recordDaily(data: ResultData): DailyRecord {
+    const key = data.dailyKey!;
+    const base: Omit<DailyResult, 'score'> = {
+      won: data.won,
+      leaks: data.leaks,
+      stars: data.won ? data.stars : 0,
+      wavesCleared: data.wavesCleared ?? 0,
+    };
+    const result: DailyResult = { ...base, score: dailyScore(base) };
+    const prev = saveManager.load().dailyBest?.[key];
+    const newBest = isBetterDaily(result, prev);
+    if (newBest) {
+      saveManager.update((save) => {
+        save.dailyBest[key] = result;
+      });
+    }
+    return { result, prev, newBest };
+  }
+
+  /** Daily banner: run score, record badge (or today's best), modifier recap. */
+  private renderDaily(data: ResultData, rec: DailyRecord): void {
+    const { result, prev, newBest } = rec;
+
+    const big = this.add
+      .text(GAME_W / 2, 214, `SCORE ${result.score}`, {
+        fontFamily: 'monospace',
+        fontSize: '40px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(1)
+      .setAlpha(0)
+      .setScale(0.8);
+    this.tweens.add({ targets: big, alpha: 1, scale: 1, delay: 300, duration: 360, ease: 'Back.easeOut' });
+
+    if (newBest) {
+      this.add
+        .text(GAME_W / 2, 258, prev ? 'NEW RECORD' : 'FIRST RECORD', {
+          fontFamily: 'monospace',
+          fontSize: '16px',
+          color: '#6ab04c',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
+    } else if (prev) {
+      this.add
+        .text(GAME_W / 2, 258, `Today's best: ${prev.score}`, {
+          fontFamily: 'monospace',
+          fontSize: '16px',
+          color: '#8292b0',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
+    }
+
+    // reminder of the handicaps in play (also on the briefing screen)
+    const challenge = getDaily(data.dailyKey!);
+    this.add
+      .text(GAME_W / 2, 284, challenge.modifiers.map((m) => m.name).join('  ·  '), {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#5ad6ab',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+  }
+
   /** Stat strip + top damage contributors, faded in as a block. */
   private renderSummary(data: ResultData, topY: number): void {
     const panelW = 760;
@@ -382,6 +483,9 @@ export class ResultScene extends Phaser.Scene {
    * Returns true when this was a first clear.
    */
   private applyProgress(data: ResultData): boolean {
+    // daily + endless runs persist their own records; no campaign
+    // stars, completions, or BP here.
+    if (data.dailyKey) return false;
     // endless runs persist their own best/BP in BattleScene.endGame; no
     // campaign stars, completions, or BP here.
     if (data.endless) return false;

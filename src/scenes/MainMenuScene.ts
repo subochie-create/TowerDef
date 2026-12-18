@@ -82,29 +82,33 @@ export class MainMenuScene extends Phaser.Scene {
 
     const save = saveManager.load();
     const achCount = `${achievements.count()}/${achievements.all().length}`;
-    makeButton(this, GAME_W / 2, 388, 'Campaign', () => {
+    makeButton(this, GAME_W / 2, 376, 'Campaign', () => {
       this.scene.start('MapSelectScene');
-    }, { width: 260, height: 52, fontSize: 22 });
+    }, { width: 260, height: 48, fontSize: 21 });
 
-    makeButton(this, GAME_W / 2, 446, 'Skill Tree', () => {
+    makeButton(this, GAME_W / 2, 428, 'Daily Challenge', () => {
+      this.scene.start('DailyScene');
+    }, { width: 260, height: 42, fontSize: 17 });
+
+    makeButton(this, GAME_W / 2, 478, 'Skill Tree', () => {
       this.scene.start('SkillTreeScene');
-    }, { width: 260, height: 44, fontSize: 18 });
+    }, { width: 260, height: 42, fontSize: 17 });
 
-    makeButton(this, GAME_W / 2, 498, 'Codex', () => {
+    makeButton(this, GAME_W / 2, 528, 'Codex', () => {
       this.scene.start('CodexScene');
-    }, { width: 260, height: 44, fontSize: 18 });
+    }, { width: 260, height: 42, fontSize: 17 });
 
-    makeButton(this, GAME_W / 2, 550, `Achievements  ${achCount}`, () => {
+    makeButton(this, GAME_W / 2, 578, `Achievements  ${achCount}`, () => {
       this.scene.start('AchievementsScene');
-    }, { width: 260, height: 44, fontSize: 18 });
+    }, { width: 260, height: 42, fontSize: 17 });
 
-    makeButton(this, GAME_W / 2, 602, 'Settings', () => {
+    makeButton(this, GAME_W / 2, 628, 'Settings', () => {
       this.scene.start('SettingsScene');
-    }, { width: 260, height: 44, fontSize: 18 });
+    }, { width: 260, height: 42, fontSize: 17 });
 
     if (save.bp > 0) {
       this.add
-        .text(GAME_W / 2, 648, `Blueprint Points: ${save.bp}`, {
+        .text(GAME_W / 2, 668, `Blueprint Points: ${save.bp}`, {
           fontFamily: 'monospace',
           fontSize: '15px',
           color: '#8fd6ef',

@@ -4,7 +4,7 @@
 import type { DifficultyId } from './Difficulty';
 
 export const SAVE_KEY = 'brasshold-siege-save';
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SaveSettings {
   /** sfx volume, 0..1 */
@@ -45,6 +45,8 @@ export interface SaveData {
   endlessBest: Record<string, number>;
   /** unlocked achievement ids */
   achievements: string[];
+  /** best daily-challenge result per day-key (YYYY-MM-DD) */
+  dailyBest: Record<string, import('./Daily').DailyResult>;
   difficulty: DifficultyId;
   /** maps completed at least once, in order finished */
   completedMaps: string[];
@@ -80,6 +82,7 @@ export function defaultSave(): SaveData {
     tutorials: [],
     endlessBest: {},
     achievements: [],
+    dailyBest: {},
     difficulty: 'engineer',
     completedMaps: [],
     settings: {
@@ -156,6 +159,10 @@ export function migrate(data: SaveData): SaveData {
   if (out.version < 7) {
     // v6 → v7: achievement unlocks.
     out = { ...out, achievements: out.achievements ?? [] };
+  }
+  if (out.version < 8) {
+    // v7 → v8: daily-challenge bests.
+    out = { ...out, dailyBest: out.dailyBest ?? {} };
   }
   out.version = SAVE_VERSION;
   return out;

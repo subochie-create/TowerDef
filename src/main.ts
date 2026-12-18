@@ -12,6 +12,7 @@ import { DialogueScene } from './scenes/DialogueScene';
 import { CodexScene } from './scenes/CodexScene';
 import { SettingsScene } from './scenes/SettingsScene';
 import { AchievementsScene } from './scenes/AchievementsScene';
+import { DailyScene } from './scenes/DailyScene';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -32,6 +33,7 @@ const config: Phaser.Types.Core.GameConfig = {
     CodexScene,
     SettingsScene,
     AchievementsScene,
+    DailyScene,
   ],
   scale: {
     mode: Phaser.Scale.FIT,
