@@ -1980,11 +1980,14 @@ export class BattleScene extends Phaser.Scene {
       this.director.updateIntermission(dt);
       const left = Math.ceil(this.director.intermissionLeft);
       this.hud.setNextWave(`Next wave (${left})`, true);
+      this.hud.setIncoming(this.director.waves[this.director.waveIndex + 1] ?? null);
       if (this.director.intermissionLeft <= 0) this.startWave();
     } else if (this.director.state === 'pre') {
       this.hud.setNextWave('Start Wave', true);
+      this.hud.setIncoming(this.director.waves[this.director.waveIndex + 1] ?? null);
     } else {
       this.hud.setNextWave(null);
+      this.hud.setIncoming(null);
     }
 
     // spawns
@@ -2544,6 +2547,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('game:over', { won, stars });
     audio.play(won ? 'victory' : 'defeat', { volume: 0.5 });
     this.hud.setNextWave(null);
+    this.hud.setIncoming(null);
     if (won) {
       // the works spin up + a spark shower over the held line
       this.envGearBoost = 6;

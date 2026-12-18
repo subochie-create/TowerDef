@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { GAME_W, PLAY_TOP } from '../core/types';
+import { GAME_W, PLAY_TOP, type WaveDef } from '../core/types';
+import { enemyById } from '../data';
 import { makeButton, type UiButton } from './Button';
 import { BRASS, BRASS_DARK, drawBrassFrame } from './panel';
 
@@ -14,6 +15,7 @@ const GAUGE_R = 17;
 
 /** Top bar: gold, integrity gauge, wave counter, next-wave, speed, pause. */
 export class Hud {
+  private readonly scene: Phaser.Scene;
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly goldText: Phaser.GameObjects.Text;
@@ -23,11 +25,15 @@ export class Hud {
   private readonly nextBtn: UiButton;
   private readonly speedBtn: UiButton;
   private readonly pauseBtn: UiButton;
+  /** incoming-wave preview strip (intermission/prep only) */
+  private incomingObjs: Phaser.GameObjects.GameObject[] = [];
+  private lastIncoming: WaveDef | null = null;
   private goldTarget = 0;
   private goldShown = 0;
   private destroyed = false;
 
   constructor(scene: Phaser.Scene, cb: HudCallbacks) {
+    this.scene = scene;
     this.bg = scene.add
       .rectangle(GAME_W / 2, PLAY_TOP / 2, GAME_W, PLAY_TOP, 0x11151f, 0.95)
       .setDepth(60);
@@ -147,9 +153,86 @@ export class Hud {
     this.nextBtn.setEnabled(enabled);
   }
 
+  /**
+   * Incoming-wave preview: enemy sprite icons + counts, shown during the
+   * intermission/prep phase so the player can plan counters. Pass null to
+   * hide. Rebuilds only when the wave reference changes (called per frame).
+   */
+  setIncoming(wave: WaveDef | null): void {
+    if (wave === this.lastIncoming) return;
+    this.clearIncoming();
+    this.lastIncoming = wave;
+    if (!wave) return;
+
+    // aggregate counts per enemy type across the wave's groups
+    const counts = new Map<string, number>();
+    for (const g of wave.groups) counts.set(g.enemy, (counts.get(g.enemy) ?? 0) + g.count);
+    const entries = [...counts.entries()].filter(
+      ([id]) => this.scene.textures.exists(`unit-${id}`) || this.scene.textures.exists(`enemy-${id}`),
+    );
+    if (entries.length === 0) return;
+
+    const cy = PLAY_TOP + 19;
+    const labelW = 78;
+    const entryW = 56;
+    const totalW = labelW + entries.length * entryW + 18;
+    const x0 = GAME_W / 2 - totalW / 2;
+
+    const objs: Phaser.GameObjects.GameObject[] = [];
+    objs.push(
+      this.scene.add
+        .rectangle(GAME_W / 2, cy, totalW, 30, 0x0e131d, 0.9)
+        .setStrokeStyle(1, BRASS_DARK, 0.9)
+        .setDepth(62),
+    );
+    objs.push(
+      this.scene.add
+        .text(x0 + 11, cy, 'INCOMING', {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#d9a441',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(63),
+    );
+
+    let ex = x0 + labelW;
+    for (const [id, count] of entries) {
+      const key = this.scene.textures.exists(`unit-${id}`) ? `unit-${id}` : `enemy-${id}`;
+      const srcW = this.scene.textures.get(key).getSourceImage().width || 64;
+      const color = enemyById.get(id)?.color ?? 0xffffff;
+      objs.push(
+        this.scene.add
+          .image(ex + 12, cy, key)
+          .setScale(24 / srcW)
+          .setTint(color)
+          .setDepth(63),
+      );
+      objs.push(
+        this.scene.add
+          .text(ex + 27, cy, `×${count}`, {
+            fontFamily: 'monospace',
+            fontSize: '13px',
+            color: '#eaf6f6',
+          })
+          .setOrigin(0, 0.5)
+          .setDepth(63),
+      );
+      ex += entryW;
+    }
+    this.incomingObjs = objs;
+  }
+
+  private clearIncoming(): void {
+    for (const o of this.incomingObjs) o.destroy();
+    this.incomingObjs = [];
+  }
+
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.clearIncoming();
+    this.lastIncoming = null;
     this.bg.destroy();
     this.frame.destroy();
     this.goldText.destroy();
