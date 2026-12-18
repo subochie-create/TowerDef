@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { TowerDef } from '../core/types';
 import { GAME_W, GAME_H, PLAY_TOP } from '../core/types';
 import { drawBrassFrame, drawGearIcon } from './panel';
+import { spellStripWidth } from './SpellBar';
 
 export interface TowerPanelCallbacks {
   onSelect(towerId: string, pointerId: number): void;
@@ -21,6 +22,7 @@ interface TowerButton {
 export class TowerPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly iconG: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Graphics;
   private readonly buttons = new Map<string, TowerButton>();
   private readonly cancelBg: Phaser.GameObjects.Rectangle;
   private readonly cancelLabel: Phaser.GameObjects.Text;
@@ -33,19 +35,20 @@ export class TowerPanel {
     towers: TowerDef[],
     cb: TowerPanelCallbacks,
     costOf: (id: string) => number,
+    spellCount: number,
   ) {
     this.costOf = costOf;
     const h = GAME_H - 640;
     this.bg = scene.add
       .rectangle(GAME_W / 2, 640 + h / 2, GAME_W, h, 0x11151f, 0.95)
       .setDepth(60);
-    drawBrassFrame(scene, GAME_W / 2, 640 + h / 2, GAME_W, h, 60, {
+    this.frame = drawBrassFrame(scene, GAME_W / 2, 640 + h / 2, GAME_W, h, 60, {
       rivets: false,
       rivetEvery: 64,
     });
 
     // Layout: reserve a left strip for the SpellBar, then split the rest.
-    const SPELL_STRIP = 180;
+    const SPELL_STRIP = spellStripWidth(spellCount);
     const slotW = Math.floor((GAME_W - SPELL_STRIP) / towers.length);
     const startX = SPELL_STRIP + slotW / 2;
 
@@ -162,6 +165,7 @@ export class TowerPanel {
   destroy(): void {
     this.bg.destroy();
     this.iconG.destroy();
+    this.frame.destroy();
     this.cancelBg.destroy();
     this.cancelLabel.destroy();
     for (const btn of this.buttons.values()) {

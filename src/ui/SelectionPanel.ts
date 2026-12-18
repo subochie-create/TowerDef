@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import type { Tower } from '../entities/Tower';
-import { TARGETING_MODES } from '../entities/Tower';
 import { makeButton, type UiButton } from './Button';
 import { drawBrassFrame } from './panel';
 
@@ -191,5 +190,3 @@ export class SelectionPanel {
     this.sellBtn.destroy();
   }
 }
-
-export { TARGETING_MODES };

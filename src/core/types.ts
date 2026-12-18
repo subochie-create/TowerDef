@@ -2,6 +2,7 @@
  * Shared types for all game data and systems.
  * Everything content-related is described here; data lives in src/data/*.json.
  */
+import type { DifficultyId } from './Difficulty';
 
 // ---------------------------------------------------------------- geometry
 
@@ -299,6 +300,6 @@ export interface GameEventMap {
   'spell:cast': { spellId: string };
   'perk:offered': { options: PerkDef[] };
   'codex:unlock': { entryId: string };
-  'game:over': { won: boolean; stars: number; leaks: number; difficulty: string };
+  'game:over': { won: boolean; stars: number; leaks: number; difficulty: DifficultyId };
   'achievement:unlocked': { id: string };
 }

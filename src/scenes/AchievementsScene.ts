@@ -40,7 +40,6 @@ export class AchievementsScene extends Phaser.Scene {
       const col = i % COLS;
       const row = Math.floor(i / COLS);
       this.renderCard(
-        def.id,
         def.title,
         def.description,
         achievements.isUnlocked(def.id),
@@ -57,7 +56,6 @@ export class AchievementsScene extends Phaser.Scene {
   }
 
   private renderCard(
-    id: string,
     title: string,
     description: string,
     unlocked: boolean,
@@ -96,7 +94,5 @@ export class AchievementsScene extends Phaser.Scene {
       })
       .setOrigin(0, 0)
       .setDepth(2);
-
-    void id;
   }
 }

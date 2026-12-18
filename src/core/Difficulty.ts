@@ -62,12 +62,3 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyMods> = {
     ironman: true,
   },
 };
-
-export const DIFFICULTY_ORDER: DifficultyId[] = ['artificer', 'engineer', 'master', 'ironman'];
-
-/** Modes selectable at campaign start (ironman is unlock-gated). */
-export const SELECTABLE_DIFFICULTIES: DifficultyId[] = ['artificer', 'engineer', 'master'];
-
-export function isIronmanUnlocked(saveIronman: boolean): boolean {
-  return saveIronman;
-}

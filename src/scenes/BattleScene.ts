@@ -23,7 +23,7 @@ import {
 import { enemyById, mapById, towerById, PERKS, SPELLS, TOWERS } from '../data';
 import { Enemy } from '../entities/Enemy';
 import { Projectile, type ProjectileSpec } from '../entities/Projectile';
-import { Tower, type TowerPerkMults } from '../entities/Tower';
+import { Tower, TARGETING_MODES, type TowerPerkMults } from '../entities/Tower';
 import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
@@ -429,7 +429,7 @@ export class BattleScene extends Phaser.Scene {
       onNextWave: () => this.onWaveButton(),
     });
     const costOf = (id: string) => towerCost(towerById.get(id)!.buildCost, this.mods);
-    this.towerPanel = new TowerPanel(this, TOWERS, { onSelect: (id, pointerId) => this.startPlacement(id, pointerId), onCancel: () => this.cancelPlacement() }, costOf);
+    this.towerPanel = new TowerPanel(this, TOWERS, { onSelect: (id, pointerId) => this.startPlacement(id, pointerId), onCancel: () => this.cancelPlacement() }, costOf, this.spellDefs.length);
     this.selectionPanel = new SelectionPanel(this, {
       onUpgrade: () => this.upgradeSelected(),
       onSell: () => this.sellSelected(),
@@ -1220,16 +1220,15 @@ export class BattleScene extends Phaser.Scene {
 
   private cycleTargeting(): void {
     const t = this.selected;
-    if (!t) return;
-    const modes = ['first', 'last', 'closest', 'strongest'] as const;
-    const i = modes.indexOf(t.targeting);
-    t.targeting = modes[(i + 1) % modes.length];
+    if (!t || this.gameOver) return;
+    const i = TARGETING_MODES.indexOf(t.targeting);
+    t.targeting = TARGETING_MODES[(i + 1) % TARGETING_MODES.length];
     this.selectionPanel.refresh();
   }
 
   private upgradeSelected(): void {
     const t = this.selected;
-    if (!t || t.maxTier) return;
+    if (!t || this.gameOver || t.maxTier) return;
     const cost = t.upgradeCost ?? 0;
     if (this.gold < cost) return;
     this.gold -= cost;
@@ -1243,7 +1242,7 @@ export class BattleScene extends Phaser.Scene {
 
   private sellSelected(): void {
     const t = this.selected;
-    if (!t) return;
+    if (!t || this.gameOver) return;
     const refund = t.refund;
     this.gold += refund;
     bus.emit('gold:changed', { gold: this.gold, delta: refund });

@@ -9,11 +9,6 @@ export function computeDamage(base: number, armor: number, pierce = 0): number {
   return Math.max(1, Math.round(base - effectiveArmor));
 }
 
-/** Total poison damage over a duration, after resist. */
-export function computePoisonDamage(dps: number, duration: number, resist = 0): number {
-  return dps * duration * (1 - resist);
-}
-
 /** Star rating: 3 = no leaks, 2 = <=5 leaks, 1 = survived. */
 export function starsForRun(leaks: number): number {
   if (leaks === 0) return 3;
@@ -37,15 +32,6 @@ export function sellValue(invested: number, refundRate: number): number {
 /** Wave completion reward after multipliers. */
 export function waveReward(base: number, mult: number): number {
   return Math.round(base * mult);
-}
-
-/** Total invested gold for a tower at a given tier (build + upgrades). */
-export function investedGold(buildCost: number, upgradeCosts: (number | null)[], tier: number): number {
-  let total = buildCost;
-  for (let i = 0; i < tier; i++) {
-    total += upgradeCosts[i] ?? 0;
-  }
-  return total;
 }
 
 export const BASE_SELL_REFUND = 0.7;

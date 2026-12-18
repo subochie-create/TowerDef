@@ -27,8 +27,4 @@ export class EventBus<M extends object> {
       (fn as (payload: M[K]) => void)(payload);
     }
   }
-
-  clear(): void {
-    this.handlers.clear();
-  }
 }

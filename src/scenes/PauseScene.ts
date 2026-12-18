@@ -3,15 +3,13 @@ import { GAME_W, GAME_H } from '../core/types';
 import { makeButton, type UiButton } from '../ui/Button';
 import type { BattleData, RunStats } from './BattleScene';
 
-interface PauseData extends BattleData {}
-
 /** Overlay launched on top of a paused BattleScene. */
 export class PauseScene extends Phaser.Scene {
   constructor() {
     super('PauseScene');
   }
 
-  create(data: PauseData): void {
+  create(data: BattleData): void {
     // Scene instances are reused: a previous pause can leave the abandon
     // confirm armed (its disarm timer dies with the scene), and one click
     // must never abandon a fresh run unconfirmed.

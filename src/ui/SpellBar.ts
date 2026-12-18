@@ -20,6 +20,15 @@ const BTN_W = 32;
 const BTN_H = 56;
 const BTN_Y = 680;
 
+/**
+ * Width of the left strip TowerPanel reserves for spell slots: last slot's
+ * right edge (16 + pitch*(count-1) + BTN_W) plus an 8px margin. Deriving it
+ * keeps a 5th spell from overlapping the first tower card.
+ */
+export function spellStripWidth(count: number): number {
+  return count * (BTN_W + 4) + 12 + 8;
+}
+
 /** Bottom-left strip of spell buttons with cooldown masks. Lives in the tower panel row. */
 export class SpellBar {
   private slots: Slot[] = [];

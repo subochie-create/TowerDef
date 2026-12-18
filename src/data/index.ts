@@ -70,7 +70,6 @@ export const enemyById = new Map(ENEMIES.map((e) => [e.id, e]));
 export const spellById = new Map(SPELLS.map((s) => [s.id, s]));
 export const nodeById = new Map(SKILL_NODES.map((n) => [n.id, n]));
 export const mapById = new Map(MAPS.map((m) => [m.id, m]));
-export const codexById = new Map(CODEX.map((c) => [c.id, c]));
 
 export function beatsFor(storyKey: string | undefined): StoryBeat[] {
   if (!storyKey) return [];

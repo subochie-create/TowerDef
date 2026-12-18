@@ -8,7 +8,7 @@
  *
  * Runs as part of `npm run build`.
  */
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, lstatSync } from 'node:fs';
 import { join } from 'node:path';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf8'));
@@ -21,7 +21,9 @@ const files = [];
 (function walk(dir, prefix) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    if (statSync(p).isDirectory()) walk(p, `${prefix}${name}/`);
+    // lstat: a directory symlink inside dist would otherwise recurse (or
+    // escape it), and a file symlink would stamp a precache entry that 404s
+    if (lstatSync(p).isDirectory()) walk(p, `${prefix}${name}/`);
     // source maps and placeholders earn their keep nowhere offline
     else if (!SKIP.has(name) && !name.endsWith('.map') && name !== '.gitkeep') {
       files.push(`./${prefix}${name}`);
@@ -30,9 +32,9 @@ const files = [];
 })('dist', '');
 
 const swPath = 'dist/sw.js';
-let sw = readFileSync(swPath, 'utf8');
-sw = sw
-  .replaceAll('__BUILD_VERSION__', pkg.version)
-  .replaceAll('__PRECACHE__', JSON.stringify(files));
+const sw = readFileSync(swPath, 'utf8')
+  // function form: replacement strings containing $& / $' would corrupt JSON
+  .replaceAll('__BUILD_VERSION__', () => pkg.version)
+  .replaceAll('__PRECACHE__', () => JSON.stringify(files));
 writeFileSync(swPath, sw);
 console.log(`sw.js stamped → ${pkg.version} (${files.length} precache entries)`);

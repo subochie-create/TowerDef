@@ -13,14 +13,17 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Persist codex discoveries globally (towers built, enemies seen, spells cast).
-    bus.on('codex:unlock', ({ entryId }) => {
+    // Persist codex discoveries globally (towers built, enemies seen, spells
+    // cast). BootScene runs once per game load; the unsubscribe keeps a
+    // hypothetical restart from double-writing.
+    const offCodex = bus.on('codex:unlock', ({ entryId }) => {
       saveManager.update((save) => {
         if (!save.codex.includes(entryId)) save.codex.push(entryId);
       });
     });
-    // Achievements listen on the same bus; init after the codex listener so
-    // its derived checks see freshly-persisted state.
+    this.events.once('shutdown', offCodex);
+    // Achievements listen on the same bus; init here so unlocks persist from
+    // the first scene onwards.
     achievements.init();
     this.scene.start('PreloadScene');
   }

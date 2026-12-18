@@ -83,6 +83,8 @@ export function makeButton(
     setEnabled(enabled: boolean) {
       bg.alpha = enabled ? 1 : 0.4;
       label.alpha = enabled ? 1 : 0.4;
+      // drop the hover tint immediately; pointerout is skipped while dimmed
+      if (enabled) bg.setFillStyle(opts.bg ?? 0x2a3550, 1);
       if (bg.input) bg.input.enabled = enabled;
     },
     onClick(fn: () => void) {

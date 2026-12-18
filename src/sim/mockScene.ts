@@ -8,7 +8,13 @@
  */
 
 /** Chainable no-op game object: known methods are direct no-ops (fast),
- *  unknown props fall back to the proxy; property sets stick. */
+ *  unknown props fall back to the proxy; property sets stick.
+ *
+ *  The unknown-prop fallback is deliberate (review n9): entities are
+ *  greybox and only need factories/no-ops, and throwing on unknown methods
+ *  would break the sim on benign property reads. If an entity ever starts
+ *  depending on a real scene service, add it to MockScene/NOOP_METHODS
+ *  explicitly instead of leaning on the fallback. */
 const NOOP_METHODS = [
   'setScale', 'setDepth', 'setTint', 'setPosition', 'setRotation', 'setVisible',
   'setAlpha', 'setInteractive', 'setTexture', 'setOrigin', 'setText', 'destroy',

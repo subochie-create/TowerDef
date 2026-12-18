@@ -27,10 +27,6 @@ export class Rng {
     return min + this.next() * (max - min);
   }
 
-  pick<T>(items: readonly T[]): T {
-    return items[this.int(0, items.length - 1)];
-  }
-
   /** Fisher-Yates, returns a new array. */
   shuffle<T>(items: readonly T[]): T[] {
     const copy = [...items];

@@ -10,7 +10,8 @@
  *  - perks (every 3rd wave) are ignored — conservative bias;
  *  - intermissions are instant (gold spend phase runs between waves);
  *  - open-map towers cover the route but never maze it (no re-routing);
- *  - support auras ARE applied (bestAura, same as BattleScene).
+ *  - support auras are wired (bestAura, same as BattleScene) but no sim
+ *    composition fields a workshop today, so the aura path is untested here.
  */
 import type Phaser from 'phaser';
 import { DIFFICULTIES, type DifficultyId } from '../core/Difficulty';

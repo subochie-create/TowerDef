@@ -78,7 +78,7 @@ export class MapSelectScene extends Phaser.Scene {
     });
 
     // bottom-centre, between the Skill Tree (left) and Back (right) buttons
-    const bpText = this.add
+    this.add
       .text(GAME_W / 2, GAME_H - 24, `Blueprint Points: ${save.bp}`, {
         fontFamily: 'monospace',
         fontSize: '14px',
@@ -86,7 +86,6 @@ export class MapSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(1);
-    void bpText;
 
     makeButton(this, GAME_W - 90, GAME_H - 30, 'Back', () => this.scene.start('MainMenuScene'), {
       width: 120,
@@ -123,11 +122,10 @@ export class MapSelectScene extends Phaser.Scene {
     const h = 62;
     const x = GAME_W / 2;
 
-    const card = this.add
+    this.add
       .rectangle(x, y + h / 2, w, h, unlocked ? 0x1b2333 : 0x141a26, 1)
       .setStrokeStyle(1, unlocked ? 0x3a4664 : 0x232c40, 1)
       .setDepth(1);
-    void card;
 
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.add

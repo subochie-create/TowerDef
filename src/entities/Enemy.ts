@@ -83,11 +83,6 @@ export class Enemy {
     return !this.dead && !this.leaked;
   }
 
-  /** 0..1 progress along the current track. */
-  get progress(): number {
-    return this.dist / this.track.totalLength;
-  }
-
   get position(): { x: number; y: number; angle: number } {
     return this.track.positionAt(this.dist);
   }

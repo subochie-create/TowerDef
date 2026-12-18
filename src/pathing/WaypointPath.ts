@@ -38,7 +38,7 @@ export class WaypointPath {
     };
   }
 
-  /** Closest distance-along-path to a world point (used for "first" targeting). */
+  /** Closest distance-along-path to a world point (path progress utility). */
   distanceAt(x: number, y: number): number {
     let best = Infinity;
     let bestDist = 0;
