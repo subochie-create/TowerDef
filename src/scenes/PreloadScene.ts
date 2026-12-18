@@ -225,8 +225,11 @@ export class PreloadScene extends Phaser.Scene {
         size / 2, size / 2, 0,
         size / 2, size / 2, size / 2,
       );
+      // long, gradual tail: a steep falloff made the darkness-mask holes
+      // read as flat discs ("smudges") over the graded ground
       grad.addColorStop(0, 'rgba(255,255,255,1)');
-      grad.addColorStop(0.55, 'rgba(255,255,255,0.5)');
+      grad.addColorStop(0.35, 'rgba(255,255,255,0.8)');
+      grad.addColorStop(0.7, 'rgba(255,255,255,0.35)');
       grad.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);

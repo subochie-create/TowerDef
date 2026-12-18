@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_W, GAME_H } from '../core/types';
 import { makeButton, type UiButton } from '../ui/Button';
+import { drawBrassFrame } from '../ui/panel';
 import type { BattleData, RunStats } from './BattleScene';
 
 /** Overlay launched on top of a paused BattleScene. */
@@ -31,6 +32,8 @@ export class PauseScene extends Phaser.Scene {
       .rectangle(GAME_W / 2, GAME_H / 2, 420, 420, 0x1b2333, 1)
       .setStrokeStyle(1, 0x4a5878, 1)
       .setDepth(101);
+    // brass frame so the pause panel matches the rest of the chrome
+    drawBrassFrame(this, GAME_W / 2, GAME_H / 2, 420, 420, 101);
 
     this.add
       .text(GAME_W / 2, GAME_H / 2 - 170, 'PAUSED', {

@@ -578,11 +578,13 @@ export class BattleScene extends Phaser.Scene {
       // worn, embedded trail: soft sunken edge → trail body → lighter wear
       // centre → faint metallic rail accent. Rounded at the waypoints so the
       // corners blend instead of showing hard miter joints.
-      g.lineStyle(w + 12, style.edge, 0.5);
+      // stronger sunken border + brighter wear centre: at grading alpha the
+      // old 0.5/0.4 alphas collapsed into one flat ribbon on screen
+      g.lineStyle(w + 12, style.edge, 0.75);
       for (let i = 1; i < path.length; i++) {
         g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
       }
-      g.fillStyle(style.edge, 0.5);
+      g.fillStyle(style.edge, 0.75);
       for (const p of path) g.fillCircle(p.x, p.y, (w + 12) / 2);
 
       g.lineStyle(w, style.body, 1);
@@ -592,7 +594,7 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(style.body, 1);
       for (const p of path) g.fillCircle(p.x, p.y, w / 2);
 
-      g.lineStyle(w * 0.46, style.wear, 0.4);
+      g.lineStyle(w * 0.46, style.wear, 0.55);
       for (let i = 1; i < path.length; i++) {
         g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
       }
@@ -613,14 +615,33 @@ export class BattleScene extends Phaser.Scene {
       }
     }
 
-    // spawn & exit markers
+    // spawn & exit markers: dot + halo ring + label (the plain 7px dots were
+    // near-invisible at a glance against the graded ground)
     for (const path of this.map.paths) {
       const start = path[0];
       const end = path[path.length - 1];
+      // inset enough that the halo ring and label stay on screen
+      const sx = Phaser.Math.Clamp(start.x, 26, GAME_W - 26);
+      const ex = Phaser.Math.Clamp(end.x, 26, GAME_W - 26);
       g.fillStyle(0x6ab04c, 0.9);
-      g.fillCircle(Phaser.Math.Clamp(start.x, 8, GAME_W - 8), start.y, 7);
+      g.fillCircle(sx, start.y, 9);
+      g.lineStyle(2, 0x6ab04c, 0.5);
+      g.strokeCircle(sx, start.y, 13);
       g.fillStyle(0xeb4d5b, 0.9);
-      g.fillCircle(Phaser.Math.Clamp(end.x, 8, GAME_W - 8), end.y, 7);
+      g.fillCircle(ex, end.y, 9);
+      g.lineStyle(2, 0xeb4d5b, 0.5);
+      g.strokeCircle(ex, end.y, 13);
+      const label = { fontFamily: 'monospace', fontSize: '10px' };
+      this.add
+        .text(sx, start.y - 18, 'SPAWN', { ...label, color: '#8fd47a' })
+        .setOrigin(0.5, 1)
+        .setAlpha(0.85)
+        .setDepth(2);
+      this.add
+        .text(ex, end.y - 18, 'EXIT', { ...label, color: '#f28b96' })
+        .setOrigin(0.5, 1)
+        .setAlpha(0.85)
+        .setDepth(2);
     }
   }
 
@@ -2444,7 +2465,8 @@ export class BattleScene extends Phaser.Scene {
     // flickering light pools + steady lamp glows (additive)
     const now = time / 1000;
     this.pools.forEach((pool, i) => {
-      this.glow.fillStyle(0xffb066, 0.1 + 0.04 * Math.sin(now * 2.5 + i * 1.7));
+      // subtle warm wash; the soft darkness hole carries the pool itself
+      this.glow.fillStyle(0xffb066, 0.05 + 0.02 * Math.sin(now * 2.5 + i * 1.7));
       this.glow.fillCircle(pool.x, pool.y, 60);
     });
     for (const lamp of this.lamps) {
