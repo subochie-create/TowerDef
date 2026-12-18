@@ -277,6 +277,16 @@ export class BattleScene extends Phaser.Scene {
     this.placingId = null;
     this.selected = null;
     this.leaks = 0;
+    // scene instances are reused across restarts: reset run-scoped state too
+    // (goldEarned/floatsActive otherwise accumulate or ratchet between runs)
+    this.goldEarned = 0;
+    this.floatsActive = 0;
+    this.towerDamage.clear();
+    this.debugOpen = false;
+    this.hitstopTimer = 0;
+    this.slowmoTimer = 0;
+    this.dragPointerId = null;
+    this.consumedPointers.clear();
     this.waveRewardMult = 1;
     this.targetingSpell = null;
     this.blasts = [];
@@ -1124,6 +1134,8 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('gold:changed', { gold: this.gold, delta: -cost });
 
     const tower = new Tower(this, def, spot.x, spot.y, spot.cell, this.mods, this.perkMults);
+    // refund accounting follows the price actually paid (tree discounts apply)
+    tower.invested = cost;
     this.towers.push(tower);
     if (this.grid && spot.cell >= 0) {
       this.grid.towers.add(spot.cell);
@@ -2625,11 +2637,29 @@ export class BattleScene extends Phaser.Scene {
   private endGame(won: boolean): void {
     if (this.gameOver) return;
     this.gameOver = true;
-    const stars = won ? starsForRun(this.leaks) : 0;
+    // Snapshot run state at game over: the sim keeps running for the ~2s
+    // defeat/victory FX, and reading live fields inside the delayed
+    // ResultScene payload would count post-mortem leaks and gold.
+    const snap = {
+      leaks: this.leaks,
+      goldEarned: Math.round(this.goldEarned),
+      integrity: Math.max(0, Math.round(this.integrity)),
+      wavesCleared: won
+        ? this.director.totalWaves
+        : Math.min(this.director.waveIndex, this.director.totalWaves - 1),
+      totalWaves: this.director.totalWaves,
+      towerStats: this.towers.map((t) => ({
+        id: t.def.id,
+        name: t.def.name,
+        tier: t.tier,
+        damage: Math.round(this.towerDamage.get(t) ?? 0),
+      })),
+    };
+    const stars = won ? starsForRun(snap.leaks) : 0;
     bus.emit('game:over', {
       won,
       stars,
-      leaks: this.leaks,
+      leaks: snap.leaks,
       difficulty: this.diff.id,
     });
     audio.play(won ? 'victory' : 'defeat', { volume: 0.5 });
@@ -2660,7 +2690,8 @@ export class BattleScene extends Phaser.Scene {
         ease: 'Sine.easeIn',
       });
     }
-    // endless: persist the personal best + award BP for waves survived
+    // endless: persist the personal best; BP pays only the delta between
+    // best-wave tiers, so replaying the same wave cannot farm it
     const endlessInfo = { bestWave: 0, best: 0, bp: 0, newBest: false };
     if (this.endless) {
       const bestWave = won ? this.director.totalWaves : Math.max(0, this.director.waveIndex + 1);
@@ -2670,7 +2701,7 @@ export class BattleScene extends Phaser.Scene {
         if (endlessInfo.newBest) save.endlessBest[this.map.id] = bestWave;
         endlessInfo.bestWave = bestWave;
         endlessInfo.best = Math.max(prev, bestWave);
-        endlessInfo.bp = Math.floor(bestWave / 4);
+        endlessInfo.bp = Math.max(0, Math.floor(bestWave / 4) - Math.floor(prev / 4));
         save.bp += endlessInfo.bp;
       });
     }
@@ -2680,23 +2711,16 @@ export class BattleScene extends Phaser.Scene {
         difficulty: this.diff.id,
         won,
         stars,
-        leaks: this.leaks,
+        leaks: snap.leaks,
         endless: this.endless,
         dailyKey: this.dailyKey,
         endlessInfo: this.endless ? endlessInfo : undefined,
-        goldEarned: Math.round(this.goldEarned),
-        integrity: Math.max(0, Math.round(this.integrity)),
+        goldEarned: snap.goldEarned,
+        integrity: snap.integrity,
         maxIntegrity: this.maxIntegrity,
-        wavesCleared: won
-          ? this.director.totalWaves
-          : Math.min(this.director.waveIndex, this.director.totalWaves - 1),
-        totalWaves: this.director.totalWaves,
-        towerStats: this.towers.map((t) => ({
-          id: t.def.id,
-          name: t.def.name,
-          tier: t.tier,
-          damage: Math.round(this.towerDamage.get(t) ?? 0),
-        })),
+        wavesCleared: snap.wavesCleared,
+        totalWaves: snap.totalWaves,
+        towerStats: snap.towerStats,
       });
     });
   }

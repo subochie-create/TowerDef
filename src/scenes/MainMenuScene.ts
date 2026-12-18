@@ -159,6 +159,9 @@ export class MainMenuScene extends Phaser.Scene {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { version?: string } | null) => {
         if (!data?.version || data.version === __APP_VERSION__) return;
+        // the player may have left this scene while the fetch was in flight;
+        // adding buttons to a hibernated scene resurrects them on next visit
+        if (!this.scene.isActive()) return;
         const btn = makeButton(
           this,
           GAME_W / 2,

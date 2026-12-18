@@ -12,6 +12,14 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(data: PauseData): void {
+    // Scene instances are reused: a previous pause can leave the abandon
+    // confirm armed (its disarm timer dies with the scene), and one click
+    // must never abandon a fresh run unconfirmed.
+    this.abandonArmed = false;
+    if (this.abandonTimer) {
+      this.abandonTimer.remove(false);
+      this.abandonTimer = undefined;
+    }
     // restart must reproduce the exact run mode (endless/daily/challenge/
     // midBeatId), so forward everything except the pause snapshot
     const battleData: BattleData = { ...data };
@@ -118,6 +126,7 @@ export class PauseScene extends Phaser.Scene {
 
   /** First click arms the confirm; second click abandons. */
   private abandonArmed = false;
+  private abandonTimer?: Phaser.Time.TimerEvent;
 
   private confirmAbandon(button: UiButton): void {
     if (this.abandonArmed) {
@@ -127,7 +136,7 @@ export class PauseScene extends Phaser.Scene {
     }
     this.abandonArmed = true;
     button.label.setColor('#eb4d5b').setText('Sure? Click again');
-    this.time.delayedCall(2600, () => {
+    this.abandonTimer = this.time.delayedCall(2600, () => {
       if (!this.abandonArmed) return;
       this.abandonArmed = false;
       button.label.setColor('#eaf6f6').setText('Abandon Run');
