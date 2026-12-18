@@ -330,6 +330,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.map.type === 'fixed') this.drawFixedMap();
     else this.drawOpenMap();
     this.drawComposition();
+    this.drawFraming();
 
     // per-map atmosphere: soot grading + ambient field + light pools
     const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
@@ -681,8 +682,17 @@ export class BattleScene extends Phaser.Scene {
       let y = 0;
       let ok = false;
       for (let attempt = 0; attempt < 60 && !ok; attempt++) {
-        x = rng.float(80, GAME_W - 80);
-        y = rng.float(PLAY_TOP + 70, PLAY_BOTTOM - 70);
+        if (n === 0 && attempt === 0) {
+          // first anchor pins a corner quadrant: a compositional anchor
+          const corner = rng.int(0, 3);
+          x = corner % 2 === 0 ? rng.float(80, 210) : rng.float(GAME_W - 210, GAME_W - 80);
+          y = corner < 2
+            ? rng.float(PLAY_TOP + 70, PLAY_TOP + 190)
+            : rng.float(PLAY_BOTTOM - 190, PLAY_BOTTOM - 70);
+        } else {
+          x = rng.float(80, GAME_W - 80);
+          y = rng.float(PLAY_TOP + 70, PLAY_BOTTOM - 70);
+        }
         ok = true;
         for (const a of anchors) {
           if (Math.hypot(a.x - x, a.y - y) < 120) {
@@ -840,6 +850,175 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Level framing & density pass (P7): the composition layer that makes a
+   * map read as designed instead of tiled — edge wall with gate openings
+   * where the track enters/leaves, macro tint patches breaking tile
+   * repetition, roadside clutter along the track, one light shaft and an
+   * ambient edge vignette. All procedural and seeded; nothing blocks.
+   */
+  private drawFraming(): void {
+    const rng = new Rng(this.map.order * 31337 + 11);
+    const top = PLAY_TOP;
+    const bot = PLAY_BOTTOM;
+    const INSET = 16;
+    const BAND = 12;
+    const GATE = 26;
+
+    const g = this.add.graphics().setDepth(2);
+
+    // gate openings: where track heads/exits cross the edge, the wall stops
+    const gaps = { left: [] as number[], right: [] as number[], top: [] as number[], bottom: [] as number[] };
+    const ends: { x: number; y: number }[] = [];
+    if (this.map.type === 'fixed') {
+      for (const path of this.map.paths) ends.push(path[0], path[path.length - 1]);
+    }
+    for (const e of ends) {
+      if (e.x < 48) gaps.left.push(e.y);
+      if (e.x > GAME_W - 48) gaps.right.push(e.y);
+      if (e.y < top + 48) gaps.top.push(e.x);
+      if (e.y > bot - 48) gaps.bottom.push(e.x);
+    }
+    const segs = (a: number, b: number, gs: number[]): [number, number][] => {
+      const out: [number, number][] = [];
+      let cur = a;
+      for (const gv of [...gs].sort((x, y) => x - y)) {
+        if (gv + GATE <= cur) continue;
+        if (gv - GATE > cur) out.push([cur, Math.min(gv - GATE, b)]);
+        cur = Math.max(cur, gv + GATE);
+      }
+      if (cur < b) out.push([cur, b]);
+      return out;
+    };
+    const rivet = (x: number, y: number): void => {
+      g.fillStyle(0xd9a441, 0.4).fillCircle(x, y, 2);
+    };
+    // vertical sides
+    for (const [s, e] of segs(top, bot, gaps.left)) {
+      g.fillStyle(0x0c1017, 0.92).fillRect(0, s, INSET, e - s);
+      g.fillStyle(0x232c40, 0.95).fillRect(INSET, s, BAND, e - s);
+      g.lineStyle(1, 0x39415a, 0.6).lineBetween(INSET + 1, s, INSET + 1, e);
+      for (let y = s + 20; y < e - 8; y += 56) rivet(INSET + BAND / 2, y);
+    }
+    for (const [s, e] of segs(top, bot, gaps.right)) {
+      g.fillStyle(0x0c1017, 0.92).fillRect(GAME_W - INSET, s, INSET, e - s);
+      g.fillStyle(0x232c40, 0.95).fillRect(GAME_W - INSET - BAND, s, BAND, e - s);
+      g.lineStyle(1, 0x39415a, 0.6).lineBetween(GAME_W - INSET - 1, s, GAME_W - INSET - 1, e);
+      for (let y = s + 20; y < e - 8; y += 56) rivet(GAME_W - INSET - BAND / 2, y);
+    }
+    // horizontal sides
+    for (const [s, e] of segs(0, GAME_W, gaps.top)) {
+      g.fillStyle(0x0c1017, 0.92).fillRect(s, top, e - s, INSET);
+      g.fillStyle(0x232c40, 0.95).fillRect(s, top + INSET, e - s, BAND);
+      g.lineStyle(1, 0x39415a, 0.6).lineBetween(s, top + INSET + 1, e, top + INSET + 1);
+      for (let x = s + 20; x < e - 8; x += 56) rivet(x, top + INSET + BAND / 2);
+    }
+    for (const [s, e] of segs(0, GAME_W, gaps.bottom)) {
+      g.fillStyle(0x0c1017, 0.92).fillRect(s, bot - INSET, e - s, INSET);
+      g.fillStyle(0x232c40, 0.95).fillRect(s, bot - INSET - BAND, e - s, BAND);
+      g.lineStyle(1, 0x39415a, 0.6).lineBetween(s, bot - INSET - 1, e, bot - INSET - 1);
+      for (let x = s + 20; x < e - 8; x += 56) rivet(x, bot - INSET - BAND / 2);
+    }
+    // corner plates with bolts anchor the four frame corners
+    for (const [cx, cy] of [
+      [0, top],
+      [GAME_W - 24, top],
+      [0, bot - 24],
+      [GAME_W - 24, bot - 24],
+    ]) {
+      g.fillStyle(0x2a3550, 0.95).fillRect(cx, cy, 24, 24);
+      g.lineStyle(1, 0x6a7484, 0.5).strokeRect(cx + 0.5, cy + 0.5, 23, 23);
+      for (const [bx, by] of [
+        [cx + 6, cy + 6],
+        [cx + 18, cy + 6],
+        [cx + 6, cy + 18],
+        [cx + 18, cy + 18],
+      ]) {
+        g.fillStyle(0xd9a441, 0.5).fillCircle(bx, by, 1.6);
+      }
+    }
+
+    // macro tint patches: zone-scale hue drift over the tile repetition
+    const tints: Record<string, number> = {
+      foundry: 0xff7a3c,
+      foundrykings: 0xff7a3c,
+      aqueduct: 0x4f7a6a,
+      riverside: 0x4f7a6a,
+      skybridge: 0x8292b0,
+      spire: 0x8292b0,
+      whistleworks: 0x6e4f2f,
+      bastion: 0x6e4f2f,
+    };
+    const tint = tints[this.map.id] ?? 0x6e4f2f;
+    for (let i = 0; i < 4; i++) {
+      this.add
+        .image(rng.float(120, GAME_W - 120), rng.float(top + 80, bot - 80), 'patch_soft')
+        .setScale(rng.float(2.5, 4.5))
+        .setTint(tint)
+        .setAlpha(0.06)
+        .setDepth(1);
+    }
+
+    // roadside clutter: crates, barrels, pipe stubs, rubble, signals
+    if (this.map.type === 'fixed') {
+      const w = this.map.pathWidth;
+      for (const path of this.map.paths) {
+        let side = rng.float(0, 1) < 0.5 ? 1 : -1;
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i - 1];
+          const b = path[i];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy);
+          if (len === 0) continue;
+          const px = -dy / len;
+          const py = dx / len;
+          for (let d = 60; d < len; d += rng.float(120, 190)) {
+            const t = d / len;
+            const ox = a.x + dx * t + px * side * (w / 2 + 13);
+            const oy = a.y + dy * t + py * side * (w / 2 + 13);
+            if (ox < 34 || ox > GAME_W - 34 || oy < top + 34 || oy > bot - 34) continue;
+            const kind = rng.int(0, 4);
+            if (kind === 0) {
+              g.fillStyle(0x39415a, 0.9).fillRect(ox - 5, oy - 4, 10, 8);
+              g.lineStyle(1, 0x6a7484, 0.7).lineBetween(ox - 5, oy - 1, ox + 5, oy - 1);
+            } else if (kind === 1) {
+              g.fillStyle(0x6e4f2f, 0.9).fillCircle(ox, oy, 5);
+              g.lineStyle(1, 0x8a6a3f, 0.8).strokeCircle(ox, oy, 5);
+            } else if (kind === 2) {
+              g.lineStyle(3, 0x39415a, 0.9).lineBetween(ox - 6, oy, ox + 6, oy);
+              g.fillStyle(0x6a7484, 0.9).fillCircle(ox - 6, oy, 2);
+            } else if (kind === 3) {
+              g.fillStyle(0x241a12, 0.8);
+              g.fillCircle(ox, oy, 2.5);
+              g.fillCircle(ox + 5, oy + 2, 1.8);
+              g.fillCircle(ox - 4, oy + 3, 1.5);
+            } else {
+              g.lineStyle(2, 0x39415a, 0.9).lineBetween(ox, oy + 5, ox, oy - 4);
+              g.fillStyle(rng.float(0, 1) < 0.5 ? 0x6ab04c : 0xeb4d5b, 0.9).fillCircle(ox, oy - 6, 2.5);
+            }
+            side = -side;
+          }
+        }
+      }
+    }
+
+    // one light shaft + ambient vignette: light drama and eye focus
+    this.add
+      .image(rng.float(GAME_W * 0.3, GAME_W * 0.7), rng.float(top + 120, bot - 120), 'patch_soft')
+      .setScale(5, 1.4)
+      .setRotation(rng.float(-0.5, 0.5))
+      .setTint(0xffd369)
+      .setAlpha(0.05)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(18);
+    this.add
+      .image(GAME_W / 2, (top + bot) / 2, 'vignette')
+      .setScale(GAME_W / 256, (bot - top) / 256)
+      .setAlpha(0.8)
+      .setDepth(17);
+  }
+
   private drawFixedMap(): void {
     const g = this.add.graphics().setDepth(0);
     const w = this.map.pathWidth;
@@ -884,6 +1063,26 @@ export class BattleScene extends Phaser.Scene {
         g.lineBetween(a.x + px * off, a.y + py * off, b.x + px * off, b.y + py * off);
         g.lineBetween(a.x - px * off, a.y - py * off, b.x - px * off, b.y - py * off);
       }
+
+      // sleepers/ties across the body: the railway reads at a glance
+      g.lineStyle(3, 0x1b1410, 0.35);
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1];
+        const b = path[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len === 0) continue;
+        const px = -dy / len;
+        const py = dx / len;
+        const hl = (w * 0.86) / 2;
+        for (let d = 12; d < len; d += 26) {
+          const t = d / len;
+          const cx = a.x + dx * t;
+          const cy = a.y + dy * t;
+          g.lineBetween(cx - px * hl, cy - py * hl, cx + px * hl, cy + py * hl);
+        }
+      }
     }
 
     // spawn & exit markers: dot + halo ring + label (the plain 7px dots were
@@ -891,9 +1090,9 @@ export class BattleScene extends Phaser.Scene {
     for (const path of this.map.paths) {
       const start = path[0];
       const end = path[path.length - 1];
-      // inset enough that the halo ring and label stay on screen
-      const sx = Phaser.Math.Clamp(start.x, 26, GAME_W - 26);
-      const ex = Phaser.Math.Clamp(end.x, 26, GAME_W - 26);
+      // inset past the edge wall so the halo ring and label clear the frame
+      const sx = Phaser.Math.Clamp(start.x, 44, GAME_W - 44);
+      const ex = Phaser.Math.Clamp(end.x, 44, GAME_W - 44);
       g.fillStyle(0x6ab04c, 0.9);
       g.fillCircle(sx, start.y, 9);
       g.lineStyle(2, 0x6ab04c, 0.5);

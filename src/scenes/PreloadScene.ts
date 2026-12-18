@@ -256,6 +256,47 @@ export class PreloadScene extends Phaser.Scene {
       ct.refresh();
     }
 
+    // macro ground patches: big soft tint blobs break tile repetition at
+    // zone scale (tinted per use in the framing pass)
+    if (!this.textures.exists('patch_soft')) {
+      const size = 128;
+      const ct = this.textures.createCanvas('patch_soft', size, size);
+      if (ct) {
+        const ctx = ct.context;
+        const grad = ctx.createRadialGradient(
+          size / 2, size / 2, 0,
+          size / 2, size / 2, size / 2,
+        );
+        grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+        grad.addColorStop(0.6, 'rgba(255,255,255,0.45)');
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        ct.refresh();
+      }
+    }
+
+    // edge vignette: transparent centre, darkened rim — focuses the eye on
+    // the play area instead of letting the field bleed into the chrome
+    if (!this.textures.exists('vignette')) {
+      const size = 256;
+      const ct = this.textures.createCanvas('vignette', size, size);
+      if (ct) {
+        const ctx = ct.context;
+        const grad = ctx.createRadialGradient(
+          size / 2, size / 2, 0,
+          size / 2, size / 2, size / 2,
+        );
+        grad.addColorStop(0, 'rgba(8,10,16,0)');
+        grad.addColorStop(0.62, 'rgba(8,10,16,0)');
+        grad.addColorStop(0.85, 'rgba(8,10,16,0.28)');
+        grad.addColorStop(1, 'rgba(8,10,16,0.55)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        ct.refresh();
+      }
+    }
+
     // contact shadow: soft black blob that seats sprites on busy tiles
     // (figure-ground). Smooth alpha; never quantized.
     if (!this.textures.exists('shadow_soft')) {
