@@ -20,6 +20,7 @@ committed asset is listed here.
 | --- | --- | --- |
 | 46 PNGs (`public/assets/art/`): 24 tower tiers, 12 enemy sprites, 5 biome tiles, 5 portraits | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch from the project's written art brief (`docs/ART_PROMPTS.md`); no third-party art used as image references | Use subject to applicable OpenAI tool terms; commissioned for this project |
 | Main-menu key art (`public/assets/art/menu_keyart.png`, 1280×720) | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch; downscaled from the 1672×941 original via `scripts/art-process.mjs` | Use subject to applicable OpenAI tool terms; commissioned for this project |
+| 37 PNGs, incremental pack (Dec 18, 2026): boss sprites ×2, act key art ×5, act outros ×5, map thumbnails ×8, spell icons ×4, lore plates ×3, trophy + difficulty badges ×5, dialogue/HUD/wave-preview skins ×3, save export/import icons ×2 | Generated with built-in ChatGPT image generation, December 18, 2026, from the project's original design brief and previously generated Brasshold Siege style anchors; no external third-party artwork added (pack `CREDITS.md`, verbatim provenance below) | Use subject to applicable OpenAI tool terms; commissioned for this project |
 
 Provenance note from the pack author, verbatim:
 
@@ -28,6 +29,14 @@ Provenance note from the pack author, verbatim:
 > project from the user's written art brief and the approved generated visual
 > references. No third-party art assets were supplied as image references.
 > Use is subject to applicable tool terms.
+
+Provenance note from the incremental pack author, verbatim:
+
+> Brasshold Siege new asset illustrations and sprites — generated with built-in
+> ChatGPT image generation by ChatGPT for the project, December 18, 2026.
+> Generation followed the supplied original project design brief and previously
+> generated Brasshold Siege style anchors. Use subject to applicable OpenAI
+> terms. No external third-party artwork was added.
 
 Post-processing (downscale/crop/quantize) uses `scripts/art-process.mjs`
 (this repo, MIT).

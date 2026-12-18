@@ -39,6 +39,23 @@ PWA icons (derived from the key art).
 - Two bosses still borrow another enemy's sprite (`dredger`→brute,
   `chronarch`→leviathan via `artId`).
 
+## Integration status — Dec 18 incremental pack (37 PNGs)
+
+All 37 files live in `public/assets/art/`; the C1–C5 commits wired 34:
+
+- **Wired:** boss sprites (the `artId` reskin fallbacks are retired — every
+  enemy now loads its own file), spell icons, act key art + act outros
+  (DialogueScene backdrops), lore plates (codex detail overlay), map
+  thumbnails, achievement trophy, difficulty badges, dialogue plate skin
+  (DialogueBox plate mode), HUD instrument plaque.
+- **Bundled but unwired (spares):** `ui_wave_preview.png` — the fixed
+  14-socket rail cannot match the variable-width incoming-count strip; kept
+  for a future fixed-roster redesign. `ui_save_export.png` /
+  `ui_save_import.png` — awaiting a save export/import UI (P5).
+- **Still missing (not in the pack):** the generic 9-slice panel + button
+  kit (`ui_panel.png`, `ui_button.png`). P2 stays open for panel/Button/toast
+  texture-backing; the delivered skins covered dialogue + HUD instead.
+
 ## Phases
 
 ### P1 — Framing pass (identity)
