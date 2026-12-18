@@ -19,6 +19,8 @@ export interface DialogueSceneData {
   resume?: boolean;
   /** true → just close when finished (scene underneath keeps running) */
   overlay?: boolean;
+  /** with overlay: scene to resume when this dialogue closes (paused underneath) */
+  resumeTarget?: string;
   /** otherwise: scene to start when finished, with optional data */
   nextScene?: string;
   nextData?: Record<string, unknown>;
@@ -118,6 +120,9 @@ export class DialogueScene extends Phaser.Scene {
     this.box?.destroy();
     this.box = undefined;
     if (data.overlay) {
+      // the paused scene underneath (e.g. ResultScene with its buttons) only
+      // becomes interactive again once the dialogue is gone
+      if (data.resumeTarget) this.scene.resume(data.resumeTarget);
       this.scene.stop();
     } else if (data.resume) {
       this.scene.stop();

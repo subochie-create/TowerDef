@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { drawBlueprintBackground, drawBrassFrame } from '../ui/panel';
 import { bpForResult, computeModifiers } from '../core/Balance';
 import type { DifficultyId } from '../core/Difficulty';
-import { GAME_W, GAME_H } from '../core/types';
+import { GAME_W, GAME_H, type TreeModifiers } from '../core/types';
 import { MAPS, beatsFor, mapById, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
@@ -69,13 +69,21 @@ export class ResultScene extends Phaser.Scene {
     achievements.refresh(true);
     const daily = data.dailyKey ? this.recordDaily(data) : null;
 
-    // First victory: play the story outro over the results screen (campaign only)
-    if (data.won && !data.endless && map.storyKey) {
+    // First victory: play the story outro over the results screen (campaign
+    // wins only — a daily win must not consume the campaign outro out of
+    // context). ResultScene pauses itself while the overlay is open so its
+    // buttons can't fire through the dialogue box.
+    if (data.won && !data.endless && !data.dailyKey && map.storyKey) {
       const beats = beatsFor(map.storyKey);
       const outro = beats[beats.length - 1];
       const save = saveManager.load();
       if (outro && outro.id !== beats[0]?.id && !save.seenStories.includes(outro.id)) {
-        this.scene.launch('DialogueScene', { beatId: outro.id, overlay: true });
+        this.scene.pause();
+        this.scene.launch('DialogueScene', {
+          beatId: outro.id,
+          overlay: true,
+          resumeTarget: 'ResultScene',
+        });
       }
     }
 
@@ -139,49 +147,60 @@ export class ResultScene extends Phaser.Scene {
     this.renderSummary(data, data.endless || data.won || data.dailyKey ? 330 : 300);
 
     const y = GAME_H - 96;
-    makeButton(this, GAME_W / 2 - 200, y, 'Retry', () => {
-      if (data.dailyKey) {
-        const d = getDaily(data.dailyKey);
-        const save = saveManager.load();
-        // daily scores are compared across retries — always re-arm the
-        // player's current build so attempts stay comparable
-        const mods = computeModifiers(
-          save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
-        );
-        this.scene.start('BattleScene', {
-          mapId: d.mapId,
-          difficulty: d.difficulty,
-          challenge: d.mods,
-          dailyKey: d.key,
-          mods,
-          unlockedSpells: save.unlockedSpells,
-        });
-      } else {
-        const save = saveManager.load();
-        // re-arm the player's current build so retries keep their spells and
-        // skill-tree modifiers (same contract as the daily branch above)
-        const mods = computeModifiers(
-          save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
-        );
-        const beats = beatsFor(mapById.get(data.mapId)?.storyKey);
-        this.scene.start('BattleScene', {
-          mapId: data.mapId,
-          difficulty: data.difficulty,
-          endless: data.endless,
-          mods,
-          unlockedSpells: save.unlockedSpells,
-          // only stories with a dedicated mid beat (3+) have one; beats[1]
-          // is the outro on 2-beat stories
-          midBeatId: beats.length >= 3 ? beats[1]?.id : undefined,
-        });
-      }
-    }, { width: 150, height: 46, fontSize: 18 });
-    makeButton(this, GAME_W / 2, y, 'Map Select', () => {
+    // Ironman is one life: the mode's own description promises no retries
+    const showRetry = !(data.difficulty === 'ironman' && !data.won);
+    if (showRetry) {
+      makeButton(this, GAME_W / 2 - 200, y, 'Retry', () => {
+        const { mods, unlockedSpells } = this.loadout();
+        if (data.dailyKey) {
+          const d = getDaily(data.dailyKey);
+          this.scene.start('BattleScene', {
+            mapId: d.mapId,
+            difficulty: d.difficulty,
+            challenge: d.mods,
+            dailyKey: d.key,
+            mods,
+            unlockedSpells,
+          });
+        } else {
+          const beats = beatsFor(mapById.get(data.mapId)?.storyKey);
+          this.scene.start('BattleScene', {
+            mapId: data.mapId,
+            difficulty: data.difficulty,
+            endless: data.endless,
+            mods,
+            unlockedSpells,
+            // only stories with a dedicated mid beat (3+) have one; beats[1]
+            // is the outro on 2-beat stories
+            midBeatId: beats.length >= 3 ? beats[1]?.id : undefined,
+          });
+        }
+      }, { width: 150, height: 46, fontSize: 18 });
+    } else {
+      this.add
+        .text(GAME_W / 2 - 200, y, 'Ironman: no retries', {
+          fontFamily: 'monospace',
+          fontSize: '13px',
+          color: '#5a6884',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
+    }
+    makeButton(this, GAME_W / 2 + (showRetry ? 0 : -100), y, 'Map Select', () => {
       this.scene.start('MapSelectScene');
     }, { width: 170, height: 46, fontSize: 18 });
-    makeButton(this, GAME_W / 2 + 200, y, 'Main Menu', () => {
+    makeButton(this, GAME_W / 2 + (showRetry ? 200 : 100), y, 'Main Menu', () => {
       this.scene.start('MainMenuScene');
     }, { width: 170, height: 46, fontSize: 18 });
+  }
+
+  /** The player's current build, re-armed for retries (daily + campaign). */
+  private loadout(): { mods: TreeModifiers; unlockedSpells: string[] } {
+    const save = saveManager.load();
+    const mods = computeModifiers(
+      save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
+    );
+    return { mods, unlockedSpells: save.unlockedSpells };
   }
 
   private lastBp = 0;
