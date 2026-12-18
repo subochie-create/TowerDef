@@ -83,6 +83,10 @@ export class PreloadScene extends Phaser.Scene {
     for (const s of ['owned', 'buyable', 'locked']) {
       this.load.image(`ui_gear_${s}`, `assets/art/ui_gear_${s}.png`);
     }
+    // optional FX: painted spawn-portal ring (steam/scorch/explosion stay
+    // procedural — the procedural versions read well and the explosion sheet
+    // is an abstract substitute, not a literal blast)
+    this.load.image('fx_spawn_portal', 'assets/art/fx_spawn_portal.png');
     // derived frame: the skin cropped to its dial band (drops the outer
     // border rows, keeps ring margin) so it scales to the exact HUD bar
     // height with dial faces wide enough to carry ink numerals

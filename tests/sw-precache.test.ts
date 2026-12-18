@@ -63,6 +63,7 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
     for (const s of ['owned', 'buyable', 'locked']) {
       expected.add(`assets/art/ui_gear_${s}.png`);
     }
+    expected.add('assets/art/fx_spawn_portal.png');
     for (const id of Object.keys(DIFFICULTIES)) {
       expected.add(`assets/art/ui_difficulty_${id}.png`);
     }

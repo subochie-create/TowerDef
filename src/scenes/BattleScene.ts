@@ -409,6 +409,12 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.portalGlow = 0;
+    // painted spawn-portal ring beneath the additive glow pulse
+    if (this.textures.exists('fx_spawn_portal')) {
+      for (const pt of this.portals) {
+        this.add.image(pt.x, pt.y, 'fx_spawn_portal').setScale(76 / 256).setDepth(8);
+      }
+    }
 
     this.decalG = this.add.graphics().setDepth(1);
     this.shadowG = this.add.graphics().setDepth(2);
