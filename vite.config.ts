@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { readFileSync } from 'node:fs';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string };
@@ -47,5 +47,15 @@ export default defineConfig({
         },
       },
     },
+  },
+  test: {
+    // phaser's package `main` points at its src build, which requires
+    // browser-only dev deps (phaser3spectorjs) at import time; tests and the
+    // jsdom scene-flow harness get the shipped UMD bundle instead.
+    alias: {
+      phaser: 'phaser/dist/phaser.js',
+    },
+    // canvas-2d feature gate for the jsdom scene-flow harness (see file)
+    setupFiles: ['./tests/setup-canvas.ts'],
   },
 });
