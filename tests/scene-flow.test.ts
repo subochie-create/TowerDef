@@ -24,16 +24,28 @@ function pump(game: Phaser.Game, n = 1): void {
   }
 }
 
-const fakeButton = {
-  label: {
-    setColor(): unknown {
-      return fakeButton.label;
-    },
-    setText(): unknown {
-      return fakeButton.label;
-    },
-  },
-};
+/**
+ * Synthesise a real mouse click at game coordinates through Phaser's input
+ * pipeline (canvas listeners -> hit test -> button callback). The browser
+ * freeze lived in this path, so the harness must exercise it too, not call
+ * scene methods directly.
+ */
+function clickAt(game: Phaser.Game, x: number, y: number): void {
+  const canvas = game.canvas as HTMLCanvasElement;
+  const opts = { bubbles: true, clientX: x, clientY: y, button: 0 };
+  canvas.dispatchEvent(new window.MouseEvent('mousemove', opts));
+  canvas.dispatchEvent(new window.MouseEvent('mousedown', opts));
+  canvas.dispatchEvent(new window.MouseEvent('mouseup', opts));
+}
+
+/** start a battle the way MapSelect does (ScenePlugin.start stops the caller) */
+function startBattle(game: Phaser.Game): void {
+  const mapSelect = game.scene.getScene('MapSelectScene') as Phaser.Scene;
+  mapSelect.scene.start('BattleScene', { mapId: 'whistleworks', difficulty: 'engineer' });
+  pump(game, 3);
+  expect(mapSelect.scene.isActive()).toBe(false);
+  expect((game.scene.getScene('BattleScene') as Phaser.Scene).scene.isActive()).toBe(true);
+}
 
 function makeGame(): Phaser.Game {
   const game = new Phaser.Game({
@@ -67,6 +79,7 @@ function makeGame(): Phaser.Game {
     game.textures.addCanvas(key, c);
   }
   game.textures.emit(Phaser.Textures.Events.READY);
+  // identity rects come from tests/setup-canvas.ts (jsdom has no layout)
   pump(game, 3);
   return game;
 }
@@ -78,11 +91,10 @@ function abandonRun(game: Phaser.Game): void {
   pump(game, 3);
   const pause = game.scene.getScene('PauseScene') as unknown as PauseScene;
   expect(pause.scene.isActive()).toBe(true);
-  const confirm = (p: PauseScene) =>
-    (p as unknown as { confirmAbandon(b: unknown): void }).confirmAbandon(fakeButton);
-  confirm(pause); // arm
+  // Abandon Run sits at (GAME_W/2, GAME_H/2 + 152) = (640, 512)
+  clickAt(game, 640, 512); // arm
   pump(game, 2);
-  confirm(pause); // abandon
+  clickAt(game, 640, 512); // abandon
   pump(game, 5);
   expect(game.scene.isActive('MapSelectScene')).toBe(true);
   expect(game.scene.isActive('BattleScene')).toBe(false);
@@ -96,9 +108,7 @@ describe('abandon run chain', () => {
     const game = makeGame();
     try {
       expect(game.scene.isActive('MapSelectScene')).toBe(true);
-      game.scene.start('BattleScene', { mapId: 'whistleworks', difficulty: 'engineer' });
-      pump(game, 3);
-      expect(game.scene.getScene('BattleScene').scene.isActive()).toBe(true);
+      startBattle(game);
       abandonRun(game);
     } finally {
       game.destroy(true);
@@ -108,8 +118,7 @@ describe('abandon run chain', () => {
   it('returns to map select mid-wave with enemies alive', () => {
     const game = makeGame();
     try {
-      game.scene.start('BattleScene', { mapId: 'whistleworks', difficulty: 'engineer' });
-      pump(game, 3);
+      startBattle(game);
       const battle = game.scene.getScene('BattleScene') as unknown as {
         startWave(): void;
         enemies: unknown[];

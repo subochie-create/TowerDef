@@ -10,4 +10,23 @@ if (typeof document !== 'undefined') {
     const ctx = document.createElement('canvas').getContext('2d');
     w.CanvasRenderingContext2D = ctx ? Object.getPrototypeOf(ctx).constructor : class {};
   }
+
+  // jsdom has no layout: every element reports a zero rect, and Phaser's
+  // scale manager maps input coordinates through the canvas parent's rect
+  // (transformX) — without a layout the pointer lands nowhere and synthesised
+  // clicks never hit. Give every element an identity 1280x720 rect.
+  if (typeof Element !== 'undefined') {
+    Element.prototype.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        right: 1280,
+        bottom: 720,
+        width: 1280,
+        height: 720,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+  }
 }
