@@ -13,10 +13,11 @@ export interface HudCallbacks {
 const GAUGE_X = 190;
 const GAUGE_R = 17;
 
-/** dial-face centres on screen when the instrument strip is present */
-const DIAL_GOLD_X = 91;
-const DIAL_INT_X = 148;
-const DIAL_WAVE_X = 205;
+/** dial-face centres on screen when the instrument strip is present
+ *  (strip left edge 20, scale 0.32; source centres 267.5/480/692.5) */
+const DIAL_GOLD_X = 105.6;
+const DIAL_INT_X = 173.6;
+const DIAL_WAVE_X = 241.6;
 /** ink colours for numerals written on the cream dial faces */
 const DIAL_INK = '#2a2118';
 const DIAL_GOLD_INK = '#6b4d0e';
@@ -58,13 +59,13 @@ export class Hud {
     const hasStrip = scene.textures.exists('ui_hud_strip');
     if (hasStrip) {
       this.plaque = scene.add
-        .image(20 + 128, PLAY_TOP / 2, 'ui_hud_strip')
-        .setScale(64 / 240)
+        .image(20 + 153.6, PLAY_TOP / 2, 'ui_hud_strip')
+        .setScale(64 / 200)
         .setDepth(60);
     }
 
     const style = { fontFamily: 'monospace', fontSize: '18px', color: '#eaf6f6' };
-    const dialStyle = { fontFamily: 'monospace', fontSize: '12px' };
+    const dialStyle = { fontFamily: 'monospace', fontSize: '14px' };
     this.goldText = scene.add
       .text(
         hasStrip ? DIAL_GOLD_X : 20,
@@ -166,7 +167,7 @@ export class Hud {
       for (const [z0, z1, color] of zones) {
         g.lineStyle(2, color, 0.9);
         g.beginPath();
-        g.arc(cx, cy, 18, start + sweep * z0, start + sweep * z1);
+        g.arc(cx, cy, 21, start + sweep * z0, start + sweep * z1);
         g.strokePath();
       }
       const zoneInk = ratio < 0.3 ? '#8c2f3a' : ratio < 0.7 ? '#8a6a14' : '#3f6d1e';

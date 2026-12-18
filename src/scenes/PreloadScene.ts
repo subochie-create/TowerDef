@@ -68,10 +68,10 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('ui_dialogue', 'assets/art/ui_dialogue.png');
     this.load.image('ui_hud', 'assets/art/ui_hud.png');
     // derived frame: the skin cropped to its dial band (drops the outer
-    // border rows) so it scales to the exact HUD bar height with dial faces
-    // wide enough to carry ink numerals
+    // border rows, keeps ring margin) so it scales to the exact HUD bar
+    // height with dial faces wide enough to carry ink numerals
     this.load.once('complete', () => {
-      this.textures.get('ui_hud').add('ui_hud_strip', 0, 0, 40, 960, 240);
+      this.textures.get('ui_hud').add('ui_hud_strip', 0, 0, 60, 960, 200);
     });
     for (const id of Object.keys(DIFFICULTIES)) {
       this.load.image(`ui_difficulty_${id}`, `assets/art/ui_difficulty_${id}.png`);
