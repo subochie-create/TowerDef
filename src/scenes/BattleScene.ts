@@ -990,6 +990,12 @@ export class BattleScene extends Phaser.Scene {
 
   private startPlacement(id: string): void {
     if (this.gameOver) return;
+    // re-tapping the selected card cancels placement — touch devices have
+    // no right-click or ESC to fall back on
+    if (this.placingId === id) {
+      this.cancelPlacement();
+      return;
+    }
     this.deselect();
     this.placingId = id;
     this.towerPanel.setSelected(id);

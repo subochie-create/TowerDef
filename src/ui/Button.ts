@@ -20,6 +20,9 @@ interface ButtonOpts {
   depth?: number;
 }
 
+/** Minimum touch-target side in game units; smaller buttons get an invisible hit-area pad. */
+const MIN_TOUCH = 44;
+
 /** Minimal themed button factory (greybox UI). */
 export function makeButton(
   scene: Phaser.Scene,
@@ -31,11 +34,18 @@ export function makeButton(
 ): UiButton {
   const w = opts.width ?? 120;
   const h = opts.height ?? 36;
+  // pad the hit area (not the visuals) so small buttons stay tappable on phones
+  const padX = Math.max(0, (MIN_TOUCH - w) / 2);
+  const padY = Math.max(0, (MIN_TOUCH - h) / 2);
   const bg = scene.add
     .rectangle(x, y, w, h, opts.bg ?? 0x2a3550, 1)
     .setStrokeStyle(1, 0x4a5878, 1)
     .setDepth(61)
-    .setInteractive({ useHandCursor: true });
+    .setInteractive({
+      useHandCursor: true,
+      hitArea: new Phaser.Geom.Rectangle(-padX, -padY, w + padX * 2, h + padY * 2),
+      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+    });
 
   const label = scene.add
     .text(x, y, text, {

@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Tower Defense</title>
     <style>
       html,
@@ -11,6 +14,12 @@
         padding: 0;
         height: 100%;
         background: #0f1626;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       #game-container {
         width: 100%;
@@ -21,11 +30,65 @@
       }
       canvas {
         display: block;
+        touch-action: none;
+      }
+      /* Landscape-only game: cover the screen with a rotate prompt in portrait. */
+      #rotate-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: #0f1626;
+        font-family: monospace;
+        text-align: center;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+      #rotate-overlay .icon {
+        font-size: 64px;
+        animation: tilt 1.8s ease-in-out infinite;
+      }
+      #rotate-overlay .title {
+        font-size: 22px;
+        letter-spacing: 3px;
+        color: #d9a441;
+      }
+      #rotate-overlay .sub {
+        font-size: 14px;
+        line-height: 1.7;
+        color: #8292b0;
+      }
+      @keyframes tilt {
+        0%,
+        35% {
+          transform: rotate(0deg);
+        }
+        65%,
+        100% {
+          transform: rotate(90deg);
+        }
+      }
+      @media (orientation: portrait) {
+        #rotate-overlay {
+          display: flex;
+        }
       }
     </style>
   </head>
   <body>
     <div id="game-container"></div>
+    <div id="rotate-overlay">
+      <div class="icon">📱</div>
+      <div class="title">ROTATE YOUR DEVICE</div>
+      <div class="sub">
+        Brasshold Siege is played in landscape.<br />
+        Turn your device sideways to continue the siege.
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -38,6 +38,9 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
+    // round the CSS canvas size to whole pixels — avoids subpixel blur when
+    // phones/tablets upscale the 720p backing store
+    autoRound: true,
   },
 };
 
