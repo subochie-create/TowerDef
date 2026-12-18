@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import type { TowerDef } from '../core/types';
 import { GAME_W, GAME_H, PLAY_TOP } from '../core/types';
-import { drawBrassFrame, drawGearIcon } from './panel';
+import { drawBrassFrame } from './panel';
+import { makeButton } from './Button';
 import { spellStripWidth } from './SpellBar';
 
 export interface TowerPanelCallbacks {
@@ -65,28 +66,32 @@ export class TowerPanel {
       const x = startX + i * slotW;
       const y = 640 + h / 2;
 
-      const bg = scene.add
-        .rectangle(x, y, slotW - 8, h - 16, 0x1b2333, 1)
-        .setStrokeStyle(1, 0x3a4664, 1)
-        .setDepth(61)
-        .setInteractive({ useHandCursor: true });
+      // cards are real kit buttons now (hover/pressed/disabled states);
+      // selection shows via the ring refreshStyles draws
+      const btn = makeButton(scene, x, y, '', () => {}, {
+        width: slotW - 8,
+        height: h - 16,
+        depth: 61,
+      });
+      const bg = btn.bg;
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
 
-      const icon = scene.add
-        .rectangle(x - slotW / 2 + 24, y, 20, 20, def.color, 1)
-        .setDepth(62);
-      drawGearIcon(iconG, x - slotW / 2 + 24, y, 7, 0x1b1410, 0.6);
+      // dim plate + big function glyph: silhouette-first so each tower's
+      // role reads at a glance (painted icon sheet upgrades these later)
+      const gx = x - slotW / 2 + 26;
+      const icon = scene.add.rectangle(gx, y, 28, 28, 0x11151f, 0.45).setDepth(62);
+      this.drawGlyph(iconG, def.id, gx, y, def.color);
       const name = scene.add
-        .text(x - slotW / 2 + 40, y - 13, def.name, {
+        .text(x - slotW / 2 + 44, y - 13, def.name, {
           fontFamily: 'monospace',
           fontSize: '11px',
           color: '#eaf6f6',
-          wordWrap: { width: slotW - 52 },
+          wordWrap: { width: slotW - 56 },
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const cost = scene.add
-        .text(x - slotW / 2 + 40, y + 14, `⚙ ${costOf(def.id)}`, {
+        .text(x - slotW / 2 + 44, y + 14, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
           fontSize: '12px',
           color: '#d9a441',
@@ -147,6 +152,106 @@ export class TowerPanel {
       btn.cost.setText(`⚙ ${this.costOf(btn.id)}`);
     }
     this.refreshStyles();
+  }
+
+  /** Crisp vector function glyph per tower (stands in for the painted sheet). */
+  private drawGlyph(
+    g: Phaser.GameObjects.Graphics,
+    id: string,
+    x: number,
+    y: number,
+    color: number,
+  ): void {
+    switch (id) {
+      case 'rivet': {
+        // nail burst: three spikes from a centre pin
+        for (const a of [-0.5, 0, 0.5]) {
+          g.lineStyle(2, color, 0.95).lineBetween(x, y, x + Math.cos(a) * 11, y + Math.sin(a) * 11);
+        }
+        g.fillStyle(color, 0.95).fillCircle(x, y, 3);
+        break;
+      }
+      case 'cannon': {
+        // angled barrel + shell + steam puffs
+        g.lineStyle(4, color, 0.95).lineBetween(x - 8, y + 8, x + 6, y - 6);
+        g.fillStyle(color, 0.95).fillCircle(x + 8, y - 8, 3.5);
+        g.fillStyle(color, 0.6).fillCircle(x - 9, y - 7, 2).fillCircle(x - 5, y - 10, 1.5);
+        break;
+      }
+      case 'arc': {
+        // lightning bolt
+        g.lineStyle(2.5, color, 0.95);
+        g.lineBetween(x + 3, y - 11, x - 4, y + 1);
+        g.lineBetween(x - 4, y + 1, x + 2, y + 1);
+        g.lineBetween(x + 2, y + 1, x - 3, y + 11);
+        break;
+      }
+      case 'cryo': {
+        // snowflake: three axes + tip dots
+        for (let i = 0; i < 3; i++) {
+          const a = (i / 3) * Math.PI;
+          g.lineStyle(2, color, 0.95).lineBetween(
+            x - Math.cos(a) * 10,
+            y - Math.sin(a) * 10,
+            x + Math.cos(a) * 10,
+            y + Math.sin(a) * 10,
+          );
+        }
+        g.fillStyle(color, 0.95);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          g.fillCircle(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 1.6);
+        }
+        break;
+      }
+      case 'chem': {
+        // spray cone + droplets
+        g.lineStyle(2, color, 0.95).lineBetween(x - 9, y + 6, x + 2, y - 2);
+        g.lineBetween(x - 9, y + 6, x + 4, y + 8);
+        g.fillStyle(color, 0.95);
+        g.fillCircle(x + 7, y - 4, 2).fillCircle(x + 9, y + 2, 1.6).fillCircle(x + 6, y + 7, 1.4);
+        break;
+      }
+      case 'longbarrel': {
+        // rail-spike scope: crosshair
+        g.lineStyle(2, color, 0.95).strokeCircle(x, y, 8);
+        g.lineBetween(x, y - 12, x, y - 5);
+        g.lineBetween(x, y + 5, x, y + 12);
+        g.lineBetween(x - 12, y, x - 5, y);
+        g.lineBetween(x + 5, y, x + 12, y);
+        g.fillStyle(color, 0.95).fillCircle(x, y, 2);
+        break;
+      }
+      case 'flak': {
+        // arcing shell + airburst
+        g.lineStyle(2, color, 0.95);
+        g.beginPath();
+        g.arc(x - 6, y + 8, 12, -Math.PI * 0.45, -Math.PI * 0.05);
+        g.strokePath();
+        g.fillStyle(color, 0.95);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          g.fillCircle(x + 7 + Math.cos(a) * 5, y - 5 + Math.sin(a) * 5, 1.4);
+        }
+        break;
+      }
+      default: {
+        // workshop: gear + wrench
+        g.lineStyle(2, color, 0.95).strokeCircle(x - 3, y + 2, 6);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          g.lineBetween(
+            x - 3 + Math.cos(a) * 6,
+            y + 2 + Math.sin(a) * 6,
+            x - 3 + Math.cos(a) * 9,
+            y + 2 + Math.sin(a) * 9,
+          );
+        }
+        g.lineStyle(2.5, color, 0.95).lineBetween(x + 2, y - 2, x + 10, y - 10);
+        g.fillStyle(color, 0.95).fillCircle(x + 10, y - 10, 2.5);
+        break;
+      }
+    }
   }
 
   private refreshStyles(): void {
