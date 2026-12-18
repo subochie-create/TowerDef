@@ -168,7 +168,8 @@ function renderAct(act) {
 
     // sparkle: quiet square arpeggio on off-beat eighths
     for (let e = 1; e < 8; e += 2) {
-      const f = chord[(e / 2) % 3] * 2;
+      // floor: e is odd, so e/2 would index a fractional (undefined) chord
+      const f = chord[Math.floor(e / 2) % 3] * 2;
       const tone = square(f, EIGHTH * 0.7);
       const env = envAD(tone.length, 0.003, 0.4);
       const shaped = new Float32Array(tone.length);
@@ -197,6 +198,27 @@ function renderAct(act) {
   }
   const gain = peak > 0 ? 0.85 / peak : 1;
   for (let i = 0; i < N; i++) mix[i] *= gain;
+
+  // Sanity guard: a synthesis bug (e.g. a fractional chord index) writes NaN
+  // as silence and poisons the peak, disabling normalization — refuse to
+  // emit a broken loop instead of shipping it.
+  let nonFinite = 0;
+  let zeroRun = 0;
+  let maxZeroRun = 0;
+  for (let i = 0; i < N; i++) {
+    const v = mix[i];
+    if (!Number.isFinite(v)) nonFinite++;
+    if (v === 0) {
+      zeroRun++;
+      if (zeroRun > maxZeroRun) maxZeroRun = zeroRun;
+    } else {
+      zeroRun = 0;
+    }
+  }
+  if (nonFinite > 0) throw new Error(`${act.file}: ${nonFinite} non-finite samples`);
+  // a healthy mix has a continuous pad, so exact-zero runs are impossible;
+  // the historic bug produced ~4800-sample runs, well under SR/4
+  if (maxZeroRun > SR / 8) throw new Error(`${act.file}: ${maxZeroRun}-sample silent run`);
   return { mix, seconds: N / SR };
 }
 
