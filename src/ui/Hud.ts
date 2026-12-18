@@ -13,6 +13,14 @@ export interface HudCallbacks {
 const GAUGE_X = 190;
 const GAUGE_R = 17;
 
+/** dial-face centres on screen when the instrument strip is present */
+const DIAL_GOLD_X = 91;
+const DIAL_INT_X = 148;
+const DIAL_WAVE_X = 205;
+/** ink colours for numerals written on the cream dial faces */
+const DIAL_INK = '#2a2118';
+const DIAL_GOLD_INK = '#6b4d0e';
+
 /** Top bar: gold, integrity gauge, wave counter, next-wave, speed, pause. */
 export class Hud {
   private readonly scene: Phaser.Scene;
@@ -31,9 +39,8 @@ export class Hud {
   private goldTarget = 0;
   private goldShown = 0;
   private destroyed = false;
-  /** instrument-cluster plaque (generated ui_hud skin) + readout shift */
+  /** instrument-strip plaque (generated ui_hud skin, dial-band frame) */
   private readonly plaque?: Phaser.GameObjects.Image;
-  private readonly ox: number;
 
   constructor(scene: Phaser.Scene, cb: HudCallbacks) {
     this.scene = scene;
@@ -45,30 +52,46 @@ export class Hud {
       rivetEvery: 64,
     });
 
-    // the 960x320 instrument skin scales to the bar height at the left edge;
-    // readouts shift right of it (cream dial faces carry no readable text)
-    const hasPlaque = scene.textures.exists('ui_hud');
-    this.ox = hasPlaque ? 212 : 0;
-    if (hasPlaque) {
+    // instrument strip: the ui_hud skin cropped to its dial band (derived
+    // frame 'ui_hud_strip') scales to the exact bar height at the left edge;
+    // the three readouts become ink numerals on the cream faces
+    const hasStrip = scene.textures.exists('ui_hud_strip');
+    if (hasStrip) {
       this.plaque = scene.add
-        .image(20 + 96, PLAY_TOP / 2, 'ui_hud')
-        .setScale(0.2)
+        .image(20 + 128, PLAY_TOP / 2, 'ui_hud_strip')
+        .setScale(64 / 240)
         .setDepth(60);
     }
 
     const style = { fontFamily: 'monospace', fontSize: '18px', color: '#eaf6f6' };
+    const dialStyle = { fontFamily: 'monospace', fontSize: '12px' };
     this.goldText = scene.add
-      .text(20 + this.ox, PLAY_TOP / 2, '⚙ 0', { ...style, color: '#ffd369' })
-      .setOrigin(0, 0.5)
+      .text(
+        hasStrip ? DIAL_GOLD_X : 20,
+        PLAY_TOP / 2,
+        hasStrip ? '0' : '⚙ 0',
+        hasStrip ? { ...dialStyle, color: DIAL_GOLD_INK } : { ...style, color: '#ffd369' },
+      )
+      .setOrigin(hasStrip ? 0.5 : 0, 0.5)
       .setDepth(61);
     this.gaugeG = scene.add.graphics().setDepth(61);
     this.integrityText = scene.add
-      .text(GAUGE_X + this.ox + GAUGE_R + 10, PLAY_TOP / 2, '', { ...style, color: '#eb4d5b', fontSize: '15px' })
-      .setOrigin(0, 0.5)
+      .text(
+        hasStrip ? DIAL_INT_X : GAUGE_X + GAUGE_R + 10,
+        PLAY_TOP / 2,
+        '',
+        hasStrip ? { ...dialStyle, color: DIAL_INK } : { ...style, color: '#eb4d5b', fontSize: '15px' },
+      )
+      .setOrigin(hasStrip ? 0.5 : 0, 0.5)
       .setDepth(61);
     this.waveText = scene.add
-      .text(330 + this.ox, PLAY_TOP / 2, 'Wave 0/0', style)
-      .setOrigin(0, 0.5)
+      .text(
+        hasStrip ? DIAL_WAVE_X : 330,
+        PLAY_TOP / 2,
+        hasStrip ? '0/0' : 'Wave 0/0',
+        hasStrip ? { ...dialStyle, color: DIAL_INK } : style,
+      )
+      .setOrigin(hasStrip ? 0.5 : 0, 0.5)
       .setDepth(61);
 
     this.nextBtn = makeButton(scene, GAME_W - 420, PLAY_TOP / 2, 'Start Wave', cb.onNextWave, {
@@ -99,15 +122,29 @@ export class Hud {
     if (Math.abs(diff) < 0.5) {
       if (this.goldShown !== this.goldTarget) {
         this.goldShown = this.goldTarget;
-        this.goldText.setText(`⚙ ${Math.floor(this.goldShown)}`);
-        this.goldText.setColor('#ffd369');
+        this.goldText.setText(this.goldLabel());
+        this.goldText.setColor(this.goldInk(0));
       }
       return;
     }
     const step = Math.max(24, Math.abs(diff) * 8) * dt;
     this.goldShown += Math.sign(diff) * Math.min(Math.abs(diff), step);
-    this.goldText.setText(`⚙ ${Math.floor(this.goldShown)}`);
-    this.goldText.setColor(diff > 0 ? '#b8e986' : '#eb9b5b');
+    this.goldText.setText(this.goldLabel());
+    this.goldText.setColor(this.goldInk(Math.sign(diff)));
+  }
+
+  /** gold readout: plain numeral on a dial face, gear glyph on the bar */
+  private goldLabel(): string {
+    const n = Math.floor(this.goldShown);
+    return this.plaque ? `${n}` : `⚙ ${n}`;
+  }
+
+  /** ink palette per surface: dark on cream faces, light on the dark bar */
+  private goldInk(delta: number): string {
+    if (this.plaque) {
+      return delta > 0 ? '#4a7a1c' : delta < 0 ? '#9c4a12' : DIAL_GOLD_INK;
+    }
+    return delta > 0 ? '#b8e986' : delta < 0 ? '#eb9b5b' : '#ffd369';
   }
 
   /** Integrity as a pressure gauge: red/amber/green arc + needle. */
@@ -115,12 +152,7 @@ export class Hud {
     const ratio = max > 0 ? Phaser.Math.Clamp(integrity / max, 0, 1) : 0;
     const g = this.gaugeG;
     g.clear();
-    const cx = GAUGE_X + this.ox;
     const cy = PLAY_TOP / 2;
-    // dial
-    g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
-    g.lineStyle(2, BRASS, 1).strokeCircle(cx, cy, GAUGE_R + 3);
-    // zone arc: 270° sweep from 135°, red → amber → green
     const start = Math.PI * 0.75;
     const sweep = Math.PI * 1.5;
     const zones: [number, number, number][] = [
@@ -128,6 +160,25 @@ export class Hud {
       [0.3, 0.7, BRASS],
       [0.7, 1, 0x6ab04c],
     ];
+    if (this.plaque) {
+      // zone rim on the cream face; the numeral carries the exact value
+      const cx = DIAL_INT_X;
+      for (const [z0, z1, color] of zones) {
+        g.lineStyle(2, color, 0.9);
+        g.beginPath();
+        g.arc(cx, cy, 18, start + sweep * z0, start + sweep * z1);
+        g.strokePath();
+      }
+      const zoneInk = ratio < 0.3 ? '#8c2f3a' : ratio < 0.7 ? '#8a6a14' : '#3f6d1e';
+      this.integrityText
+        .setText(`${Math.max(0, Math.ceil(integrity))}/${max}`)
+        .setColor(zoneInk);
+      return;
+    }
+    const cx = GAUGE_X;
+    // dial
+    g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
+    g.lineStyle(2, BRASS, 1).strokeCircle(cx, cy, GAUGE_R + 3);
     for (const [z0, z1, color] of zones) {
       g.lineStyle(3.5, color, 0.9);
       g.beginPath();
@@ -147,7 +198,8 @@ export class Hud {
   }
 
   setWave(index: number, total: number): void {
-    this.waveText.setText(`Wave ${Math.max(0, index)}/${total}`);
+    const n = Math.max(0, index);
+    this.waveText.setText(this.plaque ? `${n}/${total}` : `Wave ${n}/${total}`);
   }
 
   setSpeed(speed: number): void {
