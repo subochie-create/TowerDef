@@ -28,12 +28,22 @@ export class MapSelectScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    // difficulty selector
-    const diffLabel = this.add
-      .text(GAME_W / 2, 100, '', {
+    // difficulty selector: short mode name between the arrows, description
+    // on its own line below. (A single "Difficulty: X — description" line was
+    // wide enough to run underneath the ◀ ▶ arrows.)
+    const diffName = this.add
+      .text(GAME_W / 2, 86, '', {
         fontFamily: 'monospace',
-        fontSize: '17px',
+        fontSize: '18px',
         color: '#eaf6f6',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+    const diffDesc = this.add
+      .text(GAME_W / 2, 112, '', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#8292b0',
       })
       .setOrigin(0.5)
       .setDepth(1);
@@ -44,12 +54,12 @@ export class MapSelectScene extends Phaser.Scene {
       const i = options.indexOf(this.difficulty);
       this.difficulty = options[(i + 1) % options.length];
       saveManager.update((d) => (d.difficulty = this.difficulty));
-      this.renderDifficulty(diffLabel);
+      this.renderDifficulty(diffName, diffDesc);
     };
 
-    makeButton(this, GAME_W / 2 - 190, 100, '◀', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
-    makeButton(this, GAME_W / 2 + 190, 100, '▶', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
-    this.renderDifficulty(diffLabel);
+    makeButton(this, GAME_W / 2 - 140, 86, '◀', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
+    makeButton(this, GAME_W / 2 + 140, 86, '▶', cycleDifficulty, { width: 40, height: 32, fontSize: 16 });
+    this.renderDifficulty(diffName, diffDesc);
 
     // map cards (compact: 8 maps fit above the fold)
     const completed = new Set(save.completedMaps);
@@ -67,13 +77,14 @@ export class MapSelectScene extends Phaser.Scene {
       );
     });
 
+    // bottom-centre, between the Skill Tree (left) and Back (right) buttons
     const bpText = this.add
-      .text(20, GAME_H - 24, `Blueprint Points: ${save.bp}`, {
+      .text(GAME_W / 2, GAME_H - 24, `Blueprint Points: ${save.bp}`, {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#6fc3df',
       })
-      .setOrigin(0, 0.5)
+      .setOrigin(0.5)
       .setDepth(1);
     void bpText;
 
@@ -91,9 +102,13 @@ export class MapSelectScene extends Phaser.Scene {
     });
   }
 
-  private renderDifficulty(label: Phaser.GameObjects.Text): void {
+  private renderDifficulty(
+    name: Phaser.GameObjects.Text,
+    desc: Phaser.GameObjects.Text,
+  ): void {
     const d = DIFFICULTIES[this.difficulty];
-    label.setText(`Difficulty: ${d.label} — ${d.description}`);
+    name.setText(d.label.toUpperCase());
+    desc.setText(d.description);
   }
 
   private renderMapCard(
