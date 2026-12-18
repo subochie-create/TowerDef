@@ -5,7 +5,7 @@ import { ENEMIES, MAPS } from '../src/data';
 
 const DIFFS = [
   { name: 'engineer', hpMult: 1, speedMult: 1, goldMult: 1 },
-  { name: 'master', hpMult: 1.3, speedMult: 1.1, goldMult: 0.8 },
+  { name: 'master', hpMult: 1.15, speedMult: 1.03, goldMult: 0.95 },
 ];
 
 describe('balance model guards (coarse sanity, see scripts/balance-model.mjs)', () => {

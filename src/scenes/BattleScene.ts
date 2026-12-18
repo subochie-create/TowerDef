@@ -1198,7 +1198,7 @@ export class BattleScene extends Phaser.Scene {
         track = new WaypointPath([start, ...route]);
       }
     }
-    this.enemies.push(new Enemy(this, def, track));
+    this.enemies.push(new Enemy(this, def, track, this.diff.hp, this.diff.speed));
 
     // portal discharge: ring + steam at the spawn point
     const pp = this.portalPos(entryIndex);

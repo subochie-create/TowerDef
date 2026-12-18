@@ -1,6 +1,7 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { TierStats, TowerDef, TreeModifiers } from '../core/types';
 import { sellRefundRate, sellValue } from '../core/Balance';
+import { mixColors } from './Enemy';
 import type { Enemy } from './Enemy';
 
 export type TargetingMode = 'first' | 'last' | 'closest' | 'strongest';
@@ -171,7 +172,7 @@ export class Tower {
     this.tier++;
     this.sprite.setTexture(this.pickTexture(this.sprite.scene, this.tier));
     if (this.tinted) {
-      this.sprite.setTint(Phaser.Display.Color.ValueToColor(this.def.color).brighten(this.tier * 12).color);
+      this.sprite.setTint(mixColors(this.def.color, 0xffffff, (this.tier * 12) / 100));
     }
     this.refreshDeco();
   }

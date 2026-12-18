@@ -23,16 +23,16 @@
     { "reward": 30, "groups": [ { "enemy": "sapper", "count": 12, "interval": 0.8, "delay": 0 } ] },
     { "reward": 30, "groups": [ { "enemy": "hound", "count": 12, "interval": 0.6, "delay": 0 } ] },
     { "reward": 35, "groups": [
-      { "enemy": "ironclad", "count": 8, "interval": 1.2, "delay": 0 },
-      { "enemy": "sapper", "count": 10, "interval": 0.7, "delay": 2 }
+      { "enemy": "ironclad", "count": 7, "interval": 1.2, "delay": 0 },
+      { "enemy": "sapper", "count": 9, "interval": 0.7, "delay": 2 }
     ] },
     { "reward": 40, "groups": [
-      { "enemy": "skiff", "count": 8, "interval": 1.0, "delay": 0 },
-      { "enemy": "gearling", "count": 15, "interval": 0.35, "delay": 3 }
+      { "enemy": "skiff", "count": 7, "interval": 1.0, "delay": 0 },
+      { "enemy": "gearling", "count": 13, "interval": 0.35, "delay": 3 }
     ] },
     { "reward": 40, "groups": [
-      { "enemy": "ironclad", "count": 10, "interval": 1.1, "delay": 0 },
-      { "enemy": "hound", "count": 10, "interval": 0.6, "delay": 3 }
+      { "enemy": "ironclad", "count": 9, "interval": 1.1, "delay": 0 },
+      { "enemy": "hound", "count": 9, "interval": 0.6, "delay": 3 }
     ] },
     { "reward": 45, "groups": [
       { "enemy": "skiff", "count": 10, "interval": 0.9, "delay": 0 },

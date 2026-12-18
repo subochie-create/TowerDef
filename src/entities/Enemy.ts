@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { EnemyDef } from '../core/types';
 import { WaypointPath } from '../pathing/WaypointPath';
 import { computeDamage } from '../core/Balance';
@@ -41,10 +41,20 @@ export class Enemy {
   dead = false;
   leaked = false;
 
-  constructor(scene: Phaser.Scene, def: EnemyDef, track: WaypointPath) {
+  /** difficulty scaling applied at spawn (speed multiplier) */
+  private readonly speedMul: number;
+
+  constructor(
+    scene: Phaser.Scene,
+    def: EnemyDef,
+    track: WaypointPath,
+    hpMul = 1,
+    speedMul = 1,
+  ) {
     this.def = def;
     this.track = track;
-    this.hp = this.maxHp = def.hp;
+    this.speedMul = speedMul;
+    this.hp = this.maxHp = def.hp * hpMul;
 
     const art = ENEMY_ART[def.id];
     this.hasArt = !!art && scene.textures.exists(art.key);
@@ -100,7 +110,7 @@ export class Enemy {
       }
     }
 
-    const speed = this.stunTimer > 0 ? 0 : this.def.speed * this.slowFactor;
+    const speed = this.stunTimer > 0 ? 0 : this.def.speed * this.speedMul * this.slowFactor;
     this.dist += speed * dt;
     // badly damaged units limp: the gait phase accumulates slower
     this.gaitAcc += speed * dt * (this.hp / this.maxHp < 0.4 ? 0.075 : 0.12);

@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "balance": "node scripts/balance-sim.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "sim": "SIM_FULL=1 vitest run tests/sim.test.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0"
