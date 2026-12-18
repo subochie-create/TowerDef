@@ -11,7 +11,7 @@ export interface TowerPanelCallbacks {
 
 interface TowerButton {
   id: string;
-  bg: Phaser.GameObjects.Rectangle;
+  bg: Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
   icon: Phaser.GameObjects.Rectangle;
   name: Phaser.GameObjects.Text;
   cost: Phaser.GameObjects.Text;
@@ -24,6 +24,9 @@ export class TowerPanel {
   private readonly iconG: Phaser.GameObjects.Graphics;
   private readonly frame: Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice;
   private readonly buttons = new Map<string, TowerButton>();
+  /** selection ring: 9-slice backgrounds can't carry a stroke */
+  private readonly selG: Phaser.GameObjects.Graphics;
+  private readonly skinned: boolean;
   private readonly cancelBg: Phaser.GameObjects.Rectangle;
   private readonly cancelLabel: Phaser.GameObjects.Text;
   private selectedId: string | null = null;
@@ -42,6 +45,8 @@ export class TowerPanel {
     this.bg = scene.add
       .rectangle(GAME_W / 2, 640 + h / 2, GAME_W, h, 0x11151f, 0.95)
       .setDepth(60);
+    this.skinned = scene.textures.exists('ui_button_base');
+    this.selG = scene.add.graphics().setDepth(63);
     this.frame = drawBrassFrame(scene, GAME_W / 2, 640 + h / 2, GAME_W, h, 60, {
       rivets: false,
       rivetEvery: 64,
@@ -151,8 +156,10 @@ export class TowerPanel {
     for (const btn of this.buttons.values()) {
       const affordable = this.gold >= this.costOf(btn.id);
       const selected = this.selectedId === btn.id;
-      btn.bg.setFillStyle(selected ? 0x2e4a3a : 0x1b2333, 1);
-      btn.bg.setStrokeStyle(selected ? 2 : 1, selected ? 0x6ab04c : 0x3a4664, 1);
+      if (btn.bg instanceof Phaser.GameObjects.Rectangle) {
+        btn.bg.setFillStyle(selected ? 0x2e4a3a : 0x1b2333, 1);
+        btn.bg.setStrokeStyle(selected ? 2 : 1, selected ? 0x6ab04c : 0x3a4664, 1);
+      }
       const alpha = affordable ? 1 : 0.45;
       btn.icon.setAlpha(alpha);
       btn.name.setAlpha(alpha);
@@ -160,9 +167,22 @@ export class TowerPanel {
       btn.cost.setColor(affordable ? '#d9a441' : '#eb4d5b');
       btn.hotkey.setAlpha(alpha);
     }
+    // skin mode: selection shows as a ring around the card
+    this.selG.clear();
+    if (this.skinned && this.selectedId) {
+      const btn = this.buttons.get(this.selectedId);
+      if (btn) {
+        const bw = btn.bg.width;
+        const bh = btn.bg.height;
+        this.selG
+          .lineStyle(2, 0x6ab04c, 0.9)
+          .strokeRect(btn.bg.x - bw / 2 - 2, btn.bg.y - bh / 2 - 2, bw + 4, bh + 4);
+      }
+    }
   }
 
   destroy(): void {
+    this.selG.destroy();
     this.bg.destroy();
     this.iconG.destroy();
     this.frame.destroy();

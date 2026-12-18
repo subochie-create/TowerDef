@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../core/AudioManager';
 
 export interface UiButton {
-  bg: Phaser.GameObjects.Rectangle;
+  bg: Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
   label: Phaser.GameObjects.Text;
   setText(text: string): void;
   setEnabled(enabled: boolean): void;
@@ -23,7 +23,11 @@ interface ButtonOpts {
 /** Minimum touch-target side in game units; smaller buttons get an invisible hit-area pad. */
 const MIN_TOUCH = 44;
 
-/** Minimal themed button factory (greybox UI). */
+/**
+ * Minimal themed button factory. When the painted kit (ART_PROMPTS §9) is
+ * loaded the background is a 9-slice of ui_button_base with hover/pressed/
+ * disabled state textures; otherwise the flat greybox rectangle.
+ */
 export function makeButton(
   scene: Phaser.Scene,
   x: number,
@@ -37,15 +41,19 @@ export function makeButton(
   // pad the hit area (not the visuals) so small buttons stay tappable on phones
   const padX = Math.max(0, (MIN_TOUCH - w) / 2);
   const padY = Math.max(0, (MIN_TOUCH - h) / 2);
-  const bg = scene.add
-    .rectangle(x, y, w, h, opts.bg ?? 0x2a3550, 1)
-    .setStrokeStyle(1, 0x4a5878, 1)
-    .setDepth(61)
-    .setInteractive({
-      useHandCursor: true,
-      hitArea: new Phaser.Geom.Rectangle(-padX, -padY, w + padX * 2, h + padY * 2),
-      hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-    });
+  const hasSkin = scene.textures.exists('ui_button_base');
+  // insets must fit the target (34px corners on a 36px button collapse)
+  const inset = Math.max(6, Math.min(24, Math.floor(w / 4), Math.floor(h / 4)));
+  const bg = hasSkin
+    ? scene.add.nineslice(x, y, 'ui_button_base', undefined, w, h, inset, inset, inset, inset)
+    : scene.add
+        .rectangle(x, y, w, h, opts.bg ?? 0x2a3550, 1)
+        .setStrokeStyle(1, 0x4a5878, 1);
+  bg.setDepth(61).setInteractive({
+    useHandCursor: true,
+    hitArea: new Phaser.Geom.Rectangle(-padX, -padY, w + padX * 2, h + padY * 2),
+    hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+  });
 
   const label = scene.add
     .text(x, y, text, {
@@ -61,17 +69,33 @@ export function makeButton(
     label.setDepth(opts.depth + 1);
   }
 
-  bg.on('pointerdown', () => {
-    if (bg.alpha > 0.4) {
-      audio.play('click', { volume: 0.25 });
-      onClick();
+  let enabled = true;
+  const setState = (state: 'base' | 'hover' | 'pressed' | 'disabled'): void => {
+    if (hasSkin) (bg as Phaser.GameObjects.NineSlice).setTexture(`ui_button_${state}`);
+  };
+  const paint = (state: 'base' | 'hover' | 'pressed' | 'disabled'): void => {
+    setState(state);
+    if (!hasSkin) {
+      const rect = bg as Phaser.GameObjects.Rectangle;
+      rect.setFillStyle(state === 'hover' ? 0x38466b : state === 'pressed' ? 0x222b42 : (opts.bg ?? 0x2a3550), 1);
+      if (bg.input) bg.input.enabled = enabled;
     }
-  });
+  };
+
   bg.on('pointerover', () => {
-    if (bg.alpha > 0.4) bg.setFillStyle(0x38466b, 1);
+    if (enabled) paint('hover');
   });
   bg.on('pointerout', () => {
-    if (bg.alpha > 0.4) bg.setFillStyle(opts.bg ?? 0x2a3550, 1);
+    if (enabled) paint('base');
+  });
+  bg.on('pointerdown', () => {
+    if (!enabled) return;
+    paint('pressed');
+    audio.play('click', { volume: 0.25 });
+    onClick();
+  });
+  bg.on('pointerup', () => {
+    if (enabled) paint('hover');
   });
 
   return {
@@ -80,12 +104,12 @@ export function makeButton(
     setText(t: string) {
       label.setText(t);
     },
-    setEnabled(enabled: boolean) {
-      bg.alpha = enabled ? 1 : 0.4;
-      label.alpha = enabled ? 1 : 0.4;
-      // drop the hover tint immediately; pointerout is skipped while dimmed
-      if (enabled) bg.setFillStyle(opts.bg ?? 0x2a3550, 1);
-      if (bg.input) bg.input.enabled = enabled;
+    setEnabled(en: boolean) {
+      enabled = en;
+      bg.alpha = en ? 1 : 0.4;
+      label.alpha = en ? 1 : 0.4;
+      paint(en ? 'base' : 'disabled');
+      if (bg.input) bg.input.enabled = en;
     },
     onClick(fn: () => void) {
       bg.removeAllListeners('pointerdown');

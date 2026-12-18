@@ -58,6 +58,9 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
       expected.add(`assets/art/landmark_${k}.png`);
     }
     expected.add('assets/art/ui_panel.png');
+    for (const s of ['base', 'hover', 'pressed', 'disabled']) {
+      expected.add(`assets/art/ui_button_${s}.png`);
+    }
     expected.add('assets/art/ui_gauge.png');
     expected.add('assets/art/ui_portrait_frame.png');
     for (const s of ['owned', 'buyable', 'locked']) {

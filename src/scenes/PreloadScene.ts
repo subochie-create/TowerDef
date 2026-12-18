@@ -78,6 +78,9 @@ export class PreloadScene extends Phaser.Scene {
     // UI kit sheets (ART_PROMPTS §9): panel 9-slice, gauge face, portrait
     // frame, skill-tree gear node states
     this.load.image('ui_panel', 'assets/art/ui_panel.png');
+    for (const s of ['base', 'hover', 'pressed', 'disabled']) {
+      this.load.image(`ui_button_${s}`, `assets/art/ui_button_${s}.png`);
+    }
     this.load.image('ui_gauge', 'assets/art/ui_gauge.png');
     this.load.image('ui_portrait_frame', 'assets/art/ui_portrait_frame.png');
     for (const s of ['owned', 'buyable', 'locked']) {
