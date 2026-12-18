@@ -45,6 +45,9 @@ export class Tower {
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly deco: Phaser.GameObjects.Graphics;
   private readonly scorch: Phaser.GameObjects.Graphics;
+  /** soft contact shadow seating the tower on the ground plane */
+  private shadow?: Phaser.GameObjects.Image;
+
   private scorched = false;
   private spinAngle = 0;
   private rangeShown = false;
@@ -79,6 +82,13 @@ export class Tower {
     this.ring = scene.add.graphics().setDepth(4);
     this.deco = scene.add.graphics().setDepth(6);
     this.scorch = scene.add.graphics().setDepth(4);
+    if (scene.textures.exists('shadow_soft')) {
+      this.shadow = scene.add
+        .image(x, y + 10, 'shadow_soft')
+        .setDepth(3)
+        .setAlpha(0.3)
+        .setScale(46 / 64);
+    }
     this.refreshDeco();
   }
 
@@ -277,5 +287,6 @@ export class Tower {
     this.ring.destroy();
     this.deco.destroy();
     this.scorch.destroy();
+    this.shadow?.destroy();
   }
 }

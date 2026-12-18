@@ -128,7 +128,7 @@ export class DialogueBox {
       .text(hasSkin ? 1080 : 1180, hasSkin ? 686 : 720 - 18, '▼ …', {
         fontFamily: 'monospace',
         fontSize: '12px',
-        color: '#4a5878',
+        color: '#66759a',
       })
       .setOrigin(1, 1)
       .setDepth(121);

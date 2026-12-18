@@ -69,5 +69,5 @@
     ] }
   ],
   "storyKey": "spire",
-  "atmosphere": { "gradingColor": 2566218, "gradingAlpha": 0.3, "particles": "embers", "lightPools": 4, "darkness": 0.2, "weather": "shimmer" }
+  "atmosphere": { "gradingColor": 2566218, "gradingAlpha": 0.25, "particles": "embers", "lightPools": 4, "darkness": 0.2, "weather": "shimmer" }
 }

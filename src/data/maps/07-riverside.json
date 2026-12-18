@@ -71,5 +71,5 @@
     ] }
   ],
   "storyKey": "riverside",
-  "atmosphere": { "gradingColor": 1579324, "gradingAlpha": 0.32, "particles": "wisps", "lightPools": 3, "darkness": 0.24, "weather": "rain" }
+  "atmosphere": { "gradingColor": 1579324, "gradingAlpha": 0.27, "particles": "wisps", "lightPools": 3, "darkness": 0.24, "weather": "rain" }
 }

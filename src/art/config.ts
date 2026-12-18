@@ -106,4 +106,4 @@ export const ENEMY_ART: Record<string, EnemyArt> = Object.fromEntries(
 
 /** Full-screen soot grading over the world layer (steampunk gloom). */
 export const GRADING_COLOR = 0x2a1e12;
-export const GRADING_ALPHA = 0.3;
+export const GRADING_ALPHA = 0.25;

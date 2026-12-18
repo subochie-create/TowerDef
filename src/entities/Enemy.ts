@@ -34,6 +34,8 @@ export class Enemy {
   private flashTimer = 0;
   /** accumulated gait phase (slows when badly damaged → limp) */
   private gaitAcc = 0;
+  /** soft contact shadow seating the sprite on the ground plane */
+  private shadow?: Phaser.GameObjects.Image;
 
   /** sprite art: generated clockwork-army sprite (graded) or procedural */
   private readonly hasArt: boolean;
@@ -76,6 +78,14 @@ export class Enemy {
     this.sprite = scene.add.image(0, 0, texture).setScale(scale).setDepth(10);
     this.bar = scene.add.graphics().setDepth(11);
     this.legs = scene.add.graphics().setDepth(9);
+    // contact shadow: flyers get a smaller, offset shadow as a height cue
+    if (scene.textures.exists('shadow_soft')) {
+      this.shadow = scene.add
+        .image(0, 0, 'shadow_soft')
+        .setDepth(8)
+        .setAlpha(0.32)
+        .setScale((def.radius * 2.4 * (def.flying ? 0.7 : 1)) / 64);
+    }
     this.syncVisual();
   }
 
@@ -159,6 +169,10 @@ export class Enemy {
     const sy = p.y + bob;
     this.sprite.setPosition(p.x, sy);
     this.sprite.setTint(this.statusTint());
+    // shadow stays on the ground plane (no bob); flyers drop it lower
+    if (this.shadow) {
+      this.shadow.setPosition(p.x, p.y + this.def.radius * 0.5 + (this.def.flying ? 8 : 0));
+    }
     this.drawLimbs(p.x, sy, p.angle);
 
     const pct = Math.max(0, this.hp / this.maxHp);
@@ -266,6 +280,7 @@ export class Enemy {
     this.sprite.destroy();
     this.bar.destroy();
     this.legs.destroy();
+    this.shadow?.destroy();
   }
 }
 

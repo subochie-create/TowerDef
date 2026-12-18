@@ -55,5 +55,5 @@
     ] }
   ],
   "storyKey": "skybridge",
-  "atmosphere": { "gradingColor": 1713200, "gradingAlpha": 0.26, "particles": "wisps", "lightPools": 1, "darkness": 0.38, "weather": "fog" }
+  "atmosphere": { "gradingColor": 1713200, "gradingAlpha": 0.21, "particles": "wisps", "lightPools": 1, "darkness": 0.38, "weather": "fog" }
 }

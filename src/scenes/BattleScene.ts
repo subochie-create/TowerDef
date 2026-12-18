@@ -333,6 +333,14 @@ export class BattleScene extends Phaser.Scene {
     this.add
       .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha)
       .setDepth(16);
+    // tonal lift: one screen-blend pass raises the blacks toward cool smog
+    // blue — cool ambient against the warm practicals (lamps, pools, ember
+    // particles) — instead of the stacked-dimming look grading + darkness
+    // alone produced
+    this.add
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x2a3550, 0.1)
+      .setBlendMode(Phaser.BlendModes.SCREEN)
+      .setDepth(16);
 
     // steam vents (ambient puffs)
     const ventRng = new Rng(this.map.order * 7919 + 101);

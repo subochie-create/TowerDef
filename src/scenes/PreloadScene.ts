@@ -235,6 +235,26 @@ export class PreloadScene extends Phaser.Scene {
       ctx.fillRect(0, 0, size, size);
       ct.refresh();
     }
+
+    // contact shadow: soft black blob that seats sprites on busy tiles
+    // (figure-ground). Smooth alpha; never quantized.
+    if (!this.textures.exists('shadow_soft')) {
+      const size = 64;
+      const ct = this.textures.createCanvas('shadow_soft', size, size);
+      if (ct) {
+        const ctx = ct.context;
+        const grad = ctx.createRadialGradient(
+          size / 2, size / 2, 0,
+          size / 2, size / 2, size / 2,
+        );
+        grad.addColorStop(0, 'rgba(0,0,0,0.9)');
+        grad.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+        ct.refresh();
+      }
+    }
   }
 
   // ------------------------------------------------------------- enemies

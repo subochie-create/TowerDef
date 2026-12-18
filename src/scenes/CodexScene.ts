@@ -166,7 +166,7 @@ export class CodexScene extends Phaser.Scene {
         .text(x + CARD_W - 10, y + CARD_H - 8, 'view plate ⧉', {
           fontFamily: 'monospace',
           fontSize: '9px',
-          color: '#5a6884',
+          color: '#71809f',
         })
         .setOrigin(1, 1)
         .setDepth(2);
