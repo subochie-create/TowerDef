@@ -4,7 +4,7 @@ import { GAME_W, GAME_H, PLAY_TOP } from '../core/types';
 import { drawBrassFrame, drawGearIcon } from './panel';
 
 export interface TowerPanelCallbacks {
-  onSelect(towerId: string): void;
+  onSelect(towerId: string, pointerId: number): void;
   onCancel(): void;
 }
 
@@ -62,7 +62,7 @@ export class TowerPanel {
         .setStrokeStyle(1, 0x3a4664, 1)
         .setDepth(61)
         .setInteractive({ useHandCursor: true });
-      bg.on('pointerdown', () => cb.onSelect(def.id));
+      bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
 
       const icon = scene.add
         .rectangle(x - slotW / 2 + 24, y, 20, 20, def.color, 1)

@@ -115,6 +115,10 @@ export class BattleScene extends Phaser.Scene {
   private dailyKey: string | undefined;
   /** the payload this battle was started with, for faithful pause/restart */
   private startData: BattleData | null = null;
+  /** pointer that armed placement/spell targeting, for drag-release only */
+  private dragPointerId: number | null = null;
+  /** pointers whose press was consumed (reveal-skip, modal) — their release must not act */
+  private consumedPointers = new Set<number>();
   private mods: TreeModifiers = ZERO_MODIFIERS;
 
   private tracks: WaypointPath[] = [];
@@ -415,7 +419,7 @@ export class BattleScene extends Phaser.Scene {
       onNextWave: () => this.onWaveButton(),
     });
     const costOf = (id: string) => towerCost(towerById.get(id)!.buildCost, this.mods);
-    this.towerPanel = new TowerPanel(this, TOWERS, { onSelect: (id) => this.startPlacement(id), onCancel: () => this.cancelPlacement() }, costOf);
+    this.towerPanel = new TowerPanel(this, TOWERS, { onSelect: (id, pointerId) => this.startPlacement(id, pointerId), onCancel: () => this.cancelPlacement() }, costOf);
     this.selectionPanel = new SelectionPanel(this, {
       onUpgrade: () => this.upgradeSelected(),
       onSell: () => this.sellSelected(),
@@ -449,7 +453,7 @@ export class BattleScene extends Phaser.Scene {
       this.spellCdTotal.set(s.id, total);
     }
     if (this.spellDefs.length > 0) {
-      this.spellBar = new SpellBar(this, this.spellDefs, (id) => this.pickSpell(id));
+      this.spellBar = new SpellBar(this, this.spellDefs, (id, pointerId) => this.pickSpell(id, pointerId));
     }
 
     this.bindEvents();
@@ -914,10 +918,14 @@ export class BattleScene extends Phaser.Scene {
       this.updateGhost(pointer.x, pointer.y);
     });
 
-    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.gameOver || this.perkOffer) return;
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, currentlyOver: Phaser.GameObjects.GameObject[]) => {
+      if (this.gameOver || this.perkOffer) {
+        this.consumedPointers.add(pointer.id);
+        return;
+      }
       if (this.revealing) {
         this.endReveal(); // any click skips the battlefield pan
+        this.consumedPointers.add(pointer.id);
         return;
       }
       if (pointer.rightButtonDown()) {
@@ -927,6 +935,10 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
       if (this.isOverUi(pointer.x, pointer.y)) return;
+      // object events dispatch before this handler, so a click that hit an
+      // interactive object (perk buttons, tower cards) must not also place
+      // or cast at the same point
+      if ((this.placingId || this.targetingSpell) && currentlyOver && currentlyOver.length > 0) return;
       if (this.targetingSpell) {
         this.castSpell(this.targetingSpell, pointer.x, pointer.y);
         return;
@@ -942,6 +954,13 @@ export class BattleScene extends Phaser.Scene {
 
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       if (this.gameOver || this.perkOffer || this.revealing) return;
+      // a pointer whose press was consumed (reveal-skip, modal) may not act
+      // on its release
+      if (this.consumedPointers.delete(pointer.id)) return;
+      // only the pointer that armed the mode may drag-release it (stops
+      // multi-touch double-builds from a second finger's release)
+      if (this.dragPointerId !== pointer.id) return;
+      this.dragPointerId = null;
       // Drag-and-drop from the bottom panel — the gesture mobile players
       // expect: press starts on a card/spell slot, release lands on the
       // field. Plain taps are already handled by pointerdown above.
@@ -1005,15 +1024,20 @@ export class BattleScene extends Phaser.Scene {
 
   // ------------------------------------------------------------- placement
 
-  private startPlacement(id: string): void {
+  private startPlacement(id: string, pointerId?: number): void {
     if (this.gameOver) return;
     this.deselect();
+    // placement and spell targeting are mutually exclusive modes
+    this.targetingSpell = null;
     this.placingId = id;
+    this.dragPointerId = pointerId ?? null;
     this.towerPanel.setSelected(id);
   }
 
   private cancelPlacement(): void {
     this.placingId = null;
+    this.targetingSpell = null;
+    this.dragPointerId = null;
     this.ghost.clear();
     this.towerPanel.setSelected(null);
   }
@@ -1509,7 +1533,7 @@ export class BattleScene extends Phaser.Scene {
     if (def) this.pickSpell(def.id);
   }
 
-  private pickSpell(id: string): void {
+  private pickSpell(id: string, pointerId?: number): void {
     if (this.gameOver || this.perkOffer) return;
     const def = this.spellDefs.find((s) => s.id === id);
     if (!def) return;
@@ -1518,9 +1542,11 @@ export class BattleScene extends Phaser.Scene {
       this.castSpell(def, GAME_W / 2, GAME_H / 2);
       return;
     }
+    const wasArmed = this.targetingSpell === def;
     this.cancelPlacement();
     this.deselect();
-    this.targetingSpell = this.targetingSpell === def ? null : def;
+    this.targetingSpell = wasArmed ? null : def;
+    this.dragPointerId = this.targetingSpell ? (pointerId ?? null) : null;
   }
 
   private spellRadius(def: SpellDef): number {

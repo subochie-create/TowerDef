@@ -24,7 +24,7 @@ const BTN_Y = 680;
 export class SpellBar {
   private slots: Slot[] = [];
 
-  constructor(scene: Phaser.Scene, spells: SpellDef[], onPick: (id: string) => void) {
+  constructor(scene: Phaser.Scene, spells: SpellDef[], onPick: (id: string, pointerId: number) => void) {
     spells.forEach((def, i) => {
       const x = 16 + i * (BTN_W + 4) + BTN_W / 2;
 
@@ -34,12 +34,12 @@ export class SpellBar {
         .setDepth(61)
         .setInteractive({
           useHandCursor: true,
-          // widen the 32px slot to a 40px touch target: fills the 4px gap to
-          // each neighbour without overlapping their hit areas
-          hitArea: new Phaser.Geom.Rectangle(-(40 - BTN_W) / 2, 0, 40, BTN_H),
+          // touch target spans the 32px slot plus the 4px gap to each
+          // neighbour (slot pitch is 36): edge-to-edge, zero overlap
+          hitArea: new Phaser.Geom.Rectangle(-2, 0, BTN_W + 4, BTN_H),
           hitAreaCallback: Phaser.Geom.Rectangle.Contains,
         });
-      bg.on('pointerdown', () => onPick(def.id));
+      bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => onPick(def.id, pointer.id));
 
       const icon = scene.add.rectangle(x, BTN_Y - 12, 20, 20, def.color, 1).setDepth(62);
 
