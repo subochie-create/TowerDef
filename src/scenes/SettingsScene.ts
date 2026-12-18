@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../core/AudioManager';
 import { GAME_W, GAME_H } from '../core/types';
 import { saveManager, type SaveSettings } from '../core/SaveManager';
+import { feelFlags, type FeelFlagName } from '../core/flags';
 import { makeButton } from '../ui/Button';
 import { drawBlueprintBackground } from '../ui/panel';
 
@@ -37,7 +38,7 @@ export class SettingsScene extends Phaser.Scene {
     // particle quality (cycles low → medium → high)
     const quality = saveManager.load().settings.quality ?? 'high';
     this.add
-      .text(GAME_W / 2, 410, 'Particle quality', {
+      .text(GAME_W / 2, 396, 'Particle quality', {
         fontFamily: 'monospace',
         fontSize: '18px',
         color: '#eaf6f6',
@@ -47,14 +48,41 @@ export class SettingsScene extends Phaser.Scene {
     makeButton(
       this,
       GAME_W / 2,
-      466,
+      448,
       `Particles: ${quality[0].toUpperCase()}${quality.slice(1)}`,
       () => this.cycleQuality(),
       { width: 240, height: 48, fontSize: 16 },
     );
 
+    // feel / accessibility toggles
     this.add
-      .text(GAME_W / 2, 524, 'Muted at 0%. Settings are saved automatically.', {
+      .text(GAME_W / 2, 496, 'Feel & accessibility (next battle)', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#8292b0',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+    const toggles: { key: FeelFlagName; label: string }[] = [
+      { key: 'shake', label: 'Shake' },
+      { key: 'flash', label: 'Flashes' },
+      { key: 'floaters', label: 'Combat text' },
+      { key: 'colorblind', label: 'Status markers' },
+    ];
+    toggles.forEach((t, i) => {
+      const on = saveManager.load().settings[t.key];
+      makeButton(
+        this,
+        GAME_W / 2 + (i - 1.5) * 240,
+        540,
+        `${t.label}: ${on ? 'ON' : 'OFF'}`,
+        () => this.toggleFeel(t.key),
+        { width: 220, height: 40, fontSize: 13 },
+      );
+    });
+
+    this.add
+      .text(GAME_W / 2, 584, 'Muted at 0%. Settings are saved automatically.', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#8292b0',
@@ -63,22 +91,31 @@ export class SettingsScene extends Phaser.Scene {
       .setDepth(1);
 
     // previews
-    makeButton(this, GAME_W / 2 - 110, 570, 'Test sfx', () => audio.play('boom', { volume: 0.4 }), {
+    makeButton(this, GAME_W / 2 - 110, 626, 'Test sfx', () => audio.play('boom', { volume: 0.4 }), {
       width: 180,
       height: 40,
       fontSize: 15,
     });
-    makeButton(this, GAME_W / 2 + 110, 570, 'Test music', () => audio.startMusic(), {
+    makeButton(this, GAME_W / 2 + 110, 626, 'Test music', () => audio.startMusic(), {
       width: 180,
       height: 40,
       fontSize: 15,
     });
 
-    makeButton(this, GAME_W / 2, GAME_H - 56, 'Back', () => this.scene.start('MainMenuScene'), {
+    makeButton(this, GAME_W / 2, GAME_H - 40, 'Back', () => this.scene.start('MainMenuScene'), {
       width: 160,
-      height: 44,
-      fontSize: 17,
+      height: 40,
+      fontSize: 16,
     });
+  }
+
+  private toggleFeel(key: FeelFlagName): void {
+    const next = !saveManager.load().settings[key];
+    saveManager.update((d) => {
+      d.settings[key] = next;
+    });
+    feelFlags[key] = next;
+    this.scene.restart();
   }
 
   private cycleQuality(): void {

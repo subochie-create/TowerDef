@@ -62,7 +62,7 @@ describe('SaveManager', () => {
     };
     const migrated = migrate(v1 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5, quality: 'high' });
+    expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5, quality: 'high', shake: true, flash: true, floaters: true, colorblind: false });
     expect(migrated.bp).toBe(12);
     expect(migrated.completedMaps).toEqual(['a']);
   });
@@ -71,7 +71,7 @@ describe('SaveManager', () => {
     const v2 = { ...defaultSave(), version: 2, settings: { sfx: 0.3 } };
     const migrated = migrate(v2 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.3, music: 0.5, quality: 'high' });
+    expect(migrated.settings).toEqual({ sfx: 0.3, music: 0.5, quality: 'high', shake: true, flash: true, floaters: true, colorblind: false });
   });
 
   it('migrates v3 saves by adding the quality setting', () => {
@@ -83,7 +83,31 @@ describe('SaveManager', () => {
     delete (v3.settings as Partial<ReturnType<typeof defaultSave>['settings']>).quality;
     const migrated = migrate(v3 as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
-    expect(migrated.settings).toEqual({ sfx: 0.4, music: 0.6, quality: 'high' });
+    expect(migrated.settings).toEqual({ sfx: 0.4, music: 0.6, quality: 'high', shake: true, flash: true, floaters: true, colorblind: false });
+  });
+
+  it('migrates v4 saves by adding the feel toggles', () => {
+    const v4 = {
+      ...defaultSave(),
+      version: 4,
+      settings: {
+        sfx: 0.5,
+        music: 0.4,
+        quality: 'medium',
+      } as ReturnType<typeof defaultSave>['settings'],
+    };
+    delete (v4.settings as Partial<ReturnType<typeof defaultSave>['settings']>).shake;
+    const migrated = migrate(v4 as ReturnType<typeof defaultSave>);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.settings).toEqual({
+      sfx: 0.5,
+      music: 0.4,
+      quality: 'medium',
+      shake: true,
+      flash: true,
+      floaters: true,
+      colorblind: false,
+    });
   });
 
   it('reset clears storage', () => {

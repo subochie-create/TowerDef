@@ -4,7 +4,7 @@
 import type { DifficultyId } from './Difficulty';
 
 export const SAVE_KEY = 'brasshold-siege-save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface SaveSettings {
   /** sfx volume, 0..1 */
@@ -13,6 +13,14 @@ export interface SaveSettings {
   music: number;
   /** particle density */
   quality: 'low' | 'medium' | 'high';
+  /** camera shake on explosions */
+  shake: boolean;
+  /** lightning/explosion screen flashes */
+  flash: boolean;
+  /** floating combat text */
+  floaters: boolean;
+  /** shape markers for status effects (accessibility) */
+  colorblind: boolean;
 }
 
 export interface SaveData {
@@ -65,7 +73,15 @@ export function defaultSave(): SaveData {
     ironmanUnlocked: false,
     difficulty: 'engineer',
     completedMaps: [],
-    settings: { sfx: 0.7, music: 0.5, quality: 'high' },
+    settings: {
+      sfx: 0.7,
+      music: 0.5,
+      quality: 'high',
+      shake: true,
+      flash: true,
+      floaters: true,
+      colorblind: false,
+    },
   };
 }
 
@@ -84,11 +100,19 @@ export function migrate(data: SaveData): SaveData {
     out = { ...out, settings: out.settings ?? { sfx: 0.7 } };
   }
   if (out.version < 3) {
-    // v2 → v3: music volume.
+    // v2 → v3: music volume (later steps add the remaining fields).
     const prev = out.settings ?? defaultSave().settings;
     out = {
       ...out,
-      settings: { sfx: prev.sfx ?? 0.7, music: prev.music ?? 0.5, quality: prev.quality ?? 'high' },
+      settings: {
+        sfx: prev.sfx ?? 0.7,
+        music: prev.music ?? 0.5,
+        quality: prev.quality ?? 'high',
+        shake: true,
+        flash: true,
+        floaters: true,
+        colorblind: false,
+      },
     };
   }
   if (out.version < 4) {
@@ -100,7 +124,20 @@ export function migrate(data: SaveData): SaveData {
         sfx: prev.sfx ?? 0.7,
         music: prev.music ?? 0.5,
         quality: prev.quality ?? 'high',
+        shake: true,
+        flash: true,
+        floaters: true,
+        colorblind: false,
       },
+    };
+  }
+  // NOTE: the v4 step above already emits v5's feel fields for pre-v4 saves;
+  // this step covers saves that were written at v4 without them.
+  if (out.version < 5) {
+    const prev = out.settings ?? defaultSave().settings;
+    out = {
+      ...out,
+      settings: { ...prev, shake: prev.shake ?? true, flash: prev.flash ?? true, floaters: prev.floaters ?? true, colorblind: prev.colorblind ?? false },
     };
   }
   out.version = SAVE_VERSION;

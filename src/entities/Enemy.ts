@@ -3,6 +3,7 @@ import type { EnemyDef } from '../core/types';
 import { WaypointPath } from '../pathing/WaypointPath';
 import { computeDamage } from '../core/Balance';
 import { ENEMY_ART } from '../art/config';
+import { feelFlags } from '../core/flags';
 
 /**
  * One enemy instance. Movement is distance-along-track, so slows,
@@ -178,6 +179,35 @@ export class Enemy {
       this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
       const color = pct > 0.6 ? 0x6ab04c : pct > 0.3 ? 0xf6c744 : 0xeb4d5b;
       this.bar.fillStyle(color, 1).fillRect(p.x - w / 2, y, w * pct, h);
+    }
+    // accessibility: shape marker beside the bar (not colour-only)
+    if (feelFlags.colorblind) this.drawStatusGlyph(p.x - w / 2 - 10, y + h / 2);
+  }
+
+  /** Poison = dot, slow = snowflake, stun = bolt (priority order). */
+  private drawStatusGlyph(x: number, y: number): void {
+    const g = this.bar;
+    if (this.poisonTimer > 0) {
+      g.fillStyle(0x9ee060, 0.95).fillCircle(x, y, 3.2);
+    } else if (this.slowTimer > 0) {
+      g.lineStyle(1.5, 0x7fd4e8, 0.95);
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI;
+        g.lineBetween(
+          x - Math.cos(a) * 3.5,
+          y - Math.sin(a) * 3.5,
+          x + Math.cos(a) * 3.5,
+          y + Math.sin(a) * 3.5,
+        );
+      }
+    } else if (this.stunTimer > 0) {
+      g.lineStyle(1.5, 0xffffff, 0.95);
+      g.beginPath();
+      g.moveTo(x - 2, y - 4);
+      g.lineTo(x + 1, y - 1);
+      g.lineTo(x - 1, y + 1);
+      g.lineTo(x + 2, y + 4);
+      g.strokePath();
     }
   }
 

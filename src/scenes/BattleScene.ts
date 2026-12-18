@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio } from '../core/AudioManager';
 import { bus } from '../core/bus';
 import { saveManager } from '../core/SaveManager';
+import { feelFlags } from '../core/flags';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
 import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
 import { Rng } from '../core/Rng';
@@ -284,6 +285,11 @@ export class BattleScene extends Phaser.Scene {
     this.flashLights = [];
     const q = saveManager.load().settings.quality ?? 'high';
     this.qualityFactor = q === 'low' ? 0.3 : q === 'medium' ? 0.6 : 1;
+    const s = saveManager.load().settings;
+    feelFlags.shake = s.shake;
+    feelFlags.flash = s.flash;
+    feelFlags.floaters = s.floaters;
+    feelFlags.colorblind = s.colorblind;
     this.envGearBoost = 1;
     this.victoryFxTimer = 0;
     this.particles = [];
@@ -778,13 +784,15 @@ export class BattleScene extends Phaser.Scene {
         bolt(g, 2.5, 0xeaf6ff, a);
       },
     });
-    this.effects.push({
-      ttl: 0.14,
-      max: 0.14,
-      render: (g, a) => {
-        g.fillStyle(0xdfeaff, a * 0.16).fillRect(0, PLAY_TOP, GAME_W, PLAY_BOTTOM - PLAY_TOP);
-      },
-    });
+    if (feelFlags.flash) {
+      this.effects.push({
+        ttl: 0.14,
+        max: 0.14,
+        render: (g, a) => {
+          g.fillStyle(0xdfeaff, a * 0.16).fillRect(0, PLAY_TOP, GAME_W, PLAY_BOTTOM - PLAY_TOP);
+        },
+      });
+    }
     this.flashLight(pts[0].x, PLAY_TOP + 140, 'light_l', 0.35);
     audio.play('boom', { volume: 0.1, rate: 0.5 });
   }
@@ -1382,7 +1390,9 @@ export class BattleScene extends Phaser.Scene {
       },
     });
     // additive ground flash
-    this.spawnParticle(x, y, 'flash', color, 0.22, radius * 1.1, { alpha: 0.55 });
+    if (feelFlags.flash) {
+      this.spawnParticle(x, y, 'flash', color, 0.22, radius * 1.1, { alpha: 0.55 });
+    }
     this.flashLight(x, y, radius > 60 ? 'light_l' : 'light_m', 0.22);
   }
 
@@ -1475,7 +1485,7 @@ export class BattleScene extends Phaser.Scene {
       }
     }
     this.explosion(blast.x, blast.y, blast.radius, 0xff8c42);
-    this.cameras.main.shake(120, 0.004);
+    if (feelFlags.shake) this.cameras.main.shake(120, 0.004);
     audio.play('boom', { volume: 0.45 });
   }
 
@@ -1503,6 +1513,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private floatText(x: number, y: number, text: string, color: string): void {
+    if (!feelFlags.floaters) return;
     if (this.floatsActive >= 8) return; // cap concurrent floaters
     this.floatsActive++;
     const t = this.add
