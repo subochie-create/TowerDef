@@ -64,7 +64,23 @@ window.addEventListener('unhandledrejection', (e) =>
   showFatal(String((e as PromiseRejectionEvent).reason?.stack ?? e.reason)),
 );
 
-new Phaser.Game(config);
+let game: Phaser.Game | undefined;
+try {
+  game = new Phaser.Game(config);
+} catch (err) {
+  showFatal(String((err as Error)?.stack ?? err));
+}
+
+// boot watchdog: a stalled boot (dead dependency, half-applied SW cache)
+// presents as a black canvas with no cause; name it instead
+window.setTimeout(() => {
+  if (!game?.isRunning) {
+    showFatal(
+      'Boot stalled: the game loop never started.\n' +
+        'Likely cause: a stale service-worker cache — hard-refresh (Ctrl+Shift+R) or open in a private window.',
+    );
+  }
+}, 10000);
 
 // PWA: register the service worker in production builds (offline play +
 // home-screen install). The dev server is exempt — HMR hates service workers.

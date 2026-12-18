@@ -67,8 +67,7 @@ export class PauseScene extends Phaser.Scene {
       'Restart Map',
       () => {
         // stop the paused battle first, then start a fresh one
-        this.scene.stop('BattleScene');
-        this.scene.start('BattleScene', battleData);
+        this.deferredSwap('BattleScene', battleData);
       },
       { width: 240, height: 44, fontSize: 18, depth: 102 },
     );
@@ -125,14 +124,27 @@ export class PauseScene extends Phaser.Scene {
     });
   }
 
+  /**
+   * Stop the paused battle and start `key` one tick later. Tearing a scene
+   * down inside the pointer dispatch mutates display/input lists the input
+   * manager may still be iterating; a throw there kills the RAF chain with
+   * the tab alive (frozen canvas). Deferring one step keeps the swap out of
+   * the event dispatch.
+   */
+  private deferredSwap(key: string, data?: BattleData): void {
+    this.time.delayedCall(0, () => {
+      this.scene.stop('BattleScene');
+      this.scene.start(key, data);
+    });
+  }
+
   /** First click arms the confirm; second click abandons. */
   private abandonArmed = false;
   private abandonTimer?: Phaser.Time.TimerEvent;
 
   private confirmAbandon(button: UiButton): void {
     if (this.abandonArmed) {
-      this.scene.stop('BattleScene');
-      this.scene.start('MapSelectScene');
+      this.deferredSwap('MapSelectScene');
       return;
     }
     this.abandonArmed = true;
