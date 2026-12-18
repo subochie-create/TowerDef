@@ -36,7 +36,7 @@ describe('findPath (A*)', () => {
     const path = findPath(grid, cellIndex(0, 4, grid.cols), cellIndex(19, 4, grid.cols));
     expect(path).not.toBeNull();
     expect(path![0]).toBe(cellIndex(0, 4, grid.cols));
-    expect(path![path.length - 1]).toBe(cellIndex(19, 4, grid.cols));
+    expect(path![path!.length - 1]).toBe(cellIndex(19, 4, grid.cols));
     // 4-directional straight line = 19 steps
     expect(path!.length).toBe(20);
   });

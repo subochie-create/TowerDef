@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 // Balance model is plain JS (shared with the Node CLI) — no type decls needed.
 import { analyzeMap } from '../scripts/balance-model.mjs';
+import { DIFFS } from '../scripts/balance-constants.mjs';
 import { ENEMIES, MAPS } from '../src/data';
-
-const DIFFS = [
-  { name: 'engineer', hpMult: 1, speedMult: 1, goldMult: 1 },
-  { name: 'master', hpMult: 1.15, speedMult: 1.03, goldMult: 0.95 },
-];
 
 describe('balance model guards (coarse sanity, see scripts/balance-model.mjs)', () => {
   for (const map of MAPS) {
@@ -14,7 +10,7 @@ describe('balance model guards (coarse sanity, see scripts/balance-model.mjs)', 
       it(`map ${map.id} on ${diff.name}: no critical waves`, () => {
         const rows = analyzeMap(map, ENEMIES, diff);
         const critical = rows.filter((r) =>
-          r.flags.some((f) => f.includes('CRITICAL')),
+          r.flags.some((f: string) => f.includes('CRITICAL')),
         );
         expect(critical, JSON.stringify(critical)).toEqual([]);
       });

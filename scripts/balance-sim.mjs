@@ -10,25 +10,12 @@
  */
 import { readFileSync } from 'node:fs';
 import { analyzeMap } from './balance-model.mjs';
+import { DIFFS, MAP_FILES } from './balance-constants.mjs';
 
 // Plain JSON reads (Node can't consume the Vite-style TS/JSON imports).
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
 const ENEMIES = load('../src/data/enemies.json');
-const MAPS = [
-  '01-whistleworks',
-  '02-foundry-floor',
-  '03-aqueduct',
-  '04-skybridge',
-  '05-foundrykings',
-  '06-bastion',
-]
-  .map((m) => load(`../src/data/maps/${m}.json`))
-  .sort((a, b) => a.order - b.order);
-
-const DIFFS = [
-  { name: 'engineer', hpMult: 1, speedMult: 1, goldMult: 1 },
-  { name: 'master', hpMult: 1.3, speedMult: 1.1, goldMult: 0.8 },
-];
+const MAPS = MAP_FILES.map((m) => load(`../src/data/maps/${m}.json`)).sort((a, b) => a.order - b.order);
 
 let criticals = 0;
 

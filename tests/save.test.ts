@@ -61,7 +61,7 @@ describe('SaveManager', () => {
       difficulty: 'engineer',
       completedMaps: ['a'],
     };
-    const migrated = migrate(v1 as ReturnType<typeof defaultSave>);
+    const migrated = migrate(v1 as unknown as ReturnType<typeof defaultSave>);
     expect(migrated.version).toBe(SAVE_VERSION);
     expect(migrated.settings).toEqual({ sfx: 0.7, music: 0.5, quality: 'high', shake: true, flash: true, floaters: true, colorblind: false });
     expect(migrated.bp).toBe(12);

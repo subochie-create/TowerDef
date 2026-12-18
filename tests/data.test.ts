@@ -13,7 +13,6 @@ import {
   codexIdForSpeaker,
   enemyById,
   nodeById,
-  towerById,
 } from '../src/data';
 
 describe('data integrity', () => {
