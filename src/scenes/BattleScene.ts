@@ -3,6 +3,7 @@ import { audio, MUSIC_KEYS } from '../core/AudioManager';
 import { bus } from '../core/bus';
 import { saveManager } from '../core/SaveManager';
 import { feelFlags } from '../core/flags';
+import { showAchievementToast } from '../ui/toast';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
 import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
 import { Rng } from '../core/Rng';
@@ -861,6 +862,7 @@ export class BattleScene extends Phaser.Scene {
       bus.on('gold:changed', () => this.refreshHud()),
       bus.on('integrity:changed', () => this.refreshHud()),
       bus.on('wave:started', () => this.refreshHud()),
+      bus.on('achievement:unlocked', (e) => showAchievementToast(this, e.id)),
     );
     this.events.once('shutdown', () => {
       for (const off of this.unsubs) off();
@@ -2544,7 +2546,12 @@ export class BattleScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
     const stars = won ? starsForRun(this.leaks) : 0;
-    bus.emit('game:over', { won, stars });
+    bus.emit('game:over', {
+      won,
+      stars,
+      leaks: this.leaks,
+      difficulty: this.diff.id,
+    });
     audio.play(won ? 'victory' : 'defeat', { volume: 0.5 });
     this.hud.setNextWave(null);
     this.hud.setIncoming(null);

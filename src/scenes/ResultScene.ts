@@ -6,6 +6,9 @@ import { GAME_W, GAME_H } from '../core/types';
 import { MAPS, beatsFor, mapById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { achievements } from '../core/Achievements';
+import { bus } from '../core/bus';
+import { showAchievementToast } from '../ui/toast';
 
 export interface TowerStat {
   id: string;
@@ -46,7 +49,14 @@ export class ResultScene extends Phaser.Scene {
 
   create(data: ResultData): void {
     const map = mapById.get(data.mapId)!;
+
+    // toast listener first so the refresh below is heard
+    const offToast = bus.on('achievement:unlocked', (e) => showAchievementToast(this, e.id));
+    this.events.once('shutdown', offToast);
+
     this.applyProgress(data);
+    // progress just persisted (stars/completions) — credit derived achievements
+    achievements.refresh(true);
 
     // First victory: play the story outro over the results screen (campaign only)
     if (data.won && !data.endless && map.storyKey) {

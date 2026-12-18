@@ -279,6 +279,12 @@ export interface CodexEntry {
   text: string;
 }
 
+export interface AchievementDef {
+  id: string;
+  title: string;
+  description: string;
+}
+
 // ---------------------------------------------------------------- events
 
 export interface GameEventMap {
@@ -293,5 +299,6 @@ export interface GameEventMap {
   'spell:cast': { spellId: string };
   'perk:offered': { options: PerkDef[] };
   'codex:unlock': { entryId: string };
-  'game:over': { won: boolean; stars: number };
+  'game:over': { won: boolean; stars: number; leaks: number; difficulty: string };
+  'achievement:unlocked': { id: string };
 }

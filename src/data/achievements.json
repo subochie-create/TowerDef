@@ -1,0 +1,15 @@
+[
+  { "id": "first-win", "title": "Hold the Line", "description": "Win your first battle." },
+  { "id": "flawless", "title": "Not a Scratch", "description": "Win a battle without letting a single enemy leak." },
+  { "id": "boss-slayer", "title": "Giant Killer", "description": "Destroy a boss-class clockwork." },
+  { "id": "fortune", "title": "Deep Pockets", "description": "Hold 500 gear at once." },
+  { "id": "master-win", "title": "Master Engineer", "description": "Win a battle on Master difficulty." },
+  { "id": "ironman-win", "title": "One and Done", "description": "Win a battle on Ironman." },
+  { "id": "codex-scholar", "title": "Field Notes", "description": "Discover 15 codex entries." },
+  { "id": "codex-master", "title": "The Whole Story", "description": "Discover every codex entry." },
+  { "id": "campaign", "title": "City Saviour", "description": "Complete the entire campaign." },
+  { "id": "three-star", "title": "Flawless Record", "description": "Earn 3 stars on any map." },
+  { "id": "endless-20", "title": "Long Haul", "description": "Reach wave 20 in Endless mode." },
+  { "id": "endless-40", "title": "Siege Perpetual", "description": "Reach wave 40 in Endless mode." },
+  { "id": "tree-first", "title": "Upgraded", "description": "Buy your first skill-tree node." }
+]

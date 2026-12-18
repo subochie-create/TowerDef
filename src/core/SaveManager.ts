@@ -4,7 +4,7 @@
 import type { DifficultyId } from './Difficulty';
 
 export const SAVE_KEY = 'brasshold-siege-save';
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface SaveSettings {
   /** sfx volume, 0..1 */
@@ -43,6 +43,8 @@ export interface SaveData {
   tutorials: string[];
   /** deepest endless wave reached per map id */
   endlessBest: Record<string, number>;
+  /** unlocked achievement ids */
+  achievements: string[];
   difficulty: DifficultyId;
   /** maps completed at least once, in order finished */
   completedMaps: string[];
@@ -77,6 +79,7 @@ export function defaultSave(): SaveData {
     ironmanUnlocked: false,
     tutorials: [],
     endlessBest: {},
+    achievements: [],
     difficulty: 'engineer',
     completedMaps: [],
     settings: {
@@ -149,6 +152,10 @@ export function migrate(data: SaveData): SaveData {
   if (out.version < 6) {
     // v5 → v6: coach-mark progress + endless personal bests.
     out = { ...out, tutorials: out.tutorials ?? [], endlessBest: out.endlessBest ?? {} };
+  }
+  if (out.version < 7) {
+    // v6 → v7: achievement unlocks.
+    out = { ...out, achievements: out.achievements ?? [] };
   }
   out.version = SAVE_VERSION;
   return out;

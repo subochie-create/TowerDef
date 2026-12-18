@@ -5,6 +5,7 @@ import { SKILL_NODES, SPELLS, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
 import { BRASS, drawGearIcon } from '../ui/panel';
+import { achievements } from '../core/Achievements';
 
 const BRANCHES: { id: SkillBranch; label: string; color: number }[] = [
   { id: 'ordnance', label: 'ORDNANCE', color: 0xe07a3f },
@@ -210,6 +211,9 @@ export class SkillTreeScene extends Phaser.Scene {
         }
       }
     });
+    // credit save-derived achievements (e.g. tree-first); silent — the scene
+    // restarts immediately below, which would tear down a toast.
+    achievements.refresh(false);
     this.scene.restart();
   }
 

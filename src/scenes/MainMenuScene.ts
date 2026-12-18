@@ -4,6 +4,9 @@ import { audio } from '../core/AudioManager';
 import { GAME_W, GAME_H } from '../core/types';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { achievements } from '../core/Achievements';
+import { bus } from '../core/bus';
+import { showAchievementToast } from '../ui/toast';
 
 export class MainMenuScene extends Phaser.Scene {
   constructor() {
@@ -13,6 +16,10 @@ export class MainMenuScene extends Phaser.Scene {
   create(): void {
     // Browsers require a gesture before audio can start — hook the first click.
     this.input.once('pointerdown', () => audio.startMusic());
+
+    // surface achievement unlocks that happen while browsing menus
+    const offToast = bus.on('achievement:unlocked', (e) => showAchievementToast(this, e.id));
+    this.events.once('shutdown', offToast);
 
     // Full-bleed key art when present; otherwise the greybox blueprint fallback.
     const hasArt = this.textures.exists('menu_keyart');
@@ -74,25 +81,30 @@ export class MainMenuScene extends Phaser.Scene {
       .setDepth(2);
 
     const save = saveManager.load();
-    makeButton(this, GAME_W / 2, 396, 'Campaign', () => {
+    const achCount = `${achievements.count()}/${achievements.all().length}`;
+    makeButton(this, GAME_W / 2, 388, 'Campaign', () => {
       this.scene.start('MapSelectScene');
     }, { width: 260, height: 52, fontSize: 22 });
 
-    makeButton(this, GAME_W / 2, 462, 'Skill Tree', () => {
+    makeButton(this, GAME_W / 2, 446, 'Skill Tree', () => {
       this.scene.start('SkillTreeScene');
     }, { width: 260, height: 44, fontSize: 18 });
 
-    makeButton(this, GAME_W / 2, 522, 'Codex', () => {
+    makeButton(this, GAME_W / 2, 498, 'Codex', () => {
       this.scene.start('CodexScene');
     }, { width: 260, height: 44, fontSize: 18 });
 
-    makeButton(this, GAME_W / 2, 582, 'Settings', () => {
+    makeButton(this, GAME_W / 2, 550, `Achievements  ${achCount}`, () => {
+      this.scene.start('AchievementsScene');
+    }, { width: 260, height: 44, fontSize: 18 });
+
+    makeButton(this, GAME_W / 2, 602, 'Settings', () => {
       this.scene.start('SettingsScene');
     }, { width: 260, height: 44, fontSize: 18 });
 
     if (save.bp > 0) {
       this.add
-        .text(GAME_W / 2, 634, `Blueprint Points: ${save.bp}`, {
+        .text(GAME_W / 2, 648, `Blueprint Points: ${save.bp}`, {
           fontFamily: 'monospace',
           fontSize: '15px',
           color: '#8fd6ef',

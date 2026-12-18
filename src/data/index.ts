@@ -3,6 +3,7 @@
  * single typed entry point systems use.
  */
 import type {
+  AchievementDef,
   CodexEntry,
   EnemyDef,
   MapDef,
@@ -32,6 +33,7 @@ import story3Json from './story/act3.json';
 import story4Json from './story/act4.json';
 import story5Json from './story/act5.json';
 import codexJson from './codex.json';
+import achievementsJson from './achievements.json';
 
 export const TOWERS = towersJson as TowerDef[];
 export const ENEMIES = enemiesJson as EnemyDef[];
@@ -39,6 +41,7 @@ export const SPELLS = spellsJson as SpellDef[];
 export const PERKS = perksJson as PerkDef[];
 export const SKILL_NODES = skilltreeJson as SkillNodeDef[];
 export const CODEX = codexJson as CodexEntry[];
+export const ACHIEVEMENTS = achievementsJson as AchievementDef[];
 
 export const MAPS: MapDef[] = (
   [

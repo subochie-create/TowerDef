@@ -123,6 +123,25 @@ describe('SaveManager', () => {
     expect(migrated.endlessBest).toEqual({});
   });
 
+  it('migrates v6 saves by adding the achievements list', () => {
+    const v6 = {
+      ...defaultSave(),
+      version: 6,
+    } as ReturnType<typeof defaultSave>;
+    delete (v6 as Partial<ReturnType<typeof defaultSave>>).achievements;
+    const migrated = migrate(v6);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.achievements).toEqual([]);
+  });
+
+  it('persists unlocked achievements', () => {
+    const sm = new SaveManager(memoryStorage());
+    sm.update((d) => {
+      d.achievements.push('first-win', 'flawless');
+    });
+    expect(sm.load().achievements).toEqual(['first-win', 'flawless']);
+  });
+
   it('reset clears storage', () => {
     const sm = new SaveManager(memoryStorage());
     sm.update((d) => (d.bp = 5));

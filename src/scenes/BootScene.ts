@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { bus } from '../core/bus';
 import { saveManager } from '../core/SaveManager';
+import { achievements } from '../core/Achievements';
 
 /**
  * First scene in the pipeline. Installs global listeners (codex unlocks)
@@ -18,6 +19,9 @@ export class BootScene extends Phaser.Scene {
         if (!save.codex.includes(entryId)) save.codex.push(entryId);
       });
     });
+    // Achievements listen on the same bus; init after the codex listener so
+    // its derived checks see freshly-persisted state.
+    achievements.init();
     this.scene.start('PreloadScene');
   }
 }
