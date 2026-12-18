@@ -38,7 +38,7 @@ export const MODIFIERS: ChallengeModifier[] = [
 ];
 
 export interface DailyChallenge {
-  /** YYYY-MM-DD (local) */
+  /** YYYY-MM-DD (UTC — the rotation boundary for every player) */
   key: string;
   mapId: string;
   difficulty: DifficultyId;

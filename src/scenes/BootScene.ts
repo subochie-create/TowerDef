@@ -14,14 +14,15 @@ export class BootScene extends Phaser.Scene {
 
   create(): void {
     // Persist codex discoveries globally (towers built, enemies seen, spells
-    // cast). BootScene runs once per game load; the unsubscribe keeps a
-    // hypothetical restart from double-writing.
-    const offCodex = bus.on('codex:unlock', ({ entryId }) => {
+    // cast). This listener must outlive BootScene — scene.start() queues a
+    // stop, so a shutdown unsubscribe here would remove the game's only
+    // codex persistence at boot. The handler is idempotent, so re-registration
+    // on a hypothetical restart is harmless.
+    bus.on('codex:unlock', ({ entryId }) => {
       saveManager.update((save) => {
         if (!save.codex.includes(entryId)) save.codex.push(entryId);
       });
     });
-    this.events.once('shutdown', offCodex);
     // Achievements listen on the same bus; init here so unlocks persist from
     // the first scene onwards.
     achievements.init();

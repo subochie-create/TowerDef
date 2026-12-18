@@ -1382,12 +1382,14 @@ export class BattleScene extends Phaser.Scene {
 
     // procedural feedback: recoil pulse + muzzle flash
     if (tower.sprite.active) {
-      // kill any in-flight pulse first: overlapping tweens would ratchet scale
+      // kill any in-flight pulse and RESET to the stored base scale first:
+      // sampling sprite.scale after a kill bakes in the inflated value and
+      // compounds the growth at high fire rates
       this.tweens.killTweensOf(tower.sprite);
-      const baseScale = tower.sprite.scale;
+      tower.sprite.setScale(tower.baseScale);
       this.tweens.add({
         targets: tower.sprite,
-        scale: baseScale * 1.12,
+        scale: tower.baseScale * 1.12,
         duration: 60,
         yoyo: true,
       });

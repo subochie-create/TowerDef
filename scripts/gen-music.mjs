@@ -104,7 +104,7 @@ const PROG_AM = [
   [82.41, 103.83, 123.47],
 ];
 
-const ACTS = [
+export const ACTS = [
   { file: 'music_act1.wav', bpm: 96, transpose: 1.0, seed: 20261217, grit: 1.0, label: 'A minor' },
   { file: 'music_act2.wav', bpm: 88, transpose: 0.8909, seed: 20261218, grit: 1.1, label: 'G minor' },
   { file: 'music_act3.wav', bpm: 104, transpose: 1.1892, seed: 20261219, grit: 1.2, label: 'C minor' },
@@ -112,7 +112,7 @@ const ACTS = [
   { file: 'music_act5.wav', bpm: 122, transpose: 0.7492, seed: 20261221, grit: 1.5, label: 'D minor (finale)' },
 ];
 
-function renderAct(act) {
+export function renderAct(act) {
   const rand = mulberry32(act.seed);
   const noise = (durSec) => {
     const n = Math.round(durSec * SR);
@@ -222,11 +222,16 @@ function renderAct(act) {
   return { mix, seconds: N / SR };
 }
 
-for (const act of ACTS) {
-  const { mix, seconds } = renderAct(act);
-  writeFileSync(join(OUT_DIR, act.file), encodeWav(mix));
-  console.log(
-    `${act.file}  ${seconds.toFixed(1)}s  (${act.bpm} BPM, ${act.label})`,
-  );
+// main entry guard: importing this module (e.g. from tests) must not write
+// files or exit the process
+const isMain = process.argv[1] === fileURLToPath(import.meta.url);
+if (isMain) {
+  for (const act of ACTS) {
+    const { mix, seconds } = renderAct(act);
+    writeFileSync(join(OUT_DIR, act.file), encodeWav(mix));
+    console.log(
+      `${act.file}  ${seconds.toFixed(1)}s  (${act.bpm} BPM, ${act.label})`,
+    );
+  }
+  console.log(`\nWrote ${ACTS.length} act loops to public/assets/audio/`);
 }
-console.log(`\nWrote ${ACTS.length} act loops to public/assets/audio/`);

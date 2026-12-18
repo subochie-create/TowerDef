@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CODEX, MAPS, SPELLS, STORY, TOWERS, codexIdForSpeaker } from '../src/data';
 
@@ -40,6 +41,17 @@ describe('codex reachability', () => {
 
     const missing = CODEX.filter((c) => !reachable.has(c.id)).map((c) => c.id);
     expect(missing).toEqual([]);
+  });
+
+  it('lore emitters are wired into the scene sources', () => {
+    // the reachable-set test above pins the DATA side; this pins the emit
+    // side, so deleting an emitter (which silently re-locks codex-master)
+    // fails here
+    const result = readFileSync('src/scenes/ResultScene.ts', 'utf8');
+    const battle = readFileSync('src/scenes/BattleScene.ts', 'utf8');
+    expect(result).toContain("entryId: 'lore-brasshold'");
+    expect(result).toContain("entryId: 'lore-bastion'");
+    expect(battle).toContain("entryId: 'lore-engine'");
   });
 
   it('tower and character entries line up with their data lists', () => {

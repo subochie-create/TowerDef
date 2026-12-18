@@ -28,12 +28,14 @@ describe('balance constants stay in sync', () => {
     expect(eng!.goldMult).toBe(DIFFICULTIES.engineer.gold);
   });
 
-  it('CLI covers every campaign map', () => {
+  it('CLI covers every campaign map (exact id bijection)', () => {
     expect(MAP_FILES).toHaveLength(MAPS.length);
-    for (const file of MAP_FILES) {
-      // file names carry act prefixes/suffixes (02-foundry-floor → foundry)
-      expect(MAPS.some((m) => file.includes(m.id))).toBe(true);
-    }
+    const fileIds = MAP_FILES.map((file) => {
+      const map = JSON.parse(readFileSync(`src/data/maps/${file}.json`, 'utf8')) as { id: string };
+      return map.id;
+    });
+    // sorted comparison catches swaps as well as omissions
+    expect([...fileIds].sort()).toEqual(MAPS.map((m) => m.id).sort());
   });
 
   it('balance CLI imports the shared constants (no private copy)', () => {

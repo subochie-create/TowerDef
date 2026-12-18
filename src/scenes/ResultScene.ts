@@ -177,8 +177,10 @@ export class ResultScene extends Phaser.Scene {
         }
       }, { width: 150, height: 46, fontSize: 18 });
     } else {
+      // note sits above the button row: at row height it collided with the
+      // re-centred Map Select button
       this.add
-        .text(GAME_W / 2 - 200, y, 'Ironman: no retries', {
+        .text(GAME_W / 2, y - 44, 'Ironman: no retries', {
           fontFamily: 'monospace',
           fontSize: '13px',
           color: '#5a6884',

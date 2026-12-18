@@ -27,6 +27,8 @@ export class Tower {
 
   tier = 0;
   invested: number;
+  /** Uniform sprite scale at construction; recoil pulses reset to this. */
+  readonly baseScale: number = 1;
   targeting: TargetingMode = 'first';
   cooldown = 0;
   /** shots fired this battle — drives the battle-wear scorch mark */
@@ -67,10 +69,11 @@ export class Tower {
     // generated art is full-color (no tint); procedural fallbacks are
     // grayscale and get tinted to the faction color
     this.tinted = !scene.textures.exists(`tower-${def.id}-t0`);
+    this.baseScale = 40 / scene.textures.get(texture).getSourceImage().width;
     this.sprite = scene.add
       .image(x, y, texture)
       .setTint(this.tinted ? def.color : 0xffffff)
-      .setScale(40 / scene.textures.get(texture).getSourceImage().width)
+      .setScale(this.baseScale)
       .setDepth(5)
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);

@@ -1,7 +1,7 @@
 import { bus } from './bus';
 import { saveManager } from './SaveManager';
 import { ACHIEVEMENTS, CODEX, MAPS, enemyById } from '../data';
-import type { AchievementDef } from './types';
+import type { AchievementDef, GameEventMap } from './types';
 
 /**
  * Achievement tracking. A few are event-driven (battle outcomes, boss kills,
@@ -33,7 +33,7 @@ class Achievements {
     this.refresh(false);
   }
 
-  private onGameOver(e: { won: boolean; leaks: number; difficulty: string }): void {
+  private onGameOver(e: GameEventMap['game:over']): void {
     if (!e.won) return;
     this.unlock('first-win', true);
     if (e.leaks === 0) this.unlock('flawless', true);
