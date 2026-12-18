@@ -45,7 +45,7 @@ campaign maps. Attribution is appreciated but not required by CC0.
 | Asset | Source | License |
 | --- | --- | --- |
 | Sound effects (`public/assets/audio/*.wav`) | Synthesized by `scripts/gen-audio.mjs` (this repo) | MIT — same as project |
-| Music loop (`public/assets/audio/music.wav`) | Synthesized by `scripts/gen-music.mjs` (this repo) — 20s seamless A-minor industrial loop | MIT — same as project |
+| Music loops (`public/assets/audio/music_act1..4.wav`) | Synthesized by `scripts/gen-music.mjs` (this repo) — one seamless industrial loop per campaign act (96/88/104/112 BPM, varied keys & grit), selected by map act | MIT — same as project |
 | Fallback textures (procedural towers/enemies, effects) | Generated at runtime in `src/scenes/PreloadScene.ts`; used only when a generated-pack texture is missing | MIT — same as project |
 | Fonts | System monospace stack (no font files shipped) | n/a |
 

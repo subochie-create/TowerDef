@@ -88,11 +88,46 @@ const seq = (notes, dur, opts) =>
 
 const SFX = {
   click: tone(1400, 0.03, { vol: 0.3, decay: 3 }),
-  shoot: tone(900, 0.07, { glideTo: 320, vol: 0.4, decay: 2.5 }),
   hit: tone(220, 0.05, { type: 'noise', vol: 0.3, decay: 3 }),
   boom: cat(
     tone(64, 0.45, { type: 'sine', vol: 0.85, decay: 3.5 }),
     tone(130, 0.3, { type: 'noise', vol: 0.4, decay: 5 }),
+  ),
+  // per-tower fire voices (stage D)
+  fire_rivet: cat(
+    tone(1150, 0.045, { glideTo: 480, vol: 0.34, decay: 3 }),
+    tone(300, 0.03, { type: 'noise', vol: 0.18, decay: 4 }),
+  ),
+  fire_cannon: cat(
+    tone(95, 0.22, { type: 'sine', vol: 0.7, decay: 4 }),
+    tone(190, 0.1, { type: 'noise', vol: 0.3, decay: 5 }),
+  ),
+  fire_arc: cat(
+    tone(1900, 0.08, { glideTo: 320, vol: 0.28, decay: 3 }),
+    tone(2600, 0.04, { type: 'noise', vol: 0.16, decay: 5 }),
+  ),
+  fire_cryo: cat(
+    tone(2300, 0.09, { glideTo: 1100, type: 'sine', vol: 0.16, decay: 3 }),
+    tone(900, 0.14, { type: 'noise', vol: 0.12, decay: 4 }),
+  ),
+  fire_chem: cat(
+    tone(520, 0.07, { glideTo: 940, type: 'saw', vol: 0.26, decay: 3 }),
+    tone(310, 0.05, { type: 'sine', vol: 0.2, decay: 4 }),
+  ),
+  fire_longbarrel: cat(
+    tone(2100, 0.045, { glideTo: 210, vol: 0.36, decay: 3 }),
+    tone(120, 0.14, { type: 'sine', vol: 0.45, decay: 4 }),
+  ),
+  fire_flak: cat(
+    tone(150, 0.1, { type: 'sine', vol: 0.55, decay: 3.5 }),
+    tone(420, 0.05, { type: 'noise', vol: 0.25, decay: 4 }),
+  ),
+  // boss entrance sting (banner + slow-mo)
+  boss: cat(
+    tone(55, 0.5, { type: 'sine', vol: 0.8, decay: 2.5 }),
+    tone(110, 0.35, { type: 'saw', vol: 0.35, decay: 3 }),
+    gap(0.02),
+    tone(82.4, 0.4, { type: 'saw', vol: 0.4, decay: 3 }),
   ),
   place: cat(tone(185, 0.05, { vol: 0.5 }), gap(0.03), tone(245, 0.07, { vol: 0.5, decay: 3 })),
   sell: tone(700, 0.12, { glideTo: 340, vol: 0.4 }),

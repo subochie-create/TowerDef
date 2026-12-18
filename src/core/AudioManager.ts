@@ -10,6 +10,32 @@ export interface PlayOptions {
   throttleMs?: number;
 }
 
+/** All sfx keys the game expects (must match public/assets/audio/*.wav). */
+export const SFX_KEYS = [
+  'click',
+  'hit',
+  'boom',
+  'fire_rivet',
+  'fire_cannon',
+  'fire_arc',
+  'fire_cryo',
+  'fire_chem',
+  'fire_longbarrel',
+  'fire_flak',
+  'boss',
+  'place',
+  'sell',
+  'upgrade',
+  'leak',
+  'wave',
+  'cast',
+  'victory',
+  'defeat',
+] as const;
+
+/** Music keys — one loop per campaign act (scripts/gen-music.mjs). */
+export const MUSIC_KEYS = ['music_act1', 'music_act2', 'music_act3', 'music_act4'] as const;
+
 /**
  * Thin wrapper over Phaser's sound manager with:
  * - user volumes from the save (settings.sfx / settings.music)
@@ -22,6 +48,7 @@ class AudioManager {
   private keys = new Set<string>();
   private musicKeys = new Set<string>();
   private lastPlayed = new Map<string, number>();
+  private musicKey: string = MUSIC_KEYS[0];
   private sfxVolume = 0.7;
   private musicVolume = 0.5;
 
@@ -58,8 +85,8 @@ class AudioManager {
     // acceptable while the player is fiddling with a slider in Settings).
     if (!this.sound) return;
     this.sound.stopAll();
-    if (this.musicVolume > 0 && this.musicKeys.has('music')) {
-      this.sound.play('music', { loop: true, volume: this.musicVolume });
+    if (this.musicVolume > 0 && this.musicKeys.has(this.musicKey)) {
+      this.sound.play(this.musicKey, { loop: true, volume: this.musicVolume });
     }
   }
 
@@ -80,35 +107,29 @@ class AudioManager {
   }
 
   /** Start the looping music track (call from a user gesture for autoplay policies). */
-  startMusic(): void {
-    if (!this.sound || !this.musicKeys.has('music') || this.musicVolume <= 0) return;
-    if (this.sound.isPlaying('music')) return;
+  startMusic(key: string = MUSIC_KEYS[0]): void {
+    if (!this.sound || !this.musicKeys.has(key) || this.musicVolume <= 0) return;
+    if (this.sound.isPlaying(key)) return;
+    this.musicKey = key;
     try {
-      this.sound.play('music', { loop: true, volume: this.musicVolume });
+      this.sound.play(key, { loop: true, volume: this.musicVolume });
     } catch {
       // Blocked until first gesture — the caller retries on the next one.
     }
+  }
+
+  /** Switch the looping track (per-act music); no-op when already playing. */
+  playMusic(key: string): void {
+    if (!this.sound || !this.musicKeys.has(key) || this.musicVolume <= 0) return;
+    if (this.musicKey === key && this.sound.isPlaying(key)) return;
+    try {
+      this.sound.stopByKey(this.musicKey);
+    } catch {
+      // never crash on blocked audio
+    }
+    this.startMusic(key);
   }
 }
 
 /** App-wide singleton (init'd from PreloadScene). */
 export const audio = new AudioManager();
-
-/** All sfx keys the game expects (must match public/assets/audio/*.wav). */
-export const SFX_KEYS = [
-  'click',
-  'shoot',
-  'hit',
-  'boom',
-  'place',
-  'sell',
-  'upgrade',
-  'leak',
-  'wave',
-  'cast',
-  'victory',
-  'defeat',
-] as const;
-
-/** Music keys (public/assets/audio/music.wav — scripts/gen-music.mjs). */
-export const MUSIC_KEYS = ['music'] as const;

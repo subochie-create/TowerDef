@@ -264,6 +264,8 @@ export class BattleScene extends Phaser.Scene {
 
     // per-map atmosphere: soot grading + ambient field + light pools
     const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
+    const act = Math.min(4, Math.max(1, this.map.act ?? 1));
+    audio.playMusic(`music_act${act}`);
     this.add
       .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha)
       .setDepth(16);
@@ -1179,7 +1181,10 @@ export class BattleScene extends Phaser.Scene {
     const def = enemyById.get(enemyId);
     if (!def) return;
     bus.emit('codex:unlock', { entryId: `enemy-${def.id}` });
-    if (def.boss && !this.gameOver) this.showBanner(def.name);
+    if (def.boss && !this.gameOver) {
+      this.showBanner(def.name);
+      audio.play('boss', { volume: 0.5 });
+    }
 
     let track: WaypointPath;
     if (this.map.type === 'fixed') {
@@ -1238,7 +1243,7 @@ export class BattleScene extends Phaser.Scene {
   // ------------------------------------------------------------------ firing
 
   private fire(tower: Tower, target: Enemy): void {
-    audio.play('shoot', {
+    audio.play(`fire_${tower.def.id}`, {
       volume: 0.08,
       throttleMs: 45,
       rate: 0.9 + Math.random() * 0.2,
