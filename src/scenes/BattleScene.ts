@@ -39,6 +39,7 @@ import {
 } from '../pathing/GridPath';
 import { WaypointPath } from '../pathing/WaypointPath';
 import { WaveDirector } from '../waves/WaveDirector';
+import { generateEndlessWaves } from '../waves/endless';
 import { Hud } from '../ui/Hud';
 import { SelectionPanel } from '../ui/SelectionPanel';
 import { TowerPanel } from '../ui/TowerPanel';
@@ -92,6 +93,8 @@ export interface BattleData {
   midBeatId?: string;
   /** live snapshot for the pause overlay (not used when starting a battle) */
   stats?: RunStats;
+  /** endless/survival mode: generated scaling waves instead of the campaign list */
+  endless?: boolean;
 }
 
 const INTERMISSION = 4;
@@ -100,6 +103,8 @@ const PREP_GOLD = 220;
 export class BattleScene extends Phaser.Scene {
   private map!: MapDef;
   private diff!: DifficultyMods;
+  /** endless/survival mode flag (generated waves, no campaign story beats) */
+  private endless = false;
   private mods: TreeModifiers = ZERO_MODIFIERS;
 
   private tracks: WaypointPath[] = [];
@@ -231,6 +236,7 @@ export class BattleScene extends Phaser.Scene {
     this.mods = data.mods ?? ZERO_MODIFIERS;
     this.unlockedSpells = data.unlockedSpells ?? [];
     this.midBeatId = data.midBeatId;
+    this.endless = !!data.endless;
   }
 
   create(): void {
@@ -269,7 +275,8 @@ export class BattleScene extends Phaser.Scene {
     }
     const entryCount =
       this.map.type === 'fixed' ? this.tracks.length : this.grid!.entries.length;
-    this.director = new WaveDirector(this.map.waves, entryCount);
+    const waves = this.endless ? generateEndlessWaves(this.map) : this.map.waves;
+    this.director = new WaveDirector(waves, entryCount);
 
     // --- economy ----------------------------------------------------------
     this.gold = Math.round(PREP_GOLD * this.diff.gold) + this.mods.startGold;
@@ -1236,7 +1243,8 @@ export class BattleScene extends Phaser.Scene {
         track = new WaypointPath([start, ...route]);
       }
     }
-    this.enemies.push(new Enemy(this, def, track, this.diff.hp, this.diff.speed));
+    const waveHp = this.director.currentWave?.hpMult ?? 1;
+    this.enemies.push(new Enemy(this, def, track, this.diff.hp * waveHp, this.diff.speed));
 
     // portal discharge: ring + steam at the spawn point
     const pp = this.portalPos(entryIndex);
@@ -2505,8 +2513,8 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
 
-    // mid-battle story beat, shown once at the halfway wave
-    if (this.midBeatId && waveNumber === this.midWave && !this.midShown) {
+    // mid-battle story beat, shown once at the halfway wave (campaign only)
+    if (this.midBeatId && !this.endless && waveNumber === this.midWave && !this.midShown) {
       this.midShown = true;
       this.scene.pause();
       this.scene.launch('DialogueScene', { beatId: this.midBeatId, resume: true });
@@ -2553,6 +2561,20 @@ export class BattleScene extends Phaser.Scene {
         ease: 'Sine.easeIn',
       });
     }
+    // endless: persist the personal best + award BP for waves survived
+    const endlessInfo = { bestWave: 0, best: 0, bp: 0, newBest: false };
+    if (this.endless) {
+      const bestWave = won ? this.director.totalWaves : Math.max(0, this.director.waveIndex + 1);
+      saveManager.update((save) => {
+        const prev = save.endlessBest[this.map.id] ?? 0;
+        endlessInfo.newBest = bestWave > prev;
+        if (endlessInfo.newBest) save.endlessBest[this.map.id] = bestWave;
+        endlessInfo.bestWave = bestWave;
+        endlessInfo.best = Math.max(prev, bestWave);
+        endlessInfo.bp = Math.floor(bestWave / 4);
+        save.bp += endlessInfo.bp;
+      });
+    }
     this.time.delayedCall(won ? 1800 : 2100, () => {
       this.scene.start('ResultScene', {
         mapId: this.map.id,
@@ -2560,6 +2582,8 @@ export class BattleScene extends Phaser.Scene {
         won,
         stars,
         leaks: this.leaks,
+        endless: this.endless,
+        endlessInfo: this.endless ? endlessInfo : undefined,
         goldEarned: Math.round(this.goldEarned),
         integrity: Math.max(0, Math.round(this.integrity)),
         maxIntegrity: this.maxIntegrity,

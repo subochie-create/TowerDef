@@ -110,6 +110,19 @@ describe('SaveManager', () => {
     });
   });
 
+  it('migrates v5 saves by adding tutorials + endless bests', () => {
+    const v5 = {
+      ...defaultSave(),
+      version: 5,
+    } as ReturnType<typeof defaultSave>;
+    delete (v5 as Partial<ReturnType<typeof defaultSave>>).tutorials;
+    delete (v5 as Partial<ReturnType<typeof defaultSave>>).endlessBest;
+    const migrated = migrate(v5);
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.tutorials).toEqual([]);
+    expect(migrated.endlessBest).toEqual({});
+  });
+
   it('reset clears storage', () => {
     const sm = new SaveManager(memoryStorage());
     sm.update((d) => (d.bp = 5));

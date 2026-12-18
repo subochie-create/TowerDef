@@ -41,6 +41,8 @@ export interface SaveData {
   ironmanUnlocked: boolean;
   /** tutorial/coach-mark ids already shown */
   tutorials: string[];
+  /** deepest endless wave reached per map id */
+  endlessBest: Record<string, number>;
   difficulty: DifficultyId;
   /** maps completed at least once, in order finished */
   completedMaps: string[];
@@ -74,6 +76,7 @@ export function defaultSave(): SaveData {
     seenStories: [],
     ironmanUnlocked: false,
     tutorials: [],
+    endlessBest: {},
     difficulty: 'engineer',
     completedMaps: [],
     settings: {
@@ -144,8 +147,8 @@ export function migrate(data: SaveData): SaveData {
     };
   }
   if (out.version < 6) {
-    // v5 → v6: coach-mark progress list.
-    out = { ...out, tutorials: out.tutorials ?? [] };
+    // v5 → v6: coach-mark progress + endless personal bests.
+    out = { ...out, tutorials: out.tutorials ?? [], endlessBest: out.endlessBest ?? {} };
   }
   out.version = SAVE_VERSION;
   return out;

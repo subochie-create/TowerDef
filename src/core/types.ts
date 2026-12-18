@@ -150,6 +150,8 @@ export interface WaveDef {
   groups: WaveGroup[];
   /** gold awarded on completion (before multipliers) */
   reward: number;
+  /** per-wave enemy hp multiplier (endless mode; absent = 1) */
+  hpMult?: number;
 }
 
 export interface MapAtmosphere {

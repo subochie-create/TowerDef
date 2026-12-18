@@ -14,12 +14,22 @@ export interface TowerStat {
   damage: number;
 }
 
+export interface EndlessInfo {
+  bestWave: number;
+  best: number;
+  bp: number;
+  newBest: boolean;
+}
+
 export interface ResultData {
   mapId: string;
   difficulty: DifficultyId;
   won: boolean;
   stars: number;
   leaks: number;
+  /** endless/survival run (no campaign stars; personal-best focus) */
+  endless?: boolean;
+  endlessInfo?: EndlessInfo;
   /** run summary fields (optional so older callers still typecheck) */
   goldEarned?: number;
   integrity?: number;
@@ -38,8 +48,8 @@ export class ResultScene extends Phaser.Scene {
     const map = mapById.get(data.mapId)!;
     this.applyProgress(data);
 
-    // First victory: play the story outro over the results screen
-    if (data.won && map.storyKey) {
+    // First victory: play the story outro over the results screen (campaign only)
+    if (data.won && !data.endless && map.storyKey) {
       const beats = beatsFor(map.storyKey);
       const outro = beats[beats.length - 1];
       const save = saveManager.load();
@@ -51,8 +61,15 @@ export class ResultScene extends Phaser.Scene {
     drawBlueprintBackground(this);
     drawBrassFrame(this, GAME_W / 2, GAME_H / 2, GAME_W - 28, GAME_H - 28, 1);
 
+    const titleText = data.endless
+      ? data.won
+        ? 'SURVIVED'
+        : 'OVERRUN'
+      : data.won
+        ? 'VICTORY'
+        : 'DEFEAT';
     const title = this.add
-      .text(GAME_W / 2, 96, data.won ? 'VICTORY' : 'DEFEAT', {
+      .text(GAME_W / 2, 96, titleText, {
         fontFamily: 'monospace',
         fontSize: '52px',
         color: data.won ? '#6ab04c' : '#eb4d5b',
@@ -63,8 +80,11 @@ export class ResultScene extends Phaser.Scene {
       .setScale(1.25);
     this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 380, ease: 'Cubic.easeOut' });
 
+    const subText = data.endless
+      ? `${map.name} — Endless siege`
+      : `${map.name} — ${map.waves.length} waves`;
     const sub = this.add
-      .text(GAME_W / 2, 152, `${map.name} — ${map.waves.length} waves`, {
+      .text(GAME_W / 2, 152, subText, {
         fontFamily: 'monospace',
         fontSize: '17px',
         color: '#8292b0',
@@ -74,7 +94,9 @@ export class ResultScene extends Phaser.Scene {
       .setAlpha(0);
     this.tweens.add({ targets: sub, alpha: 1, delay: 200, duration: 300 });
 
-    if (data.won) {
+    if (data.endless) {
+      this.renderEndless(data);
+    } else if (data.won) {
       this.renderStars(data.stars);
       this.renderBpRollup(data.leaks);
     } else {
@@ -89,13 +111,14 @@ export class ResultScene extends Phaser.Scene {
     }
 
     // run summary: stat strip + top damage contributors
-    this.renderSummary(data, data.won ? 330 : 300);
+    this.renderSummary(data, data.endless || data.won ? 330 : 300);
 
     const y = GAME_H - 96;
     makeButton(this, GAME_W / 2 - 200, y, 'Retry', () => {
       this.scene.start('BattleScene', {
         mapId: data.mapId,
         difficulty: data.difficulty,
+        endless: data.endless,
       });
     }, { width: 150, height: 46, fontSize: 18 });
     makeButton(this, GAME_W / 2, y, 'Map Select', () => {
@@ -172,6 +195,57 @@ export class ResultScene extends Phaser.Scene {
         label.setText(`Leaks: ${leaks}   ·   Blueprint Points: +${Math.round(proxy.v)}`);
       },
     });
+  }
+
+  /** Endless banner: waves reached, personal best, and BP earned. */
+  private renderEndless(data: ResultData): void {
+    const info = data.endlessInfo;
+    const reached = info?.bestWave ?? data.wavesCleared ?? 0;
+    const best = info?.best ?? reached;
+    const bp = info?.bp ?? 0;
+
+    const big = this.add
+      .text(GAME_W / 2, 214, `WAVE ${reached}`, {
+        fontFamily: 'monospace',
+        fontSize: '40px',
+        color: '#d9a441',
+      })
+      .setOrigin(0.5)
+      .setDepth(1)
+      .setAlpha(0)
+      .setScale(0.8);
+    this.tweens.add({ targets: big, alpha: 1, scale: 1, delay: 300, duration: 360, ease: 'Back.easeOut' });
+
+    this.add
+      .text(GAME_W / 2, 258, `Personal best: wave ${best}`, {
+        fontFamily: 'monospace',
+        fontSize: '16px',
+        color: info?.newBest ? '#6ab04c' : '#8292b0',
+      })
+      .setOrigin(0.5)
+      .setDepth(1);
+
+    if (info?.newBest) {
+      this.add
+        .text(GAME_W / 2, 282, 'NEW RECORD', {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#6ab04c',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
+    }
+
+    if (bp > 0) {
+      this.add
+        .text(GAME_W / 2, info?.newBest ? 306 : 282, `Blueprint Points: +${bp}`, {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#6fc3df',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
+    }
   }
 
   /** Stat strip + top damage contributors, faded in as a block. */
@@ -298,6 +372,9 @@ export class ResultScene extends Phaser.Scene {
    * Returns true when this was a first clear.
    */
   private applyProgress(data: ResultData): boolean {
+    // endless runs persist their own best/BP in BattleScene.endGame; no
+    // campaign stars, completions, or BP here.
+    if (data.endless) return false;
     if (!data.won) return false;
     const before = saveManager.load();
     const firstClear = !before.completedMaps.includes(data.mapId);

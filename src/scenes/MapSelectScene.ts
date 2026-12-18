@@ -57,7 +57,14 @@ export class MapSelectScene extends Phaser.Scene {
       const prev = i > 0 ? MAPS[i - 1] : null;
       const unlocked = !prev || completed.has(prev.id);
       const y = 142 + i * 86;
-      this.renderMapCard(map, y, unlocked, save.stars[map.id] ?? 0);
+      this.renderMapCard(
+        map,
+        y,
+        unlocked,
+        save.stars[map.id] ?? 0,
+        completed.has(map.id),
+        save.endlessBest[map.id] ?? 0,
+      );
     });
 
     const bpText = this.add
@@ -94,6 +101,8 @@ export class MapSelectScene extends Phaser.Scene {
     y: number,
     unlocked: boolean,
     stars: number,
+    isCompleted: boolean,
+    endlessBest: number,
   ): void {
     const w = 900;
     const h = 76;
@@ -116,8 +125,14 @@ export class MapSelectScene extends Phaser.Scene {
       .setDepth(2);
 
     // info line under the name, left column — clear of the button lane
+    const infoBits = [
+      `Act ${map.act}`,
+      map.type === 'fixed' ? 'fixed path' : 'open field',
+      `${map.waves.length} waves`,
+    ];
+    if (isCompleted && endlessBest > 0) infoBits.push(`endless best: ${endlessBest}`);
     this.add
-      .text(x - w / 2 + 20, y + 26, `Act ${map.act} · ${map.type === 'fixed' ? 'fixed path' : 'open field'} · ${map.waves.length} waves`, {
+      .text(x - w / 2 + 20, y + 26, infoBits.join(' · '), {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#8292b0',
@@ -145,6 +160,15 @@ export class MapSelectScene extends Phaser.Scene {
       .setDepth(2);
 
     if (unlocked) {
+      // endless mode unlocks once the map has been cleared
+      if (isCompleted) {
+        makeButton(this, x + w / 2 - 166, y + h - 26, 'ENDLESS', () => this.startEndless(map.id), {
+          width: 96,
+          height: 40,
+          fontSize: 14,
+          bg: 0x3a3560,
+        });
+      }
       makeButton(this, x + w / 2 - 62, y + h - 26, 'DEFEND', () => this.startMap(map.id), {
         width: 96,
         height: 40,
@@ -193,5 +217,20 @@ export class MapSelectScene extends Phaser.Scene {
       return;
     }
     this.scene.start('BattleScene', battleData);
+  }
+
+  /** Endless/survival run on a completed map: no story interlude. */
+  private startEndless(mapId: string): void {
+    const save = saveManager.load();
+    const mods = computeModifiers(
+      save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
+    );
+    this.scene.start('BattleScene', {
+      mapId,
+      difficulty: this.difficulty,
+      mods,
+      unlockedSpells: save.unlockedSpells,
+      endless: true,
+    });
   }
 }
