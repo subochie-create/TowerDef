@@ -87,6 +87,52 @@ export class CodexScene extends Phaser.Scene {
     });
   }
 
+  private plateObjects: Phaser.GameObjects.GameObject[] = [];
+
+  /** Full-screen plate viewer for discovered lore entries. */
+  private openPlate(title: string, text: string, plateKey: string): void {
+    this.closePlate();
+    const objs: Phaser.GameObjects.GameObject[] = [];
+    objs.push(
+      this.add
+        .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x000000, 0.82)
+        .setDepth(70),
+      // 640×400 source at 1.25× → 800×500, spanning y 50..550
+      this.add.image(GAME_W / 2, 300, plateKey).setScale(1.25).setDepth(71),
+      this.add
+        .text(GAME_W / 2, 42, title, {
+          fontFamily: 'monospace',
+          fontSize: '22px',
+          color: '#d9a441',
+        })
+        .setOrigin(0.5)
+        .setDepth(71),
+      this.add
+        .text(GAME_W / 2, 578, text, {
+          fontFamily: 'monospace',
+          fontSize: '13px',
+          color: '#aeb9d0',
+          wordWrap: { width: 800 },
+          align: 'center',
+        })
+        .setOrigin(0.5, 0)
+        .setDepth(71),
+    );
+    const close = makeButton(this, GAME_W / 2, GAME_H - 34, 'Close', () => this.closePlate(), {
+      width: 140,
+      height: 38,
+      fontSize: 15,
+      depth: 72,
+    });
+    objs.push(close.bg, close.label);
+    this.plateObjects = objs;
+  }
+
+  private closePlate(): void {
+    for (const o of this.plateObjects) o.destroy();
+    this.plateObjects = [];
+  }
+
   private renderCard(
     entry: { id: string; title: string; text: string; category: string },
     unlocked: boolean,
@@ -102,10 +148,26 @@ export class CodexScene extends Phaser.Scene {
     };
     const color = categoryColors[entry.category] ?? 0x8292b0;
 
-    this.add
+    const card = this.add
       .rectangle(x + CARD_W / 2, y + CARD_H / 2, CARD_W, CARD_H, 0x1b2333, 1)
       .setStrokeStyle(1, unlocked ? color : 0x232c40, unlocked ? 0.8 : 0.6)
       .setDepth(1);
+
+    // discovered lore entries open the illustrated plate overlay
+    const plateKey =
+      entry.category === 'lore' && unlocked ? `lore_${entry.id.slice('lore-'.length)}` : null;
+    if (plateKey && this.textures.exists(plateKey)) {
+      card.setInteractive({ useHandCursor: true });
+      card.on('pointerdown', () => this.openPlate(entry.title, entry.text, plateKey));
+      this.add
+        .text(x + CARD_W - 10, y + CARD_H - 8, 'view plate ⧉', {
+          fontFamily: 'monospace',
+          fontSize: '9px',
+          color: '#5a6884',
+        })
+        .setOrigin(1, 1)
+        .setDepth(2);
+    }
 
     // character entries show their dialogue portrait on the right
     const portraitKey = entry.category === 'character' ? PORTRAIT_KEYS[entry.title] : undefined;

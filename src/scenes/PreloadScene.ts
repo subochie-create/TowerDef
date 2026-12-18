@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
-import { ENEMIES, SPELLS, TOWERS } from '../data';
+import { CODEX, ENEMIES, SPELLS, TOWERS } from '../data';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../art/config';
 
 /**
@@ -52,6 +52,13 @@ export class PreloadScene extends Phaser.Scene {
     for (let act = 1; act <= 5; act++) {
       this.load.image(`keyart_act${act}`, `assets/art/keyart_act${act}.png`);
       this.load.image(`outro_act${act}`, `assets/art/outro_act${act}.png`);
+    }
+    for (const entry of CODEX) {
+      // lore plates live behind the codex's lore entries (dash → underscore)
+      if (entry.category === 'lore') {
+        const slug = entry.id.slice('lore-'.length);
+        this.load.image(`lore_${slug}`, `assets/art/lore_${slug}.png`);
+      }
     }
     for (const key of Object.values(MAP_TILES)) {
       this.load.image(key, `assets/art/${key}.png`);
