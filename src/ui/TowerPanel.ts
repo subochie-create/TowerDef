@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { TowerDef } from '../core/types';
-import { GAME_W, GAME_H } from '../core/types';
+import { GAME_W, GAME_H, PLAY_TOP } from '../core/types';
 import { drawBrassFrame, drawGearIcon } from './panel';
 
 export interface TowerPanelCallbacks {
@@ -22,6 +22,8 @@ export class TowerPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly iconG: Phaser.GameObjects.Graphics;
   private readonly buttons = new Map<string, TowerButton>();
+  private readonly cancelBg: Phaser.GameObjects.Rectangle;
+  private readonly cancelLabel: Phaser.GameObjects.Text;
   private selectedId: string | null = null;
   private gold = 0;
   private costOf: (id: string) => number;
@@ -94,6 +96,31 @@ export class TowerPanel {
 
       this.buttons.set(def.id, { id: def.id, bg, icon, name, cost, hotkey });
     });
+
+    // ✕ cancel — visible only while a card is selected. Touch devices have
+    // no right-click or ESC, so placement needs an explicit way out.
+    const cancelX = GAME_W - 36;
+    const cancelY = PLAY_TOP / 2;
+    this.cancelBg = scene.add
+      .rectangle(cancelX, cancelY, 36, 36, 0x2a3550, 1)
+      .setStrokeStyle(1, 0x4a5878, 1)
+      .setDepth(63)
+      .setVisible(false)
+      .setInteractive({
+        useHandCursor: true,
+        hitArea: new Phaser.Geom.Rectangle(-4, -4, 44, 44),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      });
+    this.cancelLabel = scene.add
+      .text(cancelX, cancelY, '✕', {
+        fontFamily: 'monospace',
+        fontSize: '18px',
+        color: '#eb4d5b',
+      })
+      .setOrigin(0.5)
+      .setDepth(64)
+      .setVisible(false);
+    this.cancelBg.on('pointerdown', () => cb.onCancel());
   }
 
   setSelected(id: string | null): void {
@@ -115,6 +142,9 @@ export class TowerPanel {
   }
 
   private refreshStyles(): void {
+    const showCancel = this.selectedId !== null;
+    this.cancelBg.setVisible(showCancel);
+    this.cancelLabel.setVisible(showCancel);
     for (const btn of this.buttons.values()) {
       const affordable = this.gold >= this.costOf(btn.id);
       const selected = this.selectedId === btn.id;
@@ -132,6 +162,8 @@ export class TowerPanel {
   destroy(): void {
     this.bg.destroy();
     this.iconG.destroy();
+    this.cancelBg.destroy();
+    this.cancelLabel.destroy();
     for (const btn of this.buttons.values()) {
       btn.bg.destroy();
       btn.icon.destroy();

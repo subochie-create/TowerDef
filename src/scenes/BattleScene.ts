@@ -937,6 +937,20 @@ export class BattleScene extends Phaser.Scene {
       else this.deselect();
     });
 
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (this.gameOver || this.perkOffer || this.revealing) return;
+      // Drag-and-drop from the bottom panel — the gesture mobile players
+      // expect: press starts on a card/spell slot, release lands on the
+      // field. Plain taps are already handled by pointerdown above.
+      if (pointer.downY <= PLAY_BOTTOM) return;
+      if (this.isOverUi(pointer.x, pointer.y)) return;
+      if (this.targetingSpell) {
+        this.castSpell(this.targetingSpell, pointer.x, pointer.y);
+        return;
+      }
+      if (this.placingId) this.tryPlace(pointer.x, pointer.y);
+    });
+
     const kb = this.input.keyboard!;
     const NUM_KEY_NAMES = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'] as const;
     TOWERS.forEach((def, i) => {
@@ -990,12 +1004,6 @@ export class BattleScene extends Phaser.Scene {
 
   private startPlacement(id: string): void {
     if (this.gameOver) return;
-    // re-tapping the selected card cancels placement — touch devices have
-    // no right-click or ESC to fall back on
-    if (this.placingId === id) {
-      this.cancelPlacement();
-      return;
-    }
     this.deselect();
     this.placingId = id;
     this.towerPanel.setSelected(id);
@@ -1008,6 +1016,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private updateGhost(x: number, y: number): void {
+    this.ghostFlashId++;
     this.ghost.clear();
     if (this.targetingSpell) {
       const r = this.spellRadius(this.targetingSpell);
@@ -1075,12 +1084,12 @@ export class BattleScene extends Phaser.Scene {
     const def = towerById.get(this.placingId!)!;
     const cost = towerCost(def.buildCost, this.mods);
     if (this.gold < cost) {
-      this.flashGhost();
+      this.flashGhostAt(x, y);
       return;
     }
     const spot = this.snapPlacement(x, y);
     if (!spot || !this.canPlaceAt(spot.x, spot.y, spot.cell)) {
-      this.flashGhost();
+      this.flashGhostAt(x, y);
       return;
     }
 
@@ -1109,9 +1118,24 @@ export class BattleScene extends Phaser.Scene {
     this.updateGhost(x, y);
   }
 
+  /** Bumped on every ghost redraw; invalidates pending flash clears. */
+  private ghostFlashId = 0;
+
   private flashGhost(): void {
     this.ghost.clear();
     this.ghost.fillStyle(0xeb4d5b, 0.35).fillRect(0, PLAY_TOP, GAME_W, 6);
+  }
+
+  /** Red box at the rejected tap point — obvious on phones where the thin
+   *  top bar alone is easy to miss. Cleared shortly unless redrawn. */
+  private flashGhostAt(x: number, y: number): void {
+    this.flashGhost();
+    this.ghost.fillStyle(0xeb4d5b, 0.3).fillRect(x - 20, y - 20, 40, 40);
+    this.ghost.lineStyle(2, 0xeb4d5b, 0.9).strokeRect(x - 21, y - 21, 42, 42);
+    const id = ++this.ghostFlashId;
+    this.time.delayedCall(450, () => {
+      if (this.ghostFlashId === id) this.ghost.clear();
+    });
   }
 
   /** Open maps: towers change the maze — recompute every ground enemy's route. */
