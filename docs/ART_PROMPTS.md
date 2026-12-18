@@ -348,4 +348,60 @@ portraits 112 px, key art 1280×720, act/outro sheets 1280×720, lore plates
 4. UI kit (panel/frame/button/dialogue/HUD/trophy/badges).
 5. Story pass: outro illustrations (5) → lore plates (3).
 6. Optional: FX sheets.
-7. Hand assets over; integration + re-grading + one commit per family.
+7. Composition pack (§18): decals + landmarks, after the story pass.
+8. Hand assets over; integration + re-grading + one commit per family.
+
+## 18. Composition pack (P6 slice 2): ground decals & top-down landmarks
+
+Level-composition pass (VISUAL_PLAN P6): break tile monotony with seeded
+ground decals and give each map focal landmark anchors. Everything here ships
+behind `textures.exists` guards with procedural fallbacks (canvas-noise decals,
+vector landmarks in the existing decoration style), so painted art is an
+upgrade, never a blocker. Two rules above all:
+
+- **Viewpoint:** strict top-down orthographic like all in-world scenery (§2).
+  Standing signs/billboards are excluded on purpose — they do not read from
+  above.
+- **Restraint:** these sit *under* units and grading. Muted, low-saturation,
+  no value brighter than mid-grey except one small accent per landmark; the
+  engine adds contact shadows, so **no cast shadows** in the art.
+
+### 18.1 Ground decals (6 × 256×256, RGBA, transparent)
+
+One irregular stain each, centered, soft feathered edges, **no bounding
+shape or container**, no highlights. In-game: 64–160 px, alpha 0.5–0.8,
+seeded placement with per-instance rotate/scale. Post-processing: keep smooth
+alpha — do **not** palette-quantize decals (banding ruins soft stains).
+
+| File | Subject clause |
+| --- | --- |
+| `decal_oil` | `irregular oil stain with a faint rainbow-sheen edge, deep brown-black, glossy center` |
+| `decal_soot` | `irregular soot scorch mark, matte charcoal black, feathered smoke-like edges` |
+| `decal_rust` | `patchy rust bloom on iron, orange-brown flake texture, irregular blob with flaked edges` |
+| `decal_grease` | `gear-grease smear, dark olive-black with dragged streak texture, one direction` |
+| `decal_scrape` | `worn metal scrape where top paint is removed, pale grey streaks over a darker ground tone` |
+| `decal_coolant` | `small puddle of coolant in a floor depression, pale green sheen, soft irregular outline` |
+
+### 18.2 Top-down landmarks (6 × 256×256, RGBA, transparent)
+
+Scenery props that read as silhouettes at ~120–160 px on screen. Riveted
+brass/iron/patina palette (§3); at most one small ember or signal-green accent
+per piece. Non-blocking decoration in-game; placed off-track by seed.
+
+| File | Subject clause |
+| --- | --- |
+| `landmark_tank` | `circular riveted iron water tank seen from above, brass banding rings, central hatch wheel, narrow catwalk ring around the rim` |
+| `landmark_crane` | `gantry crane from above: long brass boom arm over a dark iron base plate with counterweight block and small cab` |
+| `landmark_pipes` | `cluster of three parallel riveted steam pipes of different diameters with flanges and two valve wheels, running diagonally` |
+| `landmark_hopper` | `square riveted coal hopper from above with conical top and a small spilled coal pile at one corner` |
+| `landmark_gears` | `cluster of three large stopped gears lying in a yard, mixed brass and iron, soot settled in the teeth` |
+| `landmark_vents` | `row of three steam vent stacks from above, brass caps with side outlets, soot rings around the bases` |
+
+### 18.3 Vertical slice & order
+
+1. Generate `decal_oil` + `landmark_tank` first; review both against their
+   procedural fallbacks in-game (grading, darkness, tile contrast) before the
+   rest.
+2. Then the remaining four of each family, same thread, hero image attached.
+3. Post-process per §15: decals downscale only (smooth alpha); landmarks
+   downscale + optional light quantize.
