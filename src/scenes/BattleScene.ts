@@ -26,7 +26,7 @@ import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
 import { BRASS, drawBrassFrame } from '../ui/panel';
-import { GROUND_KEYS, MAP_TILES, GRADING_ALPHA, GRADING_COLOR } from '../art/config';
+import { GROUND_KEYS, MAP_TILES, GRADING_ALPHA, GRADING_COLOR, PATH_STYLES, DEFAULT_PATH_STYLE } from '../art/config';
 import {
   cellCenter,
   cellIndex,
@@ -534,8 +534,33 @@ export class BattleScene extends Phaser.Scene {
   private drawFixedMap(): void {
     const g = this.add.graphics().setDepth(0);
     const w = this.map.pathWidth;
+    const style = PATH_STYLES[this.map.id] ?? DEFAULT_PATH_STYLE;
+
     for (const path of this.map.paths) {
-      // brass railway: ballast, sleepers, twin rails
+      // worn, embedded trail: soft sunken edge → trail body → lighter wear
+      // centre → faint metallic rail accent. Rounded at the waypoints so the
+      // corners blend instead of showing hard miter joints.
+      g.lineStyle(w + 12, style.edge, 0.5);
+      for (let i = 1; i < path.length; i++) {
+        g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
+      }
+      g.fillStyle(style.edge, 0.5);
+      for (const p of path) g.fillCircle(p.x, p.y, (w + 12) / 2);
+
+      g.lineStyle(w, style.body, 1);
+      for (let i = 1; i < path.length; i++) {
+        g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
+      }
+      g.fillStyle(style.body, 1);
+      for (const p of path) g.fillCircle(p.x, p.y, w / 2);
+
+      g.lineStyle(w * 0.46, style.wear, 0.4);
+      for (let i = 1; i < path.length; i++) {
+        g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
+      }
+
+      const off = w * 0.24;
+      g.lineStyle(2, style.rail, 0.55);
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1];
         const b = path[i];
@@ -543,32 +568,15 @@ export class BattleScene extends Phaser.Scene {
         const dy = b.y - a.y;
         const len = Math.hypot(dx, dy);
         if (len === 0) continue;
-        const ux = dx / len;
-        const uy = dy / len;
-        const px = -uy;
-        const py = ux;
-
-        g.lineStyle(w, 0x241a12, 1);
-        g.lineBetween(a.x, a.y, b.x, b.y);
-
-        g.lineStyle(6, 0x4a3626, 1);
-        for (let d = 10; d < len; d += 26) {
-          const cx = a.x + ux * d;
-          const cy = a.y + uy * d;
-          g.lineBetween(
-            cx - px * w * 0.36,
-            cy - py * w * 0.36,
-            cx + px * w * 0.36,
-            cy + py * w * 0.36,
-          );
-        }
-
-        const off = w * 0.26;
-        g.lineStyle(3, 0xb08d57, 0.95);
+        const px = -dy / len;
+        const py = dx / len;
         g.lineBetween(a.x + px * off, a.y + py * off, b.x + px * off, b.y + py * off);
         g.lineBetween(a.x - px * off, a.y - py * off, b.x - px * off, b.y - py * off);
       }
-      // spawn & exit markers
+    }
+
+    // spawn & exit markers
+    for (const path of this.map.paths) {
       const start = path[0];
       const end = path[path.length - 1];
       g.fillStyle(0x6ab04c, 0.9);
