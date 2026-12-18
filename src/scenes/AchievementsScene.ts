@@ -67,14 +67,21 @@ export class AchievementsScene extends Phaser.Scene {
       .setStrokeStyle(1, unlocked ? 0xd9a441 : 0x232c40, unlocked ? 0.9 : 0.6)
       .setDepth(1);
 
-    // status mark
-    this.add
-      .text(x + 14, y + CARD_H / 2, unlocked ? '🏆' : '🔒', {
-        fontSize: unlocked ? '22px' : '18px',
-      })
-      .setOrigin(0.5)
-      .setDepth(2)
-      .setAlpha(unlocked ? 1 : 0.5);
+    // status mark: generated trophy when available, emoji fallback
+    if (unlocked && this.textures.exists('ui_trophy')) {
+      this.add
+        .image(x + 14, y + CARD_H / 2, 'ui_trophy')
+        .setScale(28 / 64)
+        .setDepth(2);
+    } else {
+      this.add
+        .text(x + 14, y + CARD_H / 2, unlocked ? '🏆' : '🔒', {
+          fontSize: unlocked ? '22px' : '18px',
+        })
+        .setOrigin(0.5)
+        .setDepth(2)
+        .setAlpha(unlocked ? 1 : 0.5);
+    }
 
     this.add
       .text(x + 40, y + 12, title, {

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
-import { CODEX, ENEMIES, SPELLS, TOWERS } from '../data';
+import { CODEX, ENEMIES, MAPS, SPELLS, TOWERS } from '../data';
+import { DIFFICULTIES } from '../core/Difficulty';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../art/config';
 
 /**
@@ -59,6 +60,13 @@ export class PreloadScene extends Phaser.Scene {
         const slug = entry.id.slice('lore-'.length);
         this.load.image(`lore_${slug}`, `assets/art/lore_${slug}.png`);
       }
+    }
+    for (const map of MAPS) {
+      this.load.image(`thumb_${map.id}`, `assets/art/thumb_${map.id}.png`);
+    }
+    this.load.image('ui_trophy', 'assets/art/ui_trophy.png');
+    for (const id of Object.keys(DIFFICULTIES)) {
+      this.load.image(`ui_difficulty_${id}`, `assets/art/ui_difficulty_${id}.png`);
     }
     for (const key of Object.values(MAP_TILES)) {
       this.load.image(key, `assets/art/${key}.png`);

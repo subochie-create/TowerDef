@@ -9,6 +9,7 @@ import { makeButton } from '../ui/Button';
 
 export class MapSelectScene extends Phaser.Scene {
   private difficulty: DifficultyId = 'engineer';
+  private badge?: Phaser.GameObjects.Image;
 
   constructor() {
     super('MapSelectScene');
@@ -108,6 +109,16 @@ export class MapSelectScene extends Phaser.Scene {
     const d = DIFFICULTIES[this.difficulty];
     name.setText(d.label.toUpperCase());
     desc.setText(d.description);
+    // brass badge left of the mode name
+    const badgeKey = `ui_difficulty_${this.difficulty}`;
+    if (this.textures.exists(badgeKey)) {
+      if (!this.badge) {
+        this.badge = this.add.image(GAME_W / 2 - 96, 86, badgeKey).setDepth(2);
+      } else {
+        this.badge.setTexture(badgeKey).setVisible(true);
+      }
+      this.badge.setScale(28 / 64);
+    }
   }
 
   private renderMapCard(
@@ -122,6 +133,17 @@ export class MapSelectScene extends Phaser.Scene {
     const h = 62;
     const x = GAME_W / 2;
 
+    // thumbnail emblem at the card's left; the text column shifts when present
+    const thumbKey = `thumb_${map.id}`;
+    const hasThumb = this.textures.exists(thumbKey);
+    const embW = hasThumb ? 96 : 0;
+    if (hasThumb) {
+      this.add
+        .image(x - w / 2 + 8 + 43, y + h / 2, thumbKey)
+        .setScale(52 / 160)
+        .setDepth(2);
+    }
+
     this.add
       .rectangle(x, y + h / 2, w, h, unlocked ? 0x1b2333 : 0x141a26, 1)
       .setStrokeStyle(1, unlocked ? 0x3a4664 : 0x232c40, 1)
@@ -129,7 +151,7 @@ export class MapSelectScene extends Phaser.Scene {
 
     const starText = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     this.add
-      .text(x - w / 2 + 20, y + 3, `${map.order}. ${map.name}`, {
+      .text(x - w / 2 + 20 + embW, y + 3, `${map.order}. ${map.name}`, {
         fontFamily: 'monospace',
         fontSize: '16px',
         color: unlocked ? '#eaf6f6' : '#4a5878',
@@ -145,7 +167,7 @@ export class MapSelectScene extends Phaser.Scene {
     ];
     if (isCompleted && endlessBest > 0) infoBits.push(`endless best: ${endlessBest}`);
     this.add
-      .text(x - w / 2 + 20, y + 20, infoBits.join(' · '), {
+      .text(x - w / 2 + 20 + embW, y + 20, infoBits.join(' · '), {
         fontFamily: 'monospace',
         fontSize: '10px',
         color: '#8292b0',
@@ -154,11 +176,11 @@ export class MapSelectScene extends Phaser.Scene {
       .setDepth(2);
 
     this.add
-      .text(x - w / 2 + 20, y + 31, map.description, {
+      .text(x - w / 2 + 20 + embW, y + 31, map.description, {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: unlocked ? '#8292b0' : '#3a4664',
-        wordWrap: { width: w - 420 },
+        wordWrap: { width: w - 420 - embW },
       })
       .setOrigin(0, 0)
       .setDepth(2);

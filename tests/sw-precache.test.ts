@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MUSIC_KEYS, SFX_KEYS } from '../src/core/AudioManager';
-import { CODEX, ENEMIES, SPELLS, TOWERS } from '../src/data';
+import { CODEX, ENEMIES, MAPS, SPELLS, TOWERS } from '../src/data';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../src/art/config';
+import { DIFFICULTIES } from '../src/core/Difficulty';
 
 /**
  * Review finding m18: the service-worker precache list is stamped at build
@@ -43,6 +44,13 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
     }
     for (const entry of CODEX.filter((c) => c.category === 'lore')) {
       expected.add(`assets/art/lore_${entry.id.slice('lore-'.length)}.png`);
+    }
+    for (const map of MAPS) {
+      expected.add(`assets/art/thumb_${map.id}.png`);
+    }
+    expected.add('assets/art/ui_trophy.png');
+    for (const id of Object.keys(DIFFICULTIES)) {
+      expected.add(`assets/art/ui_difficulty_${id}.png`);
     }
     for (const key of Object.values(MAP_TILES)) expected.add(`assets/art/${key}.png`);
     for (const key of Object.values(PORTRAIT_KEYS)) expected.add(`assets/art/${key}.png`);
