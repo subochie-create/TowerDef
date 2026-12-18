@@ -169,10 +169,12 @@ export class CodexScene extends Phaser.Scene {
         .setDepth(2);
     }
 
-    // character entries show their dialogue portrait on the right
-    const portraitKey = entry.category === 'character' ? PORTRAIT_KEYS[entry.title] : undefined;
+    // character entries show their dialogue portrait on the right — only
+    // once discovered (locked cards were wearing portraits before)
+    const portraitKey =
+      entry.category === 'character' && unlocked ? PORTRAIT_KEYS[entry.title] : undefined;
     const hasPortrait = !!portraitKey && this.textures.exists(portraitKey);
-    const textW = hasPortrait ? CARD_W - 92 : CARD_W - 20;
+    const textW = hasPortrait ? CARD_W - 70 : CARD_W - 20;
 
     this.add
       .text(x + 10, y + 8, unlocked ? entry.title : '???', {
@@ -183,21 +185,38 @@ export class CodexScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setDepth(2);
 
-    this.add
-      .text(x + 10, y + 30, unlocked ? entry.text : 'Keep fighting to discover this entry.', {
+    // body fits the card: shrink the font while it overflows the body area,
+    // then clamp at a word boundary as a last resort (long bios used to run
+    // out of the 78px card and paint over the row below)
+    const maxH = CARD_H - 32;
+    const body = this.add
+      .text(x + 10, y + 28, unlocked ? entry.text : 'Keep fighting to discover this entry.', {
         fontFamily: 'monospace',
         fontSize: '10px',
-        color: unlocked ? '#8292b0' : '#2a3550',
+        color: unlocked ? '#8292b0' : '#3d4a66',
         wordWrap: { width: textW },
       })
       .setOrigin(0, 0)
       .setDepth(2);
+    let fs = 10;
+    while (fs > 8 && body.height > maxH) {
+      fs -= 1;
+      body.setFontSize(fs);
+    }
+    if (unlocked && body.height > maxH) {
+      const charsPerLine = Math.max(10, Math.floor(textW / (fs * 0.6)));
+      const maxLines = Math.max(1, Math.floor(maxH / (fs * 1.2)));
+      let cut = entry.text.slice(0, charsPerLine * maxLines - 1);
+      const sp = cut.lastIndexOf(' ');
+      if (sp > 20) cut = cut.slice(0, sp);
+      body.setText(`${cut}…`);
+    }
 
     if (hasPortrait) {
-      // 112px source scaled to a 62px thumbnail, right-aligned in the card
+      // 112px source scaled to a 44px thumbnail, right-aligned in the card
       this.add
-        .image(x + CARD_W - 40, y + CARD_H / 2, portraitKey!)
-        .setScale(62 / 112)
+        .image(x + CARD_W - 32, y + CARD_H / 2, portraitKey!)
+        .setScale(44 / 112)
         .setDepth(2);
     }
   }
