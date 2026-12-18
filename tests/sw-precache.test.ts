@@ -57,6 +57,12 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
     for (const k of ['tank', 'crane', 'pipes', 'hopper', 'gears', 'vents']) {
       expected.add(`assets/art/landmark_${k}.png`);
     }
+    expected.add('assets/art/ui_panel.png');
+    expected.add('assets/art/ui_gauge.png');
+    expected.add('assets/art/ui_portrait_frame.png');
+    for (const s of ['owned', 'buyable', 'locked']) {
+      expected.add(`assets/art/ui_gear_${s}.png`);
+    }
     for (const id of Object.keys(DIFFICULTIES)) {
       expected.add(`assets/art/ui_difficulty_${id}.png`);
     }

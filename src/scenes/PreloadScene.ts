@@ -75,6 +75,14 @@ export class PreloadScene extends Phaser.Scene {
     for (const k of ['tank', 'crane', 'pipes', 'hopper', 'gears', 'vents']) {
       this.load.image(`landmark_${k}`, `assets/art/landmark_${k}.png`);
     }
+    // UI kit sheets (ART_PROMPTS §9): panel 9-slice, gauge face, portrait
+    // frame, skill-tree gear node states
+    this.load.image('ui_panel', 'assets/art/ui_panel.png');
+    this.load.image('ui_gauge', 'assets/art/ui_gauge.png');
+    this.load.image('ui_portrait_frame', 'assets/art/ui_portrait_frame.png');
+    for (const s of ['owned', 'buyable', 'locked']) {
+      this.load.image(`ui_gear_${s}`, `assets/art/ui_gear_${s}.png`);
+    }
     // derived frame: the skin cropped to its dial band (drops the outer
     // border rows, keeps ring margin) so it scales to the exact HUD bar
     // height with dial faces wide enough to carry ink numerals

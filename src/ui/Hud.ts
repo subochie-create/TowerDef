@@ -26,9 +26,11 @@ const DIAL_GOLD_INK = '#6b4d0e';
 export class Hud {
   private readonly scene: Phaser.Scene;
   private readonly bg: Phaser.GameObjects.Rectangle;
-  private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice;
   private readonly goldText: Phaser.GameObjects.Text;
   private readonly gaugeG: Phaser.GameObjects.Graphics;
+  /** painted gauge face (ui_gauge) when the kit sheet is present */
+  private readonly gaugeImg?: Phaser.GameObjects.Image;
   private readonly integrityText: Phaser.GameObjects.Text;
   private readonly waveText: Phaser.GameObjects.Text;
   private readonly nextBtn: UiButton;
@@ -75,6 +77,14 @@ export class Hud {
       )
       .setOrigin(hasStrip ? 0.5 : 0, 0.5)
       .setDepth(61);
+    // painted gauge face beneath the procedural arcs + needle (created
+    // first so the graphics layer draws on top of it)
+    if (scene.textures.exists('ui_gauge')) {
+      this.gaugeImg = scene.add
+        .image(GAUGE_X, PLAY_TOP / 2, 'ui_gauge')
+        .setScale(44 / 128)
+        .setDepth(61);
+    }
     this.gaugeG = scene.add.graphics().setDepth(61);
     this.integrityText = scene.add
       .text(
@@ -177,9 +187,11 @@ export class Hud {
       return;
     }
     const cx = GAUGE_X;
-    // dial
-    g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
-    g.lineStyle(2, BRASS, 1).strokeCircle(cx, cy, GAUGE_R + 3);
+    if (!this.gaugeImg) {
+      // dial (procedural face; the painted face replaces this entirely)
+      g.fillStyle(0x1b2333, 1).fillCircle(cx, cy, GAUGE_R + 3);
+      g.lineStyle(2, BRASS, 1).strokeCircle(cx, cy, GAUGE_R + 3);
+    }
     for (const [z0, z1, color] of zones) {
       g.lineStyle(3.5, color, 0.9);
       g.beginPath();
@@ -305,6 +317,7 @@ export class Hud {
     this.plaque?.destroy();
     this.goldText.destroy();
     this.gaugeG.destroy();
+    this.gaugeImg?.destroy();
     this.integrityText.destroy();
     this.waveText.destroy();
     this.nextBtn.destroy();

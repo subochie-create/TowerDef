@@ -22,7 +22,7 @@ interface TowerButton {
 export class TowerPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly iconG: Phaser.GameObjects.Graphics;
-  private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice;
   private readonly buttons = new Map<string, TowerButton>();
   private readonly cancelBg: Phaser.GameObjects.Rectangle;
   private readonly cancelLabel: Phaser.GameObjects.Text;

@@ -25,7 +25,16 @@ export function drawBrassFrame(
   h: number,
   depth: number,
   opts: BrassFrameOpts = {},
-): Phaser.GameObjects.Graphics {
+): Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice {
+  // texture-backed 9-slice when the kit sheet is present (ART_PROMPTS §9):
+  // corners stay fixed, edges stretch — the procedural vector frame stays
+  // as the fallback for every caller
+  if (scene.textures.exists('ui_panel')) {
+    return scene.add
+      .nineslice(cx, cy, 'ui_panel', undefined, 34, 34, 34, 34, w, h)
+      .setDepth(depth)
+      .setAlpha(opts.alpha ?? 1);
+  }
   const g = scene.add.graphics().setDepth(depth);
   const a = opts.alpha ?? 1;
   const x = cx - w / 2;

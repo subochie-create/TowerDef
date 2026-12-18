@@ -22,7 +22,7 @@ const BTN_Y_SELL = 98;
 /** Right-side panel for the selected tower: stats, upgrade, sell, targeting. */
 export class SelectionPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
-  private readonly frame: Phaser.GameObjects.Graphics;
+  private readonly frame: Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice;
   private readonly title: Phaser.GameObjects.Text;
   private readonly tierText: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
@@ -36,7 +36,8 @@ export class SelectionPanel {
       .rectangle(PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 0x11151f, 0.95)
       .setDepth(60)
       .setVisible(false);
-    this.frame = drawBrassFrame(scene, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 60).setVisible(false);
+    this.frame = drawBrassFrame(scene, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 60);
+    this.frame.setVisible(false);
 
     // name left + tier chip right: one 17px title line overflowed the panel
     // for "Clockwork Workshop · Tier 3"

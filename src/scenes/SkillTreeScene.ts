@@ -142,15 +142,23 @@ export class SkillTreeScene extends Phaser.Scene {
     const alpha = isOwned || available ? 1 : 0.55;
     bg.setAlpha(alpha);
 
-    // gear badge: green = owned, brass = buyable, dim = locked
-    drawGearIcon(
-      icons,
-      cx - CARD_W / 2 + 20,
-      top + 18,
-      7,
-      isOwned ? 0x6ab04c : available ? BRASS : 0x2a3550,
-      alpha,
-    );
+    // gear badge: green = owned, brass = buyable, dim = locked; the painted
+    // node icons take over when the kit sheet is present
+    const badgeX = cx - CARD_W / 2 + 20;
+    const badgeY = top + 18;
+    const gearKey = isOwned ? 'ui_gear_owned' : available ? 'ui_gear_buyable' : 'ui_gear_locked';
+    if (this.textures.exists(gearKey)) {
+      this.add.image(badgeX, badgeY, gearKey).setScale(16 / 64).setDepth(2).setAlpha(alpha);
+    } else {
+      drawGearIcon(
+        icons,
+        badgeX,
+        badgeY,
+        7,
+        isOwned ? 0x6ab04c : available ? BRASS : 0x2a3550,
+        alpha,
+      );
+    }
 
     this.add
       .text(cx - CARD_W / 2 + 34, top + 10, node.name, {

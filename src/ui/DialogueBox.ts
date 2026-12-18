@@ -34,11 +34,11 @@ export class DialogueBox {
   private finished = false;
 
   private readonly bg?: Phaser.GameObjects.Rectangle;
-  private readonly frame?: Phaser.GameObjects.Graphics;
+  private readonly frame?: Phaser.GameObjects.Graphics | Phaser.GameObjects.NineSlice;
   private readonly spot: Phaser.GameObjects.Graphics;
   private readonly titleText: Phaser.GameObjects.Text;
   private readonly portrait: Phaser.GameObjects.Rectangle;
-  private readonly portraitFrame: Phaser.GameObjects.Graphics;
+  private readonly portraitFrame: Phaser.GameObjects.GameObject;
   private readonly portraitArt: Phaser.GameObjects.Graphics;
   private readonly portraitImg?: Phaser.GameObjects.Image;
   private readonly speakerText: Phaser.GameObjects.Text;
@@ -91,9 +91,17 @@ export class DialogueBox {
     this.portrait = scene.add
       .rectangle(this.px, this.py, 56, 56, 0x0c0f16, 1)
       .setDepth(121);
-    this.portraitFrame = drawBrassFrame(scene, this.px, this.py, 60, 60, 121, {
-      rivets: false,
-    });
+    if (scene.textures.exists('ui_portrait_frame')) {
+      // painted frame designed around the 112px portrait chip (60px chip here)
+      this.portraitFrame = scene.add
+        .image(this.px, this.py, 'ui_portrait_frame')
+        .setScale(60 / 112)
+        .setDepth(121);
+    } else {
+      this.portraitFrame = drawBrassFrame(scene, this.px, this.py, 60, 60, 121, {
+        rivets: false,
+      });
+    }
     this.portraitArt = scene.add.graphics().setDepth(121);
     // painted portrait from the generated pack when available
     const firstKey = PORTRAIT_KEYS[this.opts.lines[0]?.speaker ?? ''];
