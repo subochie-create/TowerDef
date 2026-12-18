@@ -49,6 +49,10 @@ export class PreloadScene extends Phaser.Scene {
     for (const def of SPELLS) {
       this.load.image(`spell_${def.id}`, `assets/art/spell_${def.id}.png`);
     }
+    for (let act = 1; act <= 5; act++) {
+      this.load.image(`keyart_act${act}`, `assets/art/keyart_act${act}.png`);
+      this.load.image(`outro_act${act}`, `assets/art/outro_act${act}.png`);
+    }
     for (const key of Object.values(MAP_TILES)) {
       this.load.image(key, `assets/art/${key}.png`);
     }

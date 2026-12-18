@@ -1,9 +1,21 @@
 import Phaser from 'phaser';
 import { bus } from '../core/bus';
 import type { DialogueLine } from '../core/types';
-import { beatById, codexIdForSpeaker } from '../data';
+import { GAME_W, GAME_H } from '../core/types';
+import { MAPS, STORY, beatById, codexIdForSpeaker } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { DialogueBox } from '../ui/DialogueBox';
+
+/** Campaign act for a story beat (via its map's storyKey), for backdrops. */
+function actForBeat(beatId: string | undefined): number | null {
+  if (!beatId) return null;
+  for (const [key, beats] of Object.entries(STORY)) {
+    if (beats.some((b) => b.id === beatId)) {
+      return MAPS.find((m) => m.storyKey === key)?.act ?? null;
+    }
+  }
+  return null;
+}
 
 export interface DialogueSceneData {
   /** story beat id (lines come from data) */
@@ -40,9 +52,20 @@ export class DialogueScene extends Phaser.Scene {
   }
 
   create(data: DialogueSceneData): void {
-    // translucent when a battle is paused underneath, opaque otherwise
+    // act backdrop: key art for interludes/act cards, the outro illustration
+    // for post-battle outros (overlay:true is only ever launched from
+    // ResultScene). Mid-battle beats keep the paused battle visible.
+    const act = actForBeat(data.beatId);
+    const bgKey =
+      act === null ? null : data.overlay ? `outro_act${act}` : `keyart_act${act}`;
+    const hasBg = !!bgKey && this.textures.exists(bgKey);
+    if (hasBg) {
+      this.add.image(GAME_W / 2, GAME_H / 2, bgKey!).setDepth(118);
+    }
+    // translucent when a battle is paused underneath, otherwise a readable
+    // wash over the backdrop
     this.add
-      .rectangle(640, 360, 1280, 720, 0x000000, data.resume ? 0.45 : 0.92)
+      .rectangle(640, 360, 1280, 720, 0x000000, data.resume ? 0.45 : hasBg ? 0.62 : 0.92)
       .setDepth(119);
 
     const beat = data.beatId ? beatById(data.beatId) : undefined;

@@ -37,6 +37,10 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
     for (const def of SPELLS) {
       expected.add(`assets/art/spell_${def.id}.png`);
     }
+    for (let act = 1; act <= 5; act++) {
+      expected.add(`assets/art/keyart_act${act}.png`);
+      expected.add(`assets/art/outro_act${act}.png`);
+    }
     for (const key of Object.values(MAP_TILES)) expected.add(`assets/art/${key}.png`);
     for (const key of Object.values(PORTRAIT_KEYS)) expected.add(`assets/art/${key}.png`);
     expected.add('assets/art/menu_keyart.png');
