@@ -157,10 +157,22 @@ export class ResultScene extends Phaser.Scene {
           unlockedSpells: save.unlockedSpells,
         });
       } else {
+        const save = saveManager.load();
+        // re-arm the player's current build so retries keep their spells and
+        // skill-tree modifiers (same contract as the daily branch above)
+        const mods = computeModifiers(
+          save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
+        );
+        const beats = beatsFor(mapById.get(data.mapId)?.storyKey);
         this.scene.start('BattleScene', {
           mapId: data.mapId,
           difficulty: data.difficulty,
           endless: data.endless,
+          mods,
+          unlockedSpells: save.unlockedSpells,
+          // only stories with a dedicated mid beat (3+) have one; beats[1]
+          // is the outro on 2-beat stories
+          midBeatId: beats.length >= 3 ? beats[1]?.id : undefined,
         });
       }
     }, { width: 150, height: 46, fontSize: 18 });

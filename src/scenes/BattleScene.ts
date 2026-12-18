@@ -113,6 +113,8 @@ export class BattleScene extends Phaser.Scene {
   private endless = false;
   /** daily-challenge date key, forwarded to the results screen */
   private dailyKey: string | undefined;
+  /** the payload this battle was started with, for faithful pause/restart */
+  private startData: BattleData | null = null;
   private mods: TreeModifiers = ZERO_MODIFIERS;
 
   private tracks: WaypointPath[] = [];
@@ -246,6 +248,7 @@ export class BattleScene extends Phaser.Scene {
     this.midBeatId = data.midBeatId;
     this.endless = !!data.endless;
     this.dailyKey = data.dailyKey;
+    this.startData = data;
     // daily challenge: layer the modifier stack on top of the base difficulty
     if (data.challenge) {
       const c = data.challenge;
@@ -1967,10 +1970,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.scene.pause();
     this.scene.launch('PauseScene', {
-      mapId: this.map.id,
-      difficulty: this.diff.id,
-      mods: this.mods,
-      unlockedSpells: this.unlockedSpells,
+      // forward the original run payload verbatim (endless/challenge/dailyKey/
+      // midBeatId included) so Restart Map reproduces the same run mode
+      ...this.startData,
       stats: {
         wave: Math.min(this.director.waveIndex + 1, this.director.totalWaves),
         totalWaves: this.director.totalWaves,

@@ -12,12 +12,10 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create(data: PauseData): void {
-    const battleData: BattleData = {
-      mapId: data.mapId,
-      difficulty: data.difficulty,
-      mods: data.mods,
-      unlockedSpells: data.unlockedSpells,
-    };
+    // restart must reproduce the exact run mode (endless/daily/challenge/
+    // midBeatId), so forward everything except the pause snapshot
+    const battleData: BattleData = { ...data };
+    delete battleData.stats;
 
     this.add
       .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x000000, 0.6)

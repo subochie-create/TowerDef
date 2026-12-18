@@ -218,7 +218,9 @@ export class MapSelectScene extends Phaser.Scene {
       difficulty: this.difficulty,
       mods,
       unlockedSpells: save.unlockedSpells,
-      midBeatId: beats[1]?.id,
+      // only stories with a dedicated mid beat (3+) have one; beats[1] is the
+      // outro on 2-beat stories
+      midBeatId: beats.length >= 3 ? beats[1]?.id : undefined,
     };
 
     if (intro && !save.seenStories.includes(intro.id)) {
