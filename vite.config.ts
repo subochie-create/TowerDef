@@ -1,4 +1,7 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+
+const pkg = JSON.parse(readFileSync('./package.json', 'utf8')) as { version: string };
 
 // Extra hostnames permitted by the dev/preview servers (comma-separated env var),
 // e.g. VITE_ALLOWED_HOSTS=mygame.local,towerdef.internal
@@ -13,6 +16,10 @@ const allowedHosts = (process.env.VITE_ALLOWED_HOSTS ?? '')
 export default defineConfig({
   // Relative base so the build also works on GitHub Pages subpaths.
   base: './',
+  // Build-time app version (menu footer + runtime update check).
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   server: {
     // Listen on all interfaces (0.0.0.0) so the game is reachable via
     // localhost AND any LAN address: http://<your-lan-ip>:5173

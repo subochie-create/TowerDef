@@ -82,12 +82,40 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     this.add
-      .text(GAME_W / 2, GAME_H - 24, 'v0.10.0 — full campaign, procedural art & audio', {
+      .text(GAME_W / 2, GAME_H - 24, `v${__APP_VERSION__} — full campaign, procedural art & audio`, {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#4a5878',
       })
       .setOrigin(0.5)
       .setDepth(1);
+
+    this.checkForUpdate();
+  }
+
+  /**
+   * GitHub Pages caches index.html for up to 10 minutes, so a stale tab can
+   * keep running an old bundle. Fetch version.json with no-store (bypasses
+   * the HTTP cache) and offer a reload when a newer build is deployed.
+   */
+  private checkForUpdate(): void {
+    fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { version?: string } | null) => {
+        if (!data?.version || data.version === __APP_VERSION__) return;
+        const btn = makeButton(
+          this,
+          GAME_W / 2,
+          40,
+          `New version ${data.version} deployed — reload`,
+          () => window.location.reload(),
+          { width: 400, height: 38, fontSize: 14 },
+        );
+        btn.bg.setDepth(90);
+        btn.label.setDepth(91);
+      })
+      .catch(() => {
+        // offline, file:// or CORS — nothing to check, stay quiet
+      });
   }
 }
