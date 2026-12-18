@@ -11,16 +11,25 @@ const CATEGORY_ORDER = ['lore', 'character', 'tower', 'enemy', 'spell'] as const
 const CARD_W = 296;
 const CARD_H = 78;
 const COLS = 4;
+/** 4 columns × 6 rows fits above the pager row with clearance. */
+const PAGE_SIZE = COLS * 6;
 
-/** Codex browser: discovered entries in full, the rest as "???". */
+/** Codex entries in display order (category groups, then data order). */
+function orderedEntries(): typeof CODEX {
+  return CATEGORY_ORDER.flatMap((category) => CODEX.filter((c) => c.category === category));
+}
+
+/** Codex browser: discovered entries in full, the rest as "???", paginated. */
 export class CodexScene extends Phaser.Scene {
   constructor() {
     super('CodexScene');
   }
 
-  create(): void {
+  create(data?: { page?: number }): void {
     const save = saveManager.load();
     const unlocked = new Set(save.codex);
+    const pages = Math.max(1, Math.ceil(orderedEntries().length / PAGE_SIZE));
+    const page = Math.min(Math.max(0, data?.page ?? 0), pages - 1);
 
     drawBlueprintBackground(this);
     this.add
@@ -43,14 +52,31 @@ export class CodexScene extends Phaser.Scene {
       .setDepth(1);
 
     // flat grid, category-colored borders; order follows CATEGORY_ORDER
-    let i = 0;
-    for (const category of CATEGORY_ORDER) {
-      const entries = CODEX.filter((c) => c.category === category);
-      entries.forEach((entry) => {
-        const col = i % COLS;
-        const row = Math.floor(i / COLS);
-        this.renderCard(entry, unlocked.has(entry.id), 24 + col * (CARD_W + 12), 96 + row * (CARD_H + 10));
-        i++;
+    const slice = orderedEntries().slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+    slice.forEach((entry, i) => {
+      const col = i % COLS;
+      const row = Math.floor(i / COLS);
+      this.renderCard(entry, unlocked.has(entry.id), 24 + col * (CARD_W + 12), 96 + row * (CARD_H + 10));
+    });
+
+    if (pages > 1) {
+      makeButton(this, GAME_W / 2 - 80, GAME_H - 30, '‹', () => this.scene.restart({ page: page - 1 }), {
+        width: 44,
+        height: 36,
+        fontSize: 18,
+      });
+      this.add
+        .text(GAME_W / 2, GAME_H - 30, `Page ${page + 1}/${pages}`, {
+          fontFamily: 'monospace',
+          fontSize: '14px',
+          color: '#8292b0',
+        })
+        .setOrigin(0.5)
+        .setDepth(2);
+      makeButton(this, GAME_W / 2 + 80, GAME_H - 30, '›', () => this.scene.restart({ page: page + 1 }), {
+        width: 44,
+        height: 36,
+        fontSize: 18,
       });
     }
 

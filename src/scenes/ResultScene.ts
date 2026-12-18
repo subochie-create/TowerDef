@@ -514,6 +514,11 @@ export class ResultScene extends Phaser.Scene {
         save.unlockedSpells.push('artillery');
       }
     });
+
+    // Lore discoveries (campaign only): the city itself, and the Baron's
+    // fortress once it finally falls.
+    bus.emit('codex:unlock', { entryId: 'lore-brasshold' });
+    if (data.mapId === 'bastion') bus.emit('codex:unlock', { entryId: 'lore-bastion' });
     return firstClear;
   }
 }

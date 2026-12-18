@@ -2511,6 +2511,8 @@ export class BattleScene extends Phaser.Scene {
         this.gold += reward;
         this.goldEarned += reward;
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
+        // Lore: putting down a clockwork giant reveals what the Engine powers
+        if (e.def.boss) bus.emit('codex:unlock', { entryId: 'lore-engine' });
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
         this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
         this.deathBurst(e.position.x, e.position.y, e.def.color, !!e.def.boss);
