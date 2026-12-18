@@ -20,7 +20,7 @@ prompt and append **[NEG]** (or its negative-prompt field) to every generation.
    fallback in [STYLE] is only for other tools; if you do get a flat background,
    `keyout` removes it).
 4. **Resolution:** generate at ChatGPT's max, then run the post-processing
-   pipeline (§12) to downscale, optionally palette-quantize, and cut sheets.
+   pipeline (§15) to downscale, optionally palette-quantize, and cut sheets.
    Downscaling plus quantization is the single most effective way to make mixed
    generations look like one hand.
 
@@ -163,6 +163,12 @@ riveted brass and iron plating, glowing lens eye, [subject]
 | Cogsworth (`cogsworth`, boss) | rival arch-automaton, violet lens array, crossed scars on the plating | ~96 px |
 | Iron Colossus (`colossus`, boss) | colossal multi-legged fortress walker, cathedral-scale, riveted cathedral gray | ~128 px |
 | War Zeppelin Leviathan (`leviathan`, air, boss) | armored war zeppelin, gondola underneath, propellers and gun decks | ~160 px |
+| River Dredger (`dredger`, boss) | siege dredger automaton, dragline bucket arm instead of a hand, silt-caked hull, ember floodlight | ~96 px |
+| Chronarch (`chronarch`, air, boss) | flying time-automaton oracle, brass clock-face torso with visible escapement, pendulum arms, clock-hand wings | ~128 px |
+
+(The two rows above replace the current reskin fallbacks — `dredger` borrowing
+brute art and `chronarch` borrowing leviathan art — so each boss reads as its
+own encounter.)
 
 ## 8. FX & decals (optional — current procedural FX are decent)
 
@@ -186,6 +192,19 @@ riveted brass and iron plating, glowing lens eye, [subject]
   arc, needle`
 - **Gear node icons:** owned (green-lit), buyable (brass), locked (dim).
 - **HP bar frame + rivet strip**, **portrait frame**.
+- **Dialogue box skin:** `riveted brass frame around a dark iron plaque with a
+  thin cream pinstripe inner border, corner rivets, small gear emblem at the
+  speaker chip corner` (replaces the flat rectangle behind dialogue lines)
+- **HUD instrument strip:** `horizontal brass instrument panel strip, riveted
+  seams, cream gauge faces, small pressure valves at the ends` (backing for
+  gold / integrity / wave readouts)
+- **Wave-preview strip backing:** same strip family, shorter height, dimmer
+  variant with one empty gauge slot per enemy type
+- **Achievement trophy:** `small brass trophy icon with a gear engraved on the
+  cup, ember highlight, dark iron base` (one icon; tint per rarity in-game)
+- **Difficulty badges (4):** tiny brass insignia per mode — artificer (laurel),
+  engineer (wrench), master (crossed pistons), ironman (single rivet skull-plate
+  motif), each on a dark iron roundel
 
 ## 10. Character portraits (5 busts)
 
@@ -215,7 +234,69 @@ In-game chip is 56×56 — generate 512, downscale to 112 (2×).
 - **Act cards:** keep procedural (brass-on-dark type reads best).
 - **Blueprint menus:** keep procedural (fits the "engineer's blueprints" fiction).
 
-## 12. Post-processing pipeline (`scripts/art-process.mjs`)
+## 12. Act key art (5 sheets, 1280×720)
+
+One wide sheet per campaign act: act-card backdrop, map-select header band and
+interlude backdrop (dimmed behind dialogue). Same painterly key-art language as
+the main-menu sheet — attach the menu key art as the style anchor. Like the
+menu sheet these are eye-level vignettes (no top-down clause).
+
+| Act | Subject |
+| --- | --- |
+| Act I — The Whistleworks Gate | engineer militia behind brass barricades at the whistleworks gate, first defense locomotive at their back, clockwork vanguard massing on the ridge at dusk |
+| Act II — The Foundry Front | foundry floor under siege, glowing furnace doors and crane silhouettes, the aqueduct crossing beyond, ember sparks hanging in the air |
+| Act III — The High Crossings | riveted skybridge above a sea of smog, giant king-automata looming through the clouds on the far span |
+| Act IV — The Baron's Bastion | Thorne's fortress atop the old guild customs house, the Great Engine's flare pulsing beyond the walls, crimson warning lamps |
+| Act V — The Final Ascent | burning river wharves in the foreground, the climb to the clockwork spire at the city's crown, dawn light breaking the smog |
+
+Prompt skeleton: `painterly game key art, wide 16:9, [subject], Victorian
+steampunk, soot-stained muted palette with warm brass accents, no text`
+
+## 13. Story outro illustrations & lore plates
+
+**Outro illustrations (5 sheets, 1280×720)** — shown over the results screen on
+an act's first campaign clear; the story payoff moments:
+
+| Act | Beat | Subject |
+| --- | --- | --- |
+| I | The Gate Holds | dawn over the held gate, weary militia saluting on the ramparts, locomotive whistling |
+| II | The Crossing Secured | the aqueduct intact at sunrise, both banks lit, patina-green light on the water |
+| III | The Kings Fall | a fallen king-automaton half on the skybridge deck, smog parting in light shafts |
+| IV | Brasshold Burns Bright | view from the bastion ramparts as the city's Great Engine flares bright over the rooftops |
+| V | Brasshold Ticks Again | the restored city, clockwork spire ticking at golden hour, a new locomotive on the rails |
+
+**Lore plates (3 sheets, 640×400)** — codex detail view for the three `lore-*`
+entries:
+
+| Entry | Subject |
+| --- | --- |
+| lore-brasshold | the vertical city of brass, glass and steam built around the Great Engine — full-city establishing shot |
+| lore-engine | the city-sized steam heart: cutaway of the engine hall, pistons and light shafts |
+| lore-bastion | Thorne's fortress atop the old guild customs house, seen from below, smoke trail close enough to hear the Engine stutter |
+
+Eye-level painterly illustration (portrait/key-art exception to top-down).
+
+## 14. Map thumbnails, spell icons, micro icons
+
+**Map thumbnails (8 sheets, 256×160)** — one painterly vignette per campaign
+map for the map-select cards (3/4 view allowed here): whistleworks gate,
+foundry floor, aqueduct siege, skybridge crossing, foundry kings arena,
+bastion keep, riverside wharves, clockwork spire crown.
+
+**Spell icons (4, 64×64, top-down object style):**
+
+| Spell | Subject |
+| --- | --- |
+| artillery | brass artillery plotter scope with a falling shell and crosshair, ember trail |
+| vent | burst steam pipe blasting a ring of white steam outward |
+| overclock | governor gauge with the needle pinned in the red arc, small sparks |
+| repair | engineer's wrench crossed with a patched wall plate, green signal glow |
+
+**Micro icons (64×64):** save export/import glyphs — `brass download tray and
+upload arrow rivet plates, dark iron roundel` (for the save-export UI);
+trophy and difficulty badges are in §9.
+
+## 15. Post-processing pipeline (`scripts/art-process.mjs`)
 
 Pure-Node (no deps), operates on the PNGs ChatGPT exports:
 
@@ -239,13 +320,15 @@ node scripts/art-process.mjs crop     in.png out.png <x> <y> <w> <h>
 ```
 
 Suggested targets: towers 80 px, enemies 64 px (bosses 128–192), tiles 128 px,
-portraits 112 px, key art 1280×720.
+portraits 112 px, key art 1280×720, act/outro sheets 1280×720, lore plates
+640×400, map thumbnails 256×160, spell/micro icons 64 px.
 
-## 13. Integration notes (agent)
+## 16. Integration notes (agent)
 
 - Drop files into `public/assets/art/` named: `tower_<id>_t<0-2>.png`,
   `enemy_<id>.png`, `tile_<biome>.png`, `portrait_<name>.png`, `fx_*.png`,
-  `ui_*.png`, `keyart.png`.
+  `ui_*.png`, `keyart.png`, `keyart_act<1-5>.png`, `outro_act<1-5>.png`,
+  `lore_<entry>.png`, `thumb_<mapid>.png`, `spell_<id>.png`.
 - Wire loaders in `PreloadScene` + mapping in `src/art/config.ts`.
 - **Tinting:** the current pipeline tints grayscale textures with `def.color`.
   Full-color art switches towers to `setTint(0xffffff)` (or a 10–15% tint for
@@ -255,10 +338,14 @@ portraits 112 px, key art 1280×720.
 - **CREDITS.md:** add a line per pack, e.g. *"Generated with <tool+version> by
   <you>, <date>; commercial use per tool ToS; no third-party assets included."*
 
-## 14. Production order
+## 17. Production order
 
 1. **Vertical slice:** Rivet Gun sheet + Sapper Drone + Whistleworks tile +
    Wren portrait → review → lock the style.
-2. Tower family (8 sheets) → enemy family (12) → terrain (5) → portraits (5).
-3. Optional: FX, UI kit, key art.
-4. Hand assets over; integration + re-grading + one commit per family.
+2. Tower family (8 sheets) → enemy family (14 incl. dredger/chronarch) →
+   terrain (5) → portraits (5).
+3. Framing pass: act key art (5) → map thumbnails (8) → spell + micro icons.
+4. UI kit (panel/frame/button/dialogue/HUD/trophy/badges).
+5. Story pass: outro illustrations (5) → lore plates (3).
+6. Optional: FX sheets.
+7. Hand assets over; integration + re-grading + one commit per family.

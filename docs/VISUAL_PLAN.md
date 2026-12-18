@@ -1,0 +1,114 @@
+# VISUAL_PLAN.md — Visual Enhancement Plan
+
+Companion to `ART_PROMPTS.md` (prompts) and `REVIEW_REMEDIATION_PLAN.md`
+(process discipline). This plan sequences the visual upgrade: what exists,
+what's missing, the integration work each family needs, and the top five
+enhancements in priority order. **No gameplay or layout redesigns** — art
+drops in behind existing procedural fallbacks.
+
+## Principles
+
+1. **Additive, never destructive.** Every family keeps its procedural/kenney
+   fallback when the PNG is absent (`textures.exists` checks already do this
+   for towers/enemies; new families follow the same pattern).
+2. **One commit per family**, gates green (tsc / vitest / balance / build),
+   CREDITS line per pack.
+3. **Grading discipline:** new painted art sits under the soot-grading and
+   darkness passes — keep grading alpha ≤ 0.3 where new art lands.
+4. **Viewpoint contract:** gameplay sprites stay strict top-down; the
+   documented exceptions are portraits, key art, act/outro sheets, lore
+   plates and map thumbnails (eye-level / 3/4 vignettes).
+5. **Vertical slice before volume:** one sheet per new family first, review,
+   then the rest (ART_PROMPTS §1).
+
+## Inventory
+
+**Exists (committed):** 8 towers × 3 tiers, 14 enemy sprites (2 of them
+reskins), 5 biome tiles, 12 grounds, 5 portraits, menu key art (1280×720),
+PWA icons (derived from the key art).
+
+**Missing / weak:**
+- Per-act key art (5) — act cards + interludes + map-select headers are
+  procedural type-on-dark today.
+- Story payoff art — 5 outro illustrations, 3 lore plates (codex lore entries
+  are text-only).
+- Map-select cards are text-only (8 thumbnails missing).
+- Spell bar icons are plain colored rectangles; achievements use an emoji.
+- UI is procedural vector (brass frames/panels drawn with graphics calls);
+  no texture-backed 9-slice kit yet.
+- Two bosses still borrow another enemy's sprite (`dredger`→brute,
+  `chronarch`→leviathan via `artId`).
+
+## Phases
+
+### P1 — Framing pass (identity)
+- **Act key art (5 × 1280×720).** Integration: `DialogueScene.showActCard`
+  gets a dimmed backdrop per act; `MapSelectScene` header band; interlude
+  scrim becomes act art at low alpha. Keys: `keyart_act<1-5>.png`.
+- **Map thumbnails (8 × 256×160).** Integration: map-select cards gain a
+  left vignette (card layout already reserves a left text column; shift text
+  right of the thumb). Keys: `thumb_<mapid>.png`.
+
+### P2 — UI kit pass (ubiquity)
+- 9-slice brass panel + frame (`ui_panel.png`), button states
+  (`ui_button.png`), dialogue skin (`ui_dialog.png`), HUD instrument strip
+  (`ui_hud.png`), wave-strip backing (`ui_wave_strip.png`), trophy
+  (`ui_trophy.png`), difficulty badges (`ui_badge_<diff>.png`).
+- Integration: `ui/panel.ts` draw helpers become texture-backed 9-slices
+  (Phaser `nineslice` game objects); `ui/Button.ts` rectangle → sliced sprite
+  with state frames; `DialogueBox` frame; `Hud` strip; `toast.ts` background;
+  `AchievementsScene` trophy replaces the emoji; difficulty selector badges.
+- Risk: 9-slice insets must match the source art's plate geometry — generate
+  the panel with explicit corner/edge sizes in the prompt (ART_PROMPTS §9).
+
+### P3 — Combat readability
+- **Unique boss sprites** (`enemy_dredger.png`, `enemy_chronarch.png`).
+  Integration wrinkle: `PreloadScene` loads `enemy_${def.artId ?? def.id}` —
+  change to "own art first, `artId` fallback", and clear the two `artId`
+  reskins once the files land.
+- **Spell icons (4 × 64).** Integration: `SpellBar` icon rectangle → image;
+  keep the cooldown mask behavior.
+- Optional FX sheet (explosion/steam/scorch) only if the procedural FX ever
+  stop reading well.
+
+### P4 — Story pass (payoff moments)
+- **Outro illustrations (5 × 1280×720).** Integration: the act's final story
+  beat renders over its outro sheet (dimmed) instead of the plain scrim;
+  beat→act mapping via `map.storyKey`.
+- **Lore plates (3 × 640×400).** Integration: codex lore cards open a detail
+  overlay showing the plate + text (new small scene state, no layout churn).
+
+### P5 — Stretch
+- Difficulty badges everywhere they're referenced (result screen, pause),
+  map-select banner strip, save export/import glyphs (with the save-export
+  feature if it ships), enemy status-effect icon set (colorblind mode).
+
+## Top five enhancements (priority order)
+
+1. **Act key art + act-card/interlude integration (P1a).** The single biggest
+   identity win: every act gets a face. Five images, contained integration.
+2. **UI kit 9-slice pass (P2).** Touches every screen every session; turns
+   coherent-but-plain vector UI into a crafted brass interface.
+3. **Polish-density pack: map thumbnails + spell icons + trophy/badges
+   (P1b + P3b).** Small images, constant visibility; removes the last
+   "programmer art" tells (text-only cards, rectangle spell icons, emoji
+   trophy).
+4. **Story outros + lore plates (P4).** Pays off the narrative at its
+   emotional peaks and makes the codex feel like an archive.
+5. **Unique boss sprites + loader fallback fix (P3a).** Bosses are the
+   encounters players remember; two of nine currently look like minions.
+
+## Workflow & gates
+
+- Generate per ART_PROMPTS §1 (vertical slice, style anchor, same-thread
+  consistency), post-process per §15 (resize / quantize / keyout).
+- Per family: drop PNGs → integration commit → gates → CREDITS line →
+  playtest screenshot pass (user channel).
+- Fallback rule: if a family's art lands patchy, keep the procedural version
+  for that family and revisit — never ship mixed-quality inside one family.
+
+## Non-goals
+
+- No gameplay rebalance, no HUD layout redesign, no new input schemes.
+- No cloud/telemetry art pipelines.
+- Don't replace working procedural FX unless the sheet is clearly better.
