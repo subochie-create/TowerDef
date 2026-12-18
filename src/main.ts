@@ -44,6 +44,26 @@ const config: Phaser.Types.Core.GameConfig = {
   },
 };
 
+// Capture-mode error overlay: an uncaught exception in the RAF chain kills
+// the game loop silently (frozen canvas, no console for most players). Paint
+// the stack over the game instead so freezes are self-reporting.
+function showFatal(message: string): void {
+  if (document.getElementById('brasshold-fatal')) return;
+  const div = document.createElement('div');
+  div.id = 'brasshold-fatal';
+  div.style.cssText =
+    'position:fixed;inset:0;background:#0f1626;color:#eb4d5b;font:12px/1.5 monospace;' +
+    'padding:24px;z-index:99999;white-space:pre-wrap;overflow:auto;';
+  div.textContent = `Brasshold Siege hit a runtime error:\n\n${message}`;
+  document.body.appendChild(div);
+}
+window.addEventListener('error', (e) =>
+  showFatal(String((e as ErrorEvent).error?.stack ?? e.message)),
+);
+window.addEventListener('unhandledrejection', (e) =>
+  showFatal(String((e as PromiseRejectionEvent).reason?.stack ?? e.reason)),
+);
+
 new Phaser.Game(config);
 
 // PWA: register the service worker in production builds (offline play +
