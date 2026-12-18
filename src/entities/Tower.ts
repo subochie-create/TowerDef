@@ -191,10 +191,12 @@ export class Tower {
       let score: number;
       switch (this.targeting) {
         case 'first':
-          score = e.progress;
+          // remaining distance in px: normalized progress inverts the
+          // comparison across tracks of different lengths
+          score = -(e.track.totalLength - e.dist);
           break;
         case 'last':
-          score = -e.progress;
+          score = e.track.totalLength - e.dist;
           break;
         case 'closest':
           score = -d;

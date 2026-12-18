@@ -83,7 +83,7 @@ export class Enemy {
     return !this.dead && !this.leaked;
   }
 
-  /** 0..1 progress along the current track — used for first/last targeting. */
+  /** 0..1 progress along the current track. */
   get progress(): number {
     return this.dist / this.track.totalLength;
   }

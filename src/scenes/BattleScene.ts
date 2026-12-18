@@ -1666,7 +1666,7 @@ export class BattleScene extends Phaser.Scene {
     if (saveManager.load().tutorials.includes('battle-basics')) return;
     this.coachStep = 0;
     this.coachText = this.add
-      .text(GAME_W / 2, PLAY_TOP + 18, 'Pick a tower below (keys 1–8), then click the field to build', {
+      .text(GAME_W / 2, PLAY_TOP + 50, 'Pick a tower below (keys 1–8), then click the field to build', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#ffd369',
