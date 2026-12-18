@@ -29,14 +29,14 @@ export class PauseScene extends Phaser.Scene {
       .setDepth(100);
 
     this.add
-      .rectangle(GAME_W / 2, GAME_H / 2, 420, 420, 0x1b2333, 1)
+      .rectangle(GAME_W / 2, GAME_H / 2, 440, 440, 0x1b2333, 1)
       .setStrokeStyle(1, 0x4a5878, 1)
       .setDepth(101);
     // brass frame so the pause panel matches the rest of the chrome
-    drawBrassFrame(this, GAME_W / 2, GAME_H / 2, 420, 420, 101);
+    drawBrassFrame(this, GAME_W / 2, GAME_H / 2, 440, 440, 101);
 
     this.add
-      .text(GAME_W / 2, GAME_H / 2 - 170, 'PAUSED', {
+      .text(GAME_W / 2, GAME_H / 2 - 160, 'PAUSED', {
         fontFamily: 'monospace',
         fontSize: '30px',
         color: '#d9a441',
@@ -51,7 +51,7 @@ export class PauseScene extends Phaser.Scene {
     makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 + 40,
+      GAME_H / 2 + 45,
       'Resume',
       () => {
         this.scene.stop();
@@ -63,7 +63,7 @@ export class PauseScene extends Phaser.Scene {
     makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 + 96,
+      GAME_H / 2 + 100,
       'Restart Map',
       () => {
         // stop the paused battle first, then start a fresh one
@@ -76,7 +76,7 @@ export class PauseScene extends Phaser.Scene {
     const quit = makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 + 152,
+      GAME_H / 2 + 155,
       'Abandon Run',
       () => this.confirmAbandon(quit),
       { width: 240, height: 44, fontSize: 18, depth: 102 },
@@ -90,7 +90,7 @@ export class PauseScene extends Phaser.Scene {
 
   private renderStats(s: RunStats): void {
     const cx = GAME_W / 2;
-    const top = GAME_H / 2 - 120;
+    const top = GAME_H / 2 - 118;
     const rows: { label: string; value: string; color: string }[] = [
       { label: 'Wave', value: `${s.wave} / ${s.totalWaves}`, color: '#eaf6f6' },
       {
@@ -104,7 +104,7 @@ export class PauseScene extends Phaser.Scene {
       { label: 'Towers built', value: `${s.towers}`, color: '#8292b0' },
     ];
     rows.forEach((r, i) => {
-      const y = top + i * 26;
+      const y = top + i * 22;
       this.add
         .text(cx - 150, y, r.label, {
           fontFamily: 'monospace',
