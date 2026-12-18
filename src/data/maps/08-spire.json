@@ -1,0 +1,73 @@
+{
+  "id": "spire",
+  "name": "Clockwork Spire",
+  "act": 5,
+  "order": 8,
+  "type": "open",
+  "description": "The Baron's replacement throne-room: a needle of brass where the great clocks tick. Build the maze — the Chronarch owns the sky above it.",
+  "paths": [],
+  "pathWidth": 48,
+  "grid": {
+    "blocked": [
+      { "col": 5, "row": 2 }, { "col": 5, "row": 3 }, { "col": 5, "row": 6 }, { "col": 5, "row": 7 },
+      { "col": 9, "row": 4 }, { "col": 10, "row": 3 }, { "col": 10, "row": 4 }, { "col": 10, "row": 5 }, { "col": 11, "row": 4 },
+      { "col": 14, "row": 2 }, { "col": 14, "row": 3 }, { "col": 14, "row": 6 }, { "col": 14, "row": 7 },
+      { "col": 17, "row": 4 }
+    ],
+    "entries": [
+      { "col": 0, "row": 1 }, { "col": 0, "row": 4 }, { "col": 0, "row": 7 }
+    ],
+    "goals": [ { "col": 19, "row": 4 } ]
+  },
+  "waves": [
+    { "reward": 35, "groups": [ { "enemy": "sapper", "count": 9, "interval": 0.9, "delay": 0 } ] },
+    { "reward": 35, "groups": [ { "enemy": "gearling", "count": 12, "interval": 0.3, "delay": 0 } ] },
+    { "reward": 38, "groups": [
+      { "enemy": "ironclad", "count": 6, "interval": 1.2, "delay": 0 },
+      { "enemy": "sapper", "count": 8, "interval": 0.7, "delay": 2 }
+    ] },
+    { "reward": 38, "groups": [
+      { "enemy": "skiff", "count": 5, "interval": 1.0, "delay": 0 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 3 }
+    ] },
+    { "reward": 42, "groups": [
+      { "enemy": "skiff", "count": 7, "interval": 0.9, "delay": 0 },
+      { "enemy": "gearling", "count": 12, "interval": 0.28, "delay": 2 }
+    ] },
+    { "reward": 42, "groups": [
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 0 },
+      { "enemy": "skiff", "count": 5, "interval": 1.0, "delay": 2 },
+      { "enemy": "sapper", "count": 9, "interval": 0.7, "delay": 4 }
+    ] },
+    { "reward": 46, "groups": [
+      { "enemy": "skiff", "count": 12, "interval": 0.8, "delay": 0 },
+      { "enemy": "hound", "count": 9, "interval": 0.55, "delay": 3 }
+    ] },
+    { "reward": 46, "groups": [
+      { "enemy": "gearling", "count": 20, "interval": 0.26, "delay": 0 },
+      { "enemy": "ironclad", "count": 8, "interval": 1.2, "delay": 2 }
+    ] },
+    { "reward": 52, "groups": [
+      { "enemy": "skiff", "count": 14, "interval": 0.7, "delay": 0 },
+      { "enemy": "sapper", "count": 11, "interval": 0.6, "delay": 2 },
+      { "enemy": "gearling", "count": 13, "interval": 0.3, "delay": 4 }
+    ] },
+    { "reward": 56, "groups": [
+      { "enemy": "ironclad", "count": 11, "interval": 1.0, "delay": 0 },
+      { "enemy": "hound", "count": 11, "interval": 0.55, "delay": 2 },
+      { "enemy": "skiff", "count": 8, "interval": 0.9, "delay": 4 }
+    ] },
+    { "reward": 62, "groups": [
+      { "enemy": "skiff", "count": 16, "interval": 0.6, "delay": 0 },
+      { "enemy": "gearling", "count": 18, "interval": 0.28, "delay": 2 },
+      { "enemy": "ironclad", "count": 9, "interval": 1.1, "delay": 4 }
+    ] },
+    { "reward": 92, "groups": [
+      { "enemy": "chronarch", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "skiff", "count": 11, "interval": 0.7, "delay": 1 },
+      { "enemy": "sapper", "count": 13, "interval": 0.6, "delay": 5 }
+    ] }
+  ],
+  "storyKey": "spire",
+  "atmosphere": { "gradingColor": 2566218, "gradingAlpha": 0.3, "particles": "embers", "lightPools": 4, "darkness": 0.2, "weather": "shimmer" }
+}

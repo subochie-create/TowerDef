@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { audio } from '../core/AudioManager';
+import { audio, MUSIC_KEYS } from '../core/AudioManager';
 import { bus } from '../core/bus';
 import { saveManager } from '../core/SaveManager';
 import { feelFlags } from '../core/flags';
@@ -290,7 +290,7 @@ export class BattleScene extends Phaser.Scene {
 
     // per-map atmosphere: soot grading + ambient field + light pools
     const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
-    const act = Math.min(4, Math.max(1, this.map.act ?? 1));
+    const act = Math.min(MUSIC_KEYS.length, Math.max(1, this.map.act ?? 1));
     audio.playMusic(`music_act${act}`);
     this.add
       .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha)

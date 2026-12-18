@@ -1,0 +1,75 @@
+{
+  "id": "riverside",
+  "name": "Riverside Docks",
+  "act": 5,
+  "order": 7,
+  "type": "fixed",
+  "description": "The guild's last scrap-fleet unloads siege engines along the wharves. Hold the docks before the Dredger wades ashore.",
+  "paths": [
+    [
+      { "x": -32, "y": 512 },
+      { "x": 180, "y": 512 },
+      { "x": 180, "y": 224 },
+      { "x": 420, "y": 224 },
+      { "x": 420, "y": 544 },
+      { "x": 680, "y": 544 },
+      { "x": 680, "y": 288 },
+      { "x": 920, "y": 288 },
+      { "x": 920, "y": 512 },
+      { "x": 1160, "y": 512 },
+      { "x": 1160, "y": 192 },
+      { "x": 1312, "y": 192 }
+    ]
+  ],
+  "pathWidth": 48,
+  "waves": [
+    { "reward": 35, "groups": [ { "enemy": "sapper", "count": 10, "interval": 0.8, "delay": 0 } ] },
+    { "reward": 35, "groups": [ { "enemy": "hound", "count": 10, "interval": 0.6, "delay": 0 } ] },
+    { "reward": 38, "groups": [
+      { "enemy": "ironclad", "count": 7, "interval": 1.2, "delay": 0 },
+      { "enemy": "sapper", "count": 8, "interval": 0.7, "delay": 2 }
+    ] },
+    { "reward": 38, "groups": [
+      { "enemy": "skiff", "count": 7, "interval": 1.0, "delay": 0 },
+      { "enemy": "gearling", "count": 12, "interval": 0.3, "delay": 3 }
+    ] },
+    { "reward": 42, "groups": [
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 0 },
+      { "enemy": "hound", "count": 9, "interval": 0.6, "delay": 3 }
+    ] },
+    { "reward": 42, "groups": [
+      { "enemy": "gearling", "count": 18, "interval": 0.28, "delay": 0 },
+      { "enemy": "skiff", "count": 6, "interval": 1.1, "delay": 2 }
+    ] },
+    { "reward": 46, "groups": [
+      { "enemy": "sapper", "count": 12, "interval": 0.6, "delay": 0 },
+      { "enemy": "ironclad", "count": 8, "interval": 1.1, "delay": 2 },
+      { "enemy": "hound", "count": 8, "interval": 0.6, "delay": 5 }
+    ] },
+    { "reward": 46, "groups": [
+      { "enemy": "skiff", "count": 9, "interval": 0.9, "delay": 0 },
+      { "enemy": "ironclad", "count": 8, "interval": 1.2, "delay": 3 }
+    ] },
+    { "reward": 52, "groups": [
+      { "enemy": "gearling", "count": 18, "interval": 0.3, "delay": 0 },
+      { "enemy": "hound", "count": 11, "interval": 0.55, "delay": 2 },
+      { "enemy": "skiff", "count": 6, "interval": 1.0, "delay": 4 }
+    ] },
+    { "reward": 56, "groups": [
+      { "enemy": "ironclad", "count": 11, "interval": 1.0, "delay": 0 },
+      { "enemy": "sapper", "count": 12, "interval": 0.55, "delay": 2 }
+    ] },
+    { "reward": 62, "groups": [
+      { "enemy": "skiff", "count": 11, "interval": 0.8, "delay": 0 },
+      { "enemy": "ironclad", "count": 9, "interval": 1.0, "delay": 2 },
+      { "enemy": "gearling", "count": 14, "interval": 0.3, "delay": 5 }
+    ] },
+    { "reward": 88, "groups": [
+      { "enemy": "dredger", "count": 1, "interval": 1, "delay": 0 },
+      { "enemy": "sapper", "count": 13, "interval": 0.6, "delay": 1 },
+      { "enemy": "hound", "count": 9, "interval": 0.55, "delay": 5 }
+    ] }
+  ],
+  "storyKey": "riverside",
+  "atmosphere": { "gradingColor": 1579324, "gradingAlpha": 0.32, "particles": "wisps", "lightPools": 3, "darkness": 0.24, "weather": "rain" }
+}

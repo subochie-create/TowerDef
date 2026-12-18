@@ -56,6 +56,8 @@ export interface EnemyDef {
   slowResist: number;
   /** true = mini-boss/boss (bigger hp bar, louder leak) */
   boss?: boolean;
+  /** reuse another enemy's sprite art (reskin bosses); defaults to own id */
+  artId?: string;
 }
 
 // ---------------------------------------------------------------- towers

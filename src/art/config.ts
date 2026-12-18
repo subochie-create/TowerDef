@@ -32,6 +32,9 @@ export const MAP_TILES: Record<string, string> = {
   skybridge: 'tile_skybridge',
   foundrykings: 'tile_foundry',
   bastion: 'tile_bastion',
+  // Act V reuses the existing biome pool (no new tiles generated yet)
+  riverside: 'tile_aqueduct',
+  spire: 'tile_skybridge',
 };
 
 /** Dialogue portrait per speaker (public/assets/art/portrait_*.png). */

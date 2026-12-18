@@ -26,6 +26,8 @@
   { "id": "enemy-raven", "category": "enemy", "title": "Storm Ravn", "text": "The Baron's flagship skiff. Kestrel swears she once raced it. She does not say she lost." },
   { "id": "enemy-colossus", "category": "enemy", "title": "Iron Colossus", "text": "A walking fortress. Guild records list it as a 'mobile customs house'. Nobody believes the records." },
   { "id": "enemy-leviathan", "category": "enemy", "title": "War Zeppelin Leviathan", "text": "The Baron's command airship. Where it goes, the sky stops being neutral ground." },
+  { "id": "enemy-dredger", "category": "enemy", "title": "Dockside Dredger", "text": "A river-war machine refitted for siege. Guild scrap-yard blueprints; brute-force engineering. Heavily armored — poison and pierce bite deepest." },
+  { "id": "enemy-chronarch", "category": "enemy", "title": "The Chronarch", "text": "The spire's master clockwork regent. A flying command platform wrapped in escapement brass. Only anti-air batteries can reach it." },
   { "id": "lore-bastion", "category": "lore", "title": "The Bastion", "text": "Thorne's fortress built atop the old guild customs house — close enough to the Great Engine to hear it stutter." },
   { "id": "spell-artillery", "category": "spell", "title": "Artillery Strike", "text": "Kestrel's spotter radios coordinates; the hills answer. Heavy area damage on demand." },
   { "id": "spell-vent", "category": "spell", "title": "Steam Vent", "text": "A ruptured pressure main. Ground foes go flying and briefly forget how legs work." },

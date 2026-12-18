@@ -42,7 +42,8 @@ export class PreloadScene extends Phaser.Scene {
       }
     }
     for (const def of ENEMIES) {
-      this.load.image(`unit-${def.id}`, `assets/art/enemy_${def.id}.png`);
+      // reskin bosses reuse an existing sprite via artId
+      this.load.image(`unit-${def.id}`, `assets/art/enemy_${def.artId ?? def.id}.png`);
     }
     for (const key of Object.values(MAP_TILES)) {
       this.load.image(key, `assets/art/${key}.png`);
@@ -223,6 +224,7 @@ export class PreloadScene extends Phaser.Scene {
         }
         case 'ironclad':
         case 'brute':
+        case 'dredger':
         case 'colossus': {
           // armored plate
           const s = def.id === 'colossus' ? 24 : def.id === 'brute' ? 20 : 18;
@@ -237,7 +239,8 @@ export class PreloadScene extends Phaser.Scene {
           break;
         }
         case 'skiff':
-        case 'leviathan': {
+        case 'leviathan':
+        case 'chronarch': {
           // winged diamond (air)
           g.fillStyle(BODY, 1);
           g.beginPath();

@@ -1,0 +1,61 @@
+{
+  "riverside": [
+    {
+      "id": "riverside-intro",
+      "title": "Act V — The Scrap Fleet",
+      "lines": [
+        { "speaker": "Kestrel", "text": "Guild remnants, Chief. The whole scrap-fleet limped home under cover of fog — unloading siege engines right on our wharves. And Cogsworth's banner is over the crane." },
+        { "speaker": "Wren Halloway", "text": "The clockwork champion went down at the Bastion. Either he's a harder story than we thought, or the guild learned to write him back in." },
+        { "speaker": "Cogsworth", "text": "I was never written in, Chief Engineer. I was wound. And the mainspring does not choose to stop — it simply runs down. Let us see whose tension holds." }
+      ]
+    },
+    {
+      "id": "riverside-mid",
+      "title": "The Wharves Burn",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "Three transports alight, burning as they land. Whatever the Dredger is, it's already chewing through the east pier." },
+        { "speaker": "Kestrel", "text": "Sky's clear of skiffs for a moment — but something heavy is wading up the channel. Ground only. Everything you've got on the banks." },
+        { "speaker": "Wren Halloway", "text": "Then we give it a channel full of rivets. Marlowe, signal the batteries — hold the wharf until the Dredger kneels." }
+      ]
+    },
+    {
+      "id": "riverside-outro",
+      "title": "The River Runs Clear",
+      "lines": [
+        { "speaker": "Cogsworth", "text": "The fleet is ash. The champion is retired. …Very well. The last clock is the Spire. The Chronarch keeps its time, and I will keep mine — waiting for you there." },
+        { "speaker": "Kestrel", "text": "He's falling back to the Spire. Wren — that's the last of them. Whatever the guild has left, it's all climbing that needle." },
+        { "speaker": "Wren Halloway", "text": "Then we climb with him. Regroup the batteries, Marlowe. One more ascent, and Brasshold keeps its clock." }
+      ]
+    }
+  ],
+  "spire": [
+    {
+      "id": "spire-intro",
+      "title": "The Last Clock",
+      "lines": [
+        { "speaker": "Gideon Marlowe", "text": "The Spire runs on a master escapement the size of a cathedral. If the Chronarch winds it down, every gear in Brasshold stops with it." },
+        { "speaker": "Kestrel", "text": "It owns the sky above the needle — flyboys, the lot. And something bigger circling the topmost gallery. Anti-air forward, or we never touch it." },
+        { "speaker": "Wren Halloway", "text": "Cogsworth bought us the docks to make this climb easy for him. We don't have a choice now. Build the maze, hold the gallery, and we take the clock back." }
+      ]
+    },
+    {
+      "id": "spire-mid",
+      "title": "Every Clock Strikes",
+      "lines": [
+        { "speaker": "Kestrel", "text": "The gallery's holding — barely. The Chronarch just broke orbit; it's coming down the shaft at us, sky and ground at once." },
+        { "speaker": "Gideon Marlowe", "text": "Escapement's at eleven percent. When the mainspring winds down, the dark districts go first. Hold — every second counts now." },
+        { "speaker": "Wren Halloway", "text": "Then we spend them well. All batteries, all spells — bring the Chronarch down in pieces." }
+      ]
+    },
+    {
+      "id": "spire-outro",
+      "title": "Brasshold Ticks Again",
+      "lines": [
+        { "speaker": "Cogsworth", "text": "The Chronarch is silent. The champion is finished. …You kept your tension, Chief Engineer. I underestimated the mainspring after all." },
+        { "speaker": "Baron Aldric Thorne", "text": "From my cell: you cannot govern a city with clocks and stubbornness, Halloway. — Yet I suppose even a broken guild must be allowed to wind itself down." },
+        { "speaker": "Kestrel", "text": "Engine's steady, every district lit, the Spire keeping perfect time. Wren — Brasshold ticks again." },
+        { "speaker": "Gideon Marlowe", "text": "Then let the guild keep its ledgers and the Baron keep his cell. The city, chief, belongs to the people who keep it burning. Tea's on the Spire roof now — I've made it a tradition." }
+      ]
+    }
+  ]
+}

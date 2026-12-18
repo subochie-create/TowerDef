@@ -94,5 +94,21 @@
     "hp": 1800, "speed": 40, "armor": 6, "gold": 200, "leakCost": 8,
     "flying": true, "color": 12282360, "radius": 22,
     "poisonResist": 0.3, "slowResist": 0.3, "boss": true
+  },
+  {
+    "id": "dredger",
+    "name": "Dockside Dredger",
+    "description": "A river-war machine refitted for siege. It churns up the docks behind it and does not stop.",
+    "hp": 1750, "speed": 27, "armor": 9, "gold": 175, "leakCost": 7,
+    "flying": false, "color": 8935204, "radius": 20,
+    "poisonResist": 0.35, "slowResist": 0.4, "boss": true, "artId": "brute"
+  },
+  {
+    "id": "chronarch",
+    "name": "The Chronarch",
+    "description": "The spire's master clockwork regent. Ticks once; a district falls silent.",
+    "hp": 2200, "speed": 42, "armor": 7, "gold": 225, "leakCost": 9,
+    "flying": true, "color": 14415320, "radius": 22,
+    "poisonResist": 0.3, "slowResist": 0.35, "boss": true, "artId": "leviathan"
   }
 ]

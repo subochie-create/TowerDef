@@ -24,10 +24,13 @@ import aqueductJson from './maps/03-aqueduct.json';
 import skybridgeJson from './maps/04-skybridge.json';
 import foundrykingsJson from './maps/05-foundrykings.json';
 import bastionJson from './maps/06-bastion.json';
+import riversideJson from './maps/07-riverside.json';
+import spireJson from './maps/08-spire.json';
 import story1Json from './story/act1.json';
 import story2Json from './story/act2.json';
 import story3Json from './story/act3.json';
 import story4Json from './story/act4.json';
+import story5Json from './story/act5.json';
 import codexJson from './codex.json';
 
 export const TOWERS = towersJson as TowerDef[];
@@ -45,6 +48,8 @@ export const MAPS: MapDef[] = (
     skybridgeJson,
     foundrykingsJson,
     bastionJson,
+    riversideJson,
+    spireJson,
   ] as MapDef[]
 ).sort((a, b) => a.order - b.order);
 
@@ -54,6 +59,7 @@ export const STORY = {
   ...(story2Json as Record<string, StoryBeat[]>),
   ...(story3Json as Record<string, StoryBeat[]>),
   ...(story4Json as Record<string, StoryBeat[]>),
+  ...(story5Json as Record<string, StoryBeat[]>),
 };
 
 export const towerById = new Map(TOWERS.map((t) => [t.id, t]));

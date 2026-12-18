@@ -34,7 +34,7 @@ export const SFX_KEYS = [
 ] as const;
 
 /** Music keys — one loop per campaign act (scripts/gen-music.mjs). */
-export const MUSIC_KEYS = ['music_act1', 'music_act2', 'music_act3', 'music_act4'] as const;
+export const MUSIC_KEYS = ['music_act1', 'music_act2', 'music_act3', 'music_act4', 'music_act5'] as const;
 
 /**
  * Thin wrapper over Phaser's sound manager with:

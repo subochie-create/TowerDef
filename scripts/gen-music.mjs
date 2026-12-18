@@ -109,6 +109,7 @@ const ACTS = [
   { file: 'music_act2.wav', bpm: 88, transpose: 0.8909, seed: 20261218, grit: 1.1, label: 'G minor' },
   { file: 'music_act3.wav', bpm: 104, transpose: 1.1892, seed: 20261219, grit: 1.2, label: 'C minor' },
   { file: 'music_act4.wav', bpm: 112, transpose: 0.9439, seed: 20261220, grit: 1.35, label: 'G# minor' },
+  { file: 'music_act5.wav', bpm: 122, transpose: 0.7492, seed: 20261221, grit: 1.5, label: 'D minor (finale)' },
 ];
 
 function renderAct(act) {
