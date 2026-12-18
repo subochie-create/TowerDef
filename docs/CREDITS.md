@@ -21,6 +21,7 @@ committed asset is listed here.
 | 46 PNGs (`public/assets/art/`): 24 tower tiers, 12 enemy sprites, 5 biome tiles, 5 portraits | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch from the project's written art brief (`docs/ART_PROMPTS.md`); no third-party art used as image references | Use subject to applicable OpenAI tool terms; commissioned for this project |
 | Main-menu key art (`public/assets/art/menu_keyart.png`, 1280×720) | Generated with ChatGPT built-in image generation, December 2026, for Ilya Suboch; downscaled from the 1672×941 original via `scripts/art-process.mjs` | Use subject to applicable OpenAI tool terms; commissioned for this project |
 | 37 PNGs, incremental pack (Dec 18, 2026): boss sprites ×2, act key art ×5, act outros ×5, map thumbnails ×8, spell icons ×4, lore plates ×3, trophy + difficulty badges ×5, dialogue/HUD/wave-preview skins ×3, save export/import icons ×2 | Generated with built-in ChatGPT image generation, December 18, 2026, from the project's original design brief and previously generated Brasshold Siege style anchors; no external third-party artwork added (pack `CREDITS.md`, verbatim provenance below) | Use subject to applicable OpenAI tool terms; commissioned for this project |
+| 28 PNGs, composition pack (Dec 18, 2026): ground decals ×6, top-down landmarks ×6, optional FX ×4 (portal used; steam/scorch/explosion procedural), UI kit ×12 (panel 9-slice, gauge, portrait frame, gear nodes wired; button states/rivet/hp-frame bundled-unwired) | Generated with built-in ChatGPT image generation, December 18, 2026, from the supplied project brief and previously generated style anchors; no external third-party artwork added (pack `CREDITS.md`, verbatim provenance below) | Use subject to applicable OpenAI tool terms; commissioned for this project |
 
 Provenance note from the pack author, verbatim:
 
@@ -33,6 +34,14 @@ Provenance note from the pack author, verbatim:
 Provenance note from the incremental pack author, verbatim:
 
 > Brasshold Siege new asset illustrations and sprites — generated with built-in
+> ChatGPT image generation by ChatGPT for the project, December 18, 2026.
+> Generation followed the supplied original project design brief and previously
+> generated Brasshold Siege style anchors. Use subject to applicable OpenAI
+> terms. No external third-party artwork was added.
+
+Provenance note from the composition pack author, verbatim:
+
+> Brasshold Siege composition and optional art — generated using built-in
 > ChatGPT image generation by ChatGPT for the project, December 18, 2026.
 > Generation followed the supplied original project design brief and previously
 > generated Brasshold Siege style anchors. Use subject to applicable OpenAI

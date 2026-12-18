@@ -67,10 +67,19 @@ Slices sequenced after the screenshot review; art-free slices first:
   tint, range previews, selection rings, tower recoil, enemy walk-bob, gear
   speed variety, lamp flicker and portal pulse already existed. Added: leak
   ring pulses, wave-start banner sweep, boss nameplates.
-- **Slice 2 (composition) — procedural half done.** Seeded decals + landmark
-  anchors land now; painted `decal_*`/`landmark_*` sheets (ART_PROMPTS §18)
-  swap in via `exists()` when generated. Procedural fallback stays forever.
+- **Slice 2 (composition) — done, both halves.** Procedural decals + landmark
+  anchors landed first; the painted `decal_*`/`landmark_*` sheets (ART_PROMPTS
+  §18, Dec 18 composition pack) swap in via `exists()` and crane joined the
+  kind list. Procedural fallback stays forever.
 - **Slice 5 (micro-motion) — audited, already in place.** No code needed.
+- **Optional FX — selective.** Painted spawn-portal ring wired at every spawn
+  point; steam/scorch/explosion stay procedural (plan guidance: don't replace
+  working FX; the explosion sheet is an abstract substitute).
+- **P2 UI kit — part 1 done.** Panel 9-slice (`drawBrassFrame`), HUD gauge
+  face, dialogue portrait frame and skill-tree gear nodes are texture-backed
+  with procedural fallbacks. Button states, rivet strip and hp-bar frame are
+  bundled-unwired pending a button-state API pass (state-tint consumers need
+  audit first).
 
 ## Phases
 
