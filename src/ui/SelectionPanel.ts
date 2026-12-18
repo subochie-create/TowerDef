@@ -11,15 +11,21 @@ export interface SelectionPanelCallbacks {
 }
 
 const PANEL_W = 250;
-const PANEL_H = 236;
+const PANEL_H = 268;
 const PANEL_X = 1280 - PANEL_W / 2 - 12;
 const PANEL_Y = 64 + 16 + PANEL_H / 2;
+/** Button centres relative to PANEL_Y; 46px pitch keeps the 44px hit
+ *  bands 2px clear of each other (stacked pads used to overlap). */
+const BTN_Y_TARGETING = 6;
+const BTN_Y_UPGRADE = 52;
+const BTN_Y_SELL = 98;
 
 /** Right-side panel for the selected tower: stats, upgrade, sell, targeting. */
 export class SelectionPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
   private readonly frame: Phaser.GameObjects.Graphics;
   private readonly title: Phaser.GameObjects.Text;
+  private readonly tierText: Phaser.GameObjects.Text;
   private readonly stats: Phaser.GameObjects.Text;
   private readonly targetingBtn: UiButton;
   private readonly upgradeBtn: UiButton;
@@ -33,18 +39,29 @@ export class SelectionPanel {
       .setVisible(false);
     this.frame = drawBrassFrame(scene, PANEL_X, PANEL_Y, PANEL_W, PANEL_H, 60).setVisible(false);
 
+    // name left + tier chip right: one 17px title line overflowed the panel
+    // for "Clockwork Workshop · Tier 3"
     this.title = scene.add
-      .text(PANEL_X, PANEL_Y - PANEL_H / 2 + 22, '', {
+      .text(PANEL_X - PANEL_W / 2 + 14, PANEL_Y - PANEL_H / 2 + 22, '', {
         fontFamily: 'monospace',
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#eaf6f6',
       })
-      .setOrigin(0.5)
+      .setOrigin(0, 0.5)
+      .setDepth(61)
+      .setVisible(false);
+    this.tierText = scene.add
+      .text(PANEL_X + PANEL_W / 2 - 14, PANEL_Y - PANEL_H / 2 + 22, '', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#8292b0',
+      })
+      .setOrigin(1, 0.5)
       .setDepth(61)
       .setVisible(false);
 
     this.stats = scene.add
-      .text(PANEL_X - PANEL_W / 2 + 14, PANEL_Y - PANEL_H / 2 + 48, '', {
+      .text(PANEL_X - PANEL_W / 2 + 14, PANEL_Y - PANEL_H / 2 + 38, '', {
         fontFamily: 'monospace',
         fontSize: '13px',
         color: '#aeb9d0',
@@ -57,17 +74,17 @@ export class SelectionPanel {
     this.targetingBtn = makeButton(
       scene,
       PANEL_X,
-      PANEL_Y + 18,
+      PANEL_Y + BTN_Y_TARGETING,
       'Targeting: first',
       cb.onCycleTargeting,
       { width: PANEL_W - 28, height: 34, fontSize: 14 },
     );
-    this.upgradeBtn = makeButton(scene, PANEL_X, PANEL_Y + 58, 'Upgrade', cb.onUpgrade, {
+    this.upgradeBtn = makeButton(scene, PANEL_X, PANEL_Y + BTN_Y_UPGRADE, 'Upgrade', cb.onUpgrade, {
       width: PANEL_W - 28,
       height: 36,
       fontSize: 14,
     });
-    this.sellBtn = makeButton(scene, PANEL_X, PANEL_Y + 98, 'Sell', cb.onSell, {
+    this.sellBtn = makeButton(scene, PANEL_X, PANEL_Y + BTN_Y_SELL, 'Sell', cb.onSell, {
       width: PANEL_W - 28,
       height: 34,
       fontSize: 14,
@@ -82,6 +99,7 @@ export class SelectionPanel {
     this.bg.setVisible(true);
     this.frame.setVisible(true);
     this.title.setVisible(true);
+    this.tierText.setVisible(true);
     this.stats.setVisible(true);
     this.setButtonsVisible(true);
     this.refresh();
@@ -92,6 +110,7 @@ export class SelectionPanel {
     this.bg.setVisible(false);
     this.frame.setVisible(false);
     this.title.setVisible(false);
+    this.tierText.setVisible(false);
     this.stats.setVisible(false);
     this.setButtonsVisible(false);
   }
@@ -100,7 +119,8 @@ export class SelectionPanel {
   refresh(): void {
     const t = this.tower;
     if (!t) return;
-    this.title.setText(`${t.def.name} · Tier ${t.tier + 1}`);
+    this.title.setText(t.def.name);
+    this.tierText.setText(`T${t.tier + 1}`);
 
     if (t.isSupport && t.support) {
       this.stats.setText(
@@ -164,6 +184,7 @@ export class SelectionPanel {
     this.bg.destroy();
     this.frame.destroy();
     this.title.destroy();
+    this.tierText.destroy();
     this.stats.destroy();
     this.targetingBtn.destroy();
     this.upgradeBtn.destroy();

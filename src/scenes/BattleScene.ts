@@ -1016,8 +1016,8 @@ export class BattleScene extends Phaser.Scene {
 
   private isOverUi(x: number, y: number): boolean {
     if (y < PLAY_TOP || y > PLAY_BOTTOM) return true;
-    // selection panel region
-    if (this.selected && x > GAME_W - 262 && y < PLAY_TOP + 268) return true;
+    // selection panel region (panel spans y 80..348)
+    if (this.selected && x > GAME_W - 262 && y < PLAY_TOP + 288) return true;
     return false;
   }
 
