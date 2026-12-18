@@ -45,3 +45,13 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 new Phaser.Game(config);
+
+// PWA: register the service worker in production builds (offline play +
+// home-screen install). The dev server is exempt — HMR hates service workers.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+      // offline support is a bonus; never break the game over it
+    });
+  });
+}
