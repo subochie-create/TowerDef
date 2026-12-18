@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MUSIC_KEYS, SFX_KEYS } from '../src/core/AudioManager';
-import { ENEMIES, TOWERS } from '../src/data';
+import { ENEMIES, SPELLS, TOWERS } from '../src/data';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../src/art/config';
 
 /**
@@ -32,7 +32,10 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
       }
     }
     for (const def of ENEMIES) {
-      expected.add(`assets/art/enemy_${def.artId ?? def.id}.png`);
+      expected.add(`assets/art/enemy_${def.id}.png`);
+    }
+    for (const def of SPELLS) {
+      expected.add(`assets/art/spell_${def.id}.png`);
     }
     for (const key of Object.values(MAP_TILES)) expected.add(`assets/art/${key}.png`);
     for (const key of Object.values(PORTRAIT_KEYS)) expected.add(`assets/art/${key}.png`);

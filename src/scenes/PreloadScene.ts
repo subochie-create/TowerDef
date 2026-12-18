@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
-import { ENEMIES, TOWERS } from '../data';
+import { ENEMIES, SPELLS, TOWERS } from '../data';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../art/config';
 
 /**
@@ -42,8 +42,12 @@ export class PreloadScene extends Phaser.Scene {
       }
     }
     for (const def of ENEMIES) {
-      // reskin bosses reuse an existing sprite via artId
-      this.load.image(`unit-${def.id}`, `assets/art/enemy_${def.artId ?? def.id}.png`);
+      // every enemy (bosses included) has its own generated sprite now; the
+      // old artId reskin fallbacks are retired
+      this.load.image(`unit-${def.id}`, `assets/art/enemy_${def.id}.png`);
+    }
+    for (const def of SPELLS) {
+      this.load.image(`spell_${def.id}`, `assets/art/spell_${def.id}.png`);
     }
     for (const key of Object.values(MAP_TILES)) {
       this.load.image(key, `assets/art/${key}.png`);
