@@ -653,19 +653,21 @@ export class BattleScene extends Phaser.Scene {
       const r = rng.float(24, 64);
       const painted = `decal_${type}`;
       if (this.textures.exists(painted)) {
+        // painted sheets carry their own alpha; the brief's instance range is
+        // 0.5–0.8, plus seeded rotation/scale for natural variety
         this.add
           .image(x, y, painted)
-          .setScale((r * 2) / 256)
-          .setAlpha(alphas[type])
-          .setDepth(1)
-          .setFlip(rng.float(0, 1) < 0.5, rng.float(0, 1) < 0.5);
+          .setScale(((r * 2) / 256) * rng.float(0.85, 1.2))
+          .setAlpha(rng.float(0.5, 0.8))
+          .setRotation(rng.float(0, Math.PI * 2))
+          .setDepth(1);
       } else {
         this.blob(decals, x, y, r, rng, colors[type], alphas[type]);
       }
     }
 
     // landmark anchors: rejection-sampled clear of track and each other
-    const landmarkKinds = ['tank', 'gears', 'pipes', 'hopper', 'vents'];
+    const landmarkKinds = ['tank', 'crane', 'gears', 'pipes', 'hopper', 'vents'];
     const placed: { x: number; y: number }[] = [];
     const count = 2 + (rng.float(0, 1) < 0.5 ? 1 : 0);
     for (let n = 0; n < count; n++) {
@@ -776,6 +778,16 @@ export class BattleScene extends Phaser.Scene {
           g.fillStyle(col, 0.9).fillCircle(cx, cy, r);
           g.fillStyle(0x17110b, 0.9).fillCircle(cx, cy, r * 0.35);
         }
+        break;
+      }
+      case 'crane': {
+        // gantry crane: base plate, diagonal boom, counterweight block
+        g.fillStyle(0x39415a, 0.95).fillRect(x - 14, y - 14, 28, 28);
+        g.lineStyle(2, 0x6a7484, 0.8).strokeRect(x - 14, y - 14, 28, 28);
+        g.lineStyle(6, 0x8a6a3f, 0.9).lineBetween(x - 6, y - 6, x + 28, y + 20);
+        g.lineStyle(2, 0xd9a441, 0.8).lineBetween(x - 6, y - 8, x + 28, y + 18);
+        g.fillStyle(0x6e4f2f, 0.95).fillCircle(x - 16, y - 16, 7);
+        g.fillStyle(0x6a7484, 0.9).fillRect(x + 24, y + 16, 9, 9);
         break;
       }
       case 'pipes': {

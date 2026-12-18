@@ -67,6 +67,14 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('ui_trophy', 'assets/art/ui_trophy.png');
     this.load.image('ui_dialogue', 'assets/art/ui_dialogue.png');
     this.load.image('ui_hud', 'assets/art/ui_hud.png');
+    // composition pack (ART_PROMPTS §18): decals + landmark sheets; the
+    // painted versions swap in over the procedural props via exists()
+    for (const t of ['oil', 'soot', 'rust', 'grease', 'scrape', 'coolant']) {
+      this.load.image(`decal_${t}`, `assets/art/decal_${t}.png`);
+    }
+    for (const k of ['tank', 'crane', 'pipes', 'hopper', 'gears', 'vents']) {
+      this.load.image(`landmark_${k}`, `assets/art/landmark_${k}.png`);
+    }
     // derived frame: the skin cropped to its dial band (drops the outer
     // border rows, keeps ring margin) so it scales to the exact HUD bar
     // height with dial faces wide enough to carry ink numerals
