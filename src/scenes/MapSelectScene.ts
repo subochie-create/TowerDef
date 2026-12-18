@@ -109,7 +109,11 @@ export class MapSelectScene extends Phaser.Scene {
     const d = DIFFICULTIES[this.difficulty];
     name.setText(d.label.toUpperCase());
     desc.setText(d.description);
-    // brass badge left of the mode name
+    // brass badge left of the mode name. Scene instances are reused: a badge
+    // from a previous create() was destroyed with its scene, and calling
+    // setTexture on it threw ("reading 'sys' of undefined") on re-entry —
+    // the frozen-canvas-after-abandon crash. Drop dead references first.
+    if (this.badge && !this.badge.scene) this.badge = undefined;
     const badgeKey = `ui_difficulty_${this.difficulty}`;
     if (this.textures.exists(badgeKey)) {
       if (!this.badge) {

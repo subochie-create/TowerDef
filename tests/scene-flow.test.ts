@@ -14,6 +14,8 @@ import Phaser from 'phaser';
 import { BattleScene } from '../src/scenes/BattleScene';
 import { PauseScene } from '../src/scenes/PauseScene';
 import { MapSelectScene } from '../src/scenes/MapSelectScene';
+import { DIFFICULTIES } from '../src/core/Difficulty';
+import { MAPS } from '../src/data';
 
 let clock = 0;
 /** drive n game steps synchronously (stands in for the RAF loop) */
@@ -69,15 +71,23 @@ function makeGame(): Phaser.Game {
   // and jsdom never decodes images — build them synchronously from canvas
   // elements, then release the gate by hand so boot completes and the
   // scene graph comes up
-  for (const key of ['__DEFAULT', '__MISSING', '__WHITE']) {
+  const mk = (key: string, size = 32): void => {
     const c = document.createElement('canvas');
-    c.width = 32;
-    c.height = 32;
+    c.width = size;
+    c.height = size;
     const ctx = c.getContext('2d')!;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 32, 32);
+    ctx.fillRect(0, 0, size, size);
     game.textures.addCanvas(key, c);
-  }
+  };
+  for (const key of ['__DEFAULT', '__MISSING', '__WHITE']) mk(key);
+  // placeholder textures for the generated-art family so the textures.exists
+  // gates take their painted branches in tests too (jsdom cannot decode
+  // PNGs). Without these the harness only exercised the fallback paths and
+  // missed the stale-badge crash that froze re-entry into map select.
+  for (const id of Object.keys(DIFFICULTIES)) mk(`ui_difficulty_${id}`);
+  for (const map of MAPS) mk(`thumb_${map.id}`);
+  mk('ui_trophy');
   game.textures.emit(Phaser.Textures.Events.READY);
   // identity rects come from tests/setup-canvas.ts (jsdom has no layout)
   pump(game, 3);

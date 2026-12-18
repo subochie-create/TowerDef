@@ -26,6 +26,9 @@ export class CodexScene extends Phaser.Scene {
   }
 
   create(data?: { page?: number }): void {
+    // scene instances are reused: plate objects from a previous visit were
+    // destroyed with the scene — never touch them again
+    this.plateObjects = [];
     const save = saveManager.load();
     const unlocked = new Set(save.codex);
     const pages = Math.max(1, Math.ceil(orderedEntries().length / PAGE_SIZE));
