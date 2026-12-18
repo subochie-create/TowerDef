@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_W, GAME_H } from '../core/types';
-import { makeButton } from '../ui/Button';
-import type { BattleData } from './BattleScene';
+import { makeButton, type UiButton } from '../ui/Button';
+import type { BattleData, RunStats } from './BattleScene';
 
 interface PauseData extends BattleData {}
 
@@ -23,14 +23,13 @@ export class PauseScene extends Phaser.Scene {
       .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x000000, 0.6)
       .setDepth(100);
 
-    const panel = this.add
-      .rectangle(GAME_W / 2, GAME_H / 2, 360, 300, 0x1b2333, 1)
+    this.add
+      .rectangle(GAME_W / 2, GAME_H / 2, 420, 420, 0x1b2333, 1)
       .setStrokeStyle(1, 0x4a5878, 1)
       .setDepth(101);
-    void panel;
 
     this.add
-      .text(GAME_W / 2, GAME_H / 2 - 100, 'PAUSED', {
+      .text(GAME_W / 2, GAME_H / 2 - 170, 'PAUSED', {
         fontFamily: 'monospace',
         fontSize: '30px',
         color: '#d9a441',
@@ -38,46 +37,102 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(102);
 
+    // ---- live run stats
+    if (data.stats) this.renderStats(data.stats);
+
+    // ---- buttons
     makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 - 30,
+      GAME_H / 2 + 40,
       'Resume',
       () => {
         this.scene.stop();
         this.scene.resume('BattleScene');
       },
-      { width: 220, height: 44, fontSize: 18, depth: 102 },
+      { width: 240, height: 44, fontSize: 18, depth: 102 },
     );
 
     makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 + 30,
+      GAME_H / 2 + 96,
       'Restart Map',
       () => {
         // stop the paused battle first, then start a fresh one
         this.scene.stop('BattleScene');
         this.scene.start('BattleScene', battleData);
       },
-      { width: 220, height: 44, fontSize: 18, depth: 102 },
+      { width: 240, height: 44, fontSize: 18, depth: 102 },
     );
 
-    makeButton(
+    // quit is a two-step abandon confirm
+    const quit = makeButton(
       this,
       GAME_W / 2,
-      GAME_H / 2 + 90,
-      'Quit to Map Select',
-      () => {
-        this.scene.stop('BattleScene');
-        this.scene.start('MapSelectScene');
-      },
-      { width: 220, height: 44, fontSize: 18, depth: 102 },
+      GAME_H / 2 + 152,
+      'Abandon Run',
+      () => this.confirmAbandon(quit),
+      { width: 240, height: 44, fontSize: 18, depth: 102 },
     );
 
     this.input.keyboard?.once('keydown-ESC', () => {
       this.scene.stop();
       this.scene.resume('BattleScene');
+    });
+  }
+
+  private renderStats(s: RunStats): void {
+    const cx = GAME_W / 2;
+    const top = GAME_H / 2 - 120;
+    const rows: { label: string; value: string; color: string }[] = [
+      { label: 'Wave', value: `${s.wave} / ${s.totalWaves}`, color: '#eaf6f6' },
+      {
+        label: 'Integrity',
+        value: `${s.integrity} / ${s.maxIntegrity}`,
+        color: s.integrity <= s.maxIntegrity * 0.34 ? '#eb4d5b' : '#6fc3df',
+      },
+      { label: 'Leaks', value: `${s.leaks}`, color: s.leaks ? '#eb4d5b' : '#6ab04c' },
+      { label: 'Gold', value: `${s.gold}`, color: '#ffd369' },
+      { label: 'Gold earned', value: `${s.goldEarned}`, color: '#8292b0' },
+      { label: 'Towers built', value: `${s.towers}`, color: '#8292b0' },
+    ];
+    rows.forEach((r, i) => {
+      const y = top + i * 26;
+      this.add
+        .text(cx - 150, y, r.label, {
+          fontFamily: 'monospace',
+          fontSize: '14px',
+          color: '#8292b0',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(102);
+      this.add
+        .text(cx + 150, y, r.value, {
+          fontFamily: 'monospace',
+          fontSize: '14px',
+          color: r.color,
+        })
+        .setOrigin(1, 0.5)
+        .setDepth(102);
+    });
+  }
+
+  /** First click arms the confirm; second click abandons. */
+  private abandonArmed = false;
+
+  private confirmAbandon(button: UiButton): void {
+    if (this.abandonArmed) {
+      this.scene.stop('BattleScene');
+      this.scene.start('MapSelectScene');
+      return;
+    }
+    this.abandonArmed = true;
+    button.label.setColor('#eb4d5b').setText('Sure? Click again');
+    this.time.delayedCall(2600, () => {
+      if (!this.abandonArmed) return;
+      this.abandonArmed = false;
+      button.label.setColor('#eaf6f6').setText('Abandon Run');
     });
   }
 }

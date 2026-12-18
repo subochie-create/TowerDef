@@ -1,12 +1,18 @@
 import Phaser from 'phaser';
-import { drawBlueprintBackground } from '../ui/panel';
+import { drawBlueprintBackground, drawBrassFrame } from '../ui/panel';
 import { bpForResult } from '../core/Balance';
 import type { DifficultyId } from '../core/Difficulty';
 import { GAME_W, GAME_H } from '../core/types';
 import { MAPS, beatsFor, mapById } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
-import { drawBrassFrame } from '../ui/panel';
+
+export interface TowerStat {
+  id: string;
+  name: string;
+  tier: number;
+  damage: number;
+}
 
 export interface ResultData {
   mapId: string;
@@ -14,6 +20,13 @@ export interface ResultData {
   won: boolean;
   stars: number;
   leaks: number;
+  /** run summary fields (optional so older callers still typecheck) */
+  goldEarned?: number;
+  integrity?: number;
+  maxIntegrity?: number;
+  wavesCleared?: number;
+  totalWaves?: number;
+  towerStats?: TowerStat[];
 }
 
 export class ResultScene extends Phaser.Scene {
@@ -39,9 +52,9 @@ export class ResultScene extends Phaser.Scene {
     drawBrassFrame(this, GAME_W / 2, GAME_H / 2, GAME_W - 28, GAME_H - 28, 1);
 
     const title = this.add
-      .text(GAME_W / 2, 130, data.won ? 'VICTORY' : 'DEFEAT', {
+      .text(GAME_W / 2, 96, data.won ? 'VICTORY' : 'DEFEAT', {
         fontFamily: 'monospace',
-        fontSize: '56px',
+        fontSize: '52px',
         color: data.won ? '#6ab04c' : '#eb4d5b',
       })
       .setOrigin(0.5)
@@ -51,9 +64,9 @@ export class ResultScene extends Phaser.Scene {
     this.tweens.add({ targets: title, alpha: 1, scale: 1, duration: 380, ease: 'Cubic.easeOut' });
 
     const sub = this.add
-      .text(GAME_W / 2, 195, `${map.name} — ${map.waves.length} waves`, {
+      .text(GAME_W / 2, 152, `${map.name} — ${map.waves.length} waves`, {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '17px',
         color: '#8292b0',
       })
       .setOrigin(0.5)
@@ -66,16 +79,19 @@ export class ResultScene extends Phaser.Scene {
       this.renderBpRollup(data.leaks);
     } else {
       this.add
-        .text(GAME_W / 2, 270, 'The line broke. Regroup and try again.', {
+        .text(GAME_W / 2, 232, 'The line broke. Regroup and try again.', {
           fontFamily: 'monospace',
-          fontSize: '18px',
+          fontSize: '17px',
           color: '#8292b0',
         })
         .setOrigin(0.5)
         .setDepth(1);
     }
 
-    const y = data.won ? 420 : 380;
+    // run summary: stat strip + top damage contributors
+    this.renderSummary(data, data.won ? 330 : 300);
+
+    const y = GAME_H - 96;
     makeButton(this, GAME_W / 2 - 200, y, 'Retry', () => {
       this.scene.start('BattleScene', {
         mapId: data.mapId,
@@ -97,9 +113,9 @@ export class ResultScene extends Phaser.Scene {
     for (let i = 0; i < 3; i++) {
       const earned = i < stars;
       const star = this.add
-        .text(GAME_W / 2 + (i - 1) * 70, 260, earned ? '★' : '☆', {
+        .text(GAME_W / 2 + (i - 1) * 70, 214, earned ? '★' : '☆', {
           fontFamily: 'monospace',
-          fontSize: '44px',
+          fontSize: '42px',
           color: earned ? '#d9a441' : '#3a4664',
         })
         .setOrigin(0.5)
@@ -118,7 +134,7 @@ export class ResultScene extends Phaser.Scene {
     }
     if (stars === 0) return;
     const shine = this.add
-      .rectangle(GAME_W / 2 - 150, 260, 30, 110, 0xffffff, 0)
+      .rectangle(GAME_W / 2 - 150, 214, 30, 110, 0xffffff, 0)
       .setRotation(-0.3)
       .setDepth(2)
       .setBlendMode(Phaser.BlendModes.ADD);
@@ -138,9 +154,9 @@ export class ResultScene extends Phaser.Scene {
   /** Blueprint Points count up after the stars land. */
   private renderBpRollup(leaks: number): void {
     const label = this.add
-      .text(GAME_W / 2, 320, `Leaks: ${leaks}   ·   Blueprint Points: +0`, {
+      .text(GAME_W / 2, 272, `Leaks: ${leaks}   ·   Blueprint Points: +0`, {
         fontFamily: 'monospace',
-        fontSize: '17px',
+        fontSize: '16px',
         color: '#6fc3df',
       })
       .setOrigin(0.5)
@@ -156,6 +172,124 @@ export class ResultScene extends Phaser.Scene {
         label.setText(`Leaks: ${leaks}   ·   Blueprint Points: +${Math.round(proxy.v)}`);
       },
     });
+  }
+
+  /** Stat strip + top damage contributors, faded in as a block. */
+  private renderSummary(data: ResultData, topY: number): void {
+    const panelW = 760;
+    const panelH = 210;
+    const cx = GAME_W / 2;
+    const cy = topY + panelH / 2;
+    const frame = this.add
+      .rectangle(cx, cy, panelW, panelH, 0x141a26, 0.72)
+      .setStrokeStyle(1, 0x4a5878, 1)
+      .setDepth(1)
+      .setAlpha(0);
+    this.tweens.add({ targets: frame, alpha: 1, delay: 500, duration: 300 });
+
+    // ---- stat strip: 4 equal cells across the top of the panel
+    const waves = data.wavesCleared ?? 0;
+    const totalWaves = data.totalWaves ?? 0;
+    const integrity = data.integrity ?? 0;
+    const maxIntegrity = data.maxIntegrity ?? 0;
+    const stats: { label: string; value: string; color: string }[] = [
+      {
+        label: 'WAVES',
+        value: totalWaves ? `${waves}/${totalWaves}` : `${waves}`,
+        color: '#eaf6f6',
+      },
+      { label: 'LEAKS', value: `${data.leaks}`, color: data.leaks ? '#eb4d5b' : '#6ab04c' },
+      { label: 'GOLD EARNED', value: `${data.goldEarned ?? 0}`, color: '#ffd369' },
+      {
+        label: 'INTEGRITY',
+        value: maxIntegrity ? `${integrity}/${maxIntegrity}` : `${integrity}`,
+        color: '#6fc3df',
+      },
+    ];
+    const cellW = panelW / stats.length;
+    stats.forEach((s, i) => {
+      const x = cx - panelW / 2 + cellW * (i + 0.5);
+      this.add
+        .text(x, topY + 34, s.value, {
+          fontFamily: 'monospace',
+          fontSize: '26px',
+          color: s.color,
+        })
+        .setOrigin(0.5)
+        .setDepth(2)
+        .setAlpha(0);
+      this.add
+        .text(x, topY + 60, s.label, {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#8292b0',
+        })
+        .setOrigin(0.5)
+        .setDepth(2)
+        .setAlpha(0);
+    });
+
+    // ---- top damage contributors (up to 3)
+    const towers = [...(data.towerStats ?? [])].sort((a, b) => b.damage - a.damage).slice(0, 3);
+    const totalDmg = towers.reduce((sum, t) => sum + t.damage, 0);
+    this.add
+      .text(cx - panelW / 2 + 24, topY + 92, 'TOP CONTRIBUTERS', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#d9a441',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(2);
+
+    if (towers.length === 0 || totalDmg <= 0) {
+      this.add
+        .text(cx, topY + 150, 'No towers fired.', {
+          fontFamily: 'monospace',
+          fontSize: '14px',
+          color: '#4a5878',
+        })
+        .setOrigin(0.5)
+        .setDepth(2);
+    } else {
+      const barX = cx - panelW / 2 + 210;
+      const barW = panelW - 260;
+      towers.forEach((t, i) => {
+        const y = topY + 122 + i * 30;
+        const frac = totalDmg > 0 ? t.damage / totalDmg : 0;
+        this.add
+          .text(cx - panelW / 2 + 24, y, `${t.name} T${t.tier + 1}`, {
+            fontFamily: 'monospace',
+            fontSize: '13px',
+            color: '#eaf6f6',
+          })
+          .setOrigin(0, 0.5)
+          .setDepth(2);
+        // track + fill
+        this.add
+          .rectangle(barX + barW / 2, y, barW, 12, 0x0e131d, 1)
+          .setDepth(2);
+        const fill = this.add
+          .rectangle(barX, y, Math.max(2, barW * frac), 12, 0xd9a441, 0.9)
+          .setOrigin(0, 0.5)
+          .setDepth(2)
+          .setScale(1, 1);
+        this.tweens.add({
+          targets: fill,
+          scaleX: { from: 0, to: 1 },
+          duration: 420,
+          delay: 620 + i * 120,
+          ease: 'Cubic.easeOut',
+        });
+        this.add
+          .text(barX + barW + 12, y, `${t.damage}`, {
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            color: '#8292b0',
+          })
+          .setOrigin(0, 0.5)
+          .setDepth(2);
+      });
+    }
   }
 
   /**

@@ -72,6 +72,17 @@ const DEFAULT_ATMOS: MapAtmosphere = {
   darkness: 0.2,
 };
 
+export interface RunStats {
+  wave: number;
+  totalWaves: number;
+  gold: number;
+  goldEarned: number;
+  integrity: number;
+  maxIntegrity: number;
+  leaks: number;
+  towers: number;
+}
+
 export interface BattleData {
   mapId: string;
   difficulty: DifficultyId;
@@ -79,6 +90,8 @@ export interface BattleData {
   unlockedSpells?: string[];
   /** mid-battle story beat shown once at the halfway wave */
   midBeatId?: string;
+  /** live snapshot for the pause overlay (not used when starting a battle) */
+  stats?: RunStats;
 }
 
 const INTERMISSION = 4;
@@ -148,6 +161,12 @@ export class BattleScene extends Phaser.Scene {
   private weatherKind: 'rain' | 'fog' | 'shimmer' | null = null;
   private weatherTimer = 0;
   private floatsActive = 0;
+  /** per-tower damage for the results breakdown */
+  private towerDamage = new Map<Tower, number>();
+  private goldEarned = 0;
+  /** first-run coach marks: -1 = done/skipped */
+  private coachStep = -1;
+  private coachText?: Phaser.GameObjects.Text;
   /** battlefield-reveal camera pan before the first wave */
   private revealing = false;
   private revealTween?: Phaser.Tweens.Tween;
@@ -406,6 +425,7 @@ export class BattleScene extends Phaser.Scene {
     this.bindInput();
     this.refreshHud();
     this.battlefieldReveal();
+    this.initCoach();
   }
 
   /** Pre-wave camera work: a brief pan from the spawn side to the base. */
@@ -925,6 +945,7 @@ export class BattleScene extends Phaser.Scene {
 
   private addGold(n: number): void {
     this.gold += n;
+    if (n > 0) this.goldEarned += n;
     bus.emit('gold:changed', { gold: this.gold, delta: n });
   }
 
@@ -1033,6 +1054,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('tower:placed', { towerId: def.id });
     bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
     audio.play('place', { volume: 0.4 });
+    this.advanceCoach(0);
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * Math.PI * 2;
       this.spawnParticle(spot.x, spot.y, 'dust', 0x8a7a5c, 0.6, 3 + Math.random() * 2, {
@@ -1110,6 +1132,7 @@ export class BattleScene extends Phaser.Scene {
     audio.play('upgrade', { volume: 0.35 });
     this.refreshAuras();
     this.selectionPanel.refresh();
+    this.advanceCoach(2);
   }
 
   private sellSelected(): void {
@@ -1120,6 +1143,7 @@ export class BattleScene extends Phaser.Scene {
     bus.emit('gold:changed', { gold: this.gold, delta: refund });
     bus.emit('tower:sold', { refund });
     audio.play('sell', { volume: 0.35 });
+    this.advanceCoach(2);
     for (let i = 0; i < 6; i++) {
       const a = Math.random() * Math.PI * 2;
       this.spawnParticle(t.x, t.y, 'debris', t.def.color, 0.6, 3 + Math.random() * 2, {
@@ -1175,6 +1199,7 @@ export class BattleScene extends Phaser.Scene {
     });
     audio.play('wave', { volume: 0.4 });
     this.refreshHud();
+    this.advanceCoach(1);
   }
 
   private spawnEnemy(enemyId: string, entryIndex: number): void {
@@ -1288,6 +1313,7 @@ export class BattleScene extends Phaser.Scene {
       poison: s.poisonDps ? { dps: s.poisonDps, duration: s.poisonDuration ?? 1 } : undefined,
       splashHitsAir: tower.def.targetsAir,
       splashHitsGround: tower.def.targetsGround,
+      owner: tower,
       impact: tower.def.impact,
       arc: tower.def.arc,
     };
@@ -1304,6 +1330,7 @@ export class BattleScene extends Phaser.Scene {
     let current = first;
     let damage = tower.damage;
     current.applyHit(damage);
+    this.addDamage(tower, damage);
 
     for (let j = 1; j < jumps; j++) {
       damage *= falloff;
@@ -1322,6 +1349,7 @@ export class BattleScene extends Phaser.Scene {
       hit.add(next);
       points.push({ x: next.position.x, y: next.position.y });
       next.applyHit(damage);
+      this.addDamage(tower, damage);
       current = next;
     }
 
@@ -1366,6 +1394,7 @@ export class BattleScene extends Phaser.Scene {
         if (d <= spec.splashRadius + e.def.radius) {
           e.applyHit(spec.damage, spec.pierce);
           this.applyStatus(e, spec);
+          this.addDamage(spec.owner, spec.damage);
           impacted.add(e);
         }
       }
@@ -1375,6 +1404,7 @@ export class BattleScene extends Phaser.Scene {
     } else if (p.target && p.target.alive) {
       p.target.applyHit(spec.damage, spec.pierce);
       this.applyStatus(p.target, spec);
+      this.addDamage(spec.owner, spec.damage);
       this.impactEffect(p.x, p.y, spec.impact ?? 'spark', spec.color);
       impacted.add(p.target);
     }
@@ -1513,6 +1543,44 @@ export class BattleScene extends Phaser.Scene {
         vx: Math.cos(a) * 20,
         vy: Math.sin(a) * 20 - 10,
         grow: 6,
+      });
+    }
+  }
+
+  private addDamage(t: Tower | undefined, dmg: number): void {
+    if (!t) return;
+    this.towerDamage.set(t, (this.towerDamage.get(t) ?? 0) + dmg);
+  }
+
+  /** First-run hints: build → wave → upgrade/sell, then persisted done. */
+  private initCoach(): void {
+    if (saveManager.load().tutorials.includes('battle-basics')) return;
+    this.coachStep = 0;
+    this.coachText = this.add
+      .text(GAME_W / 2, PLAY_TOP + 18, 'Pick a tower below (keys 1–8), then click the field to build', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        color: '#ffd369',
+        shadow: { offsetX: 1, offsetY: 1, color: '#000000', blur: 0, fill: true },
+      })
+      .setOrigin(0.5)
+      .setDepth(45);
+  }
+
+  private advanceCoach(step: number): void {
+    if (this.coachStep < 0 || step !== this.coachStep) return;
+    if (step === 0) {
+      this.coachStep = 1;
+      this.coachText?.setText('Press START WAVE when you are ready');
+    } else if (step === 1) {
+      this.coachStep = 2;
+      this.coachText?.setText('Click a built tower to upgrade or sell it');
+    } else if (step === 2) {
+      this.coachStep = -1;
+      this.coachText?.destroy();
+      this.coachText = undefined;
+      saveManager.update((d) => {
+        if (!d.tutorials.includes('battle-basics')) d.tutorials.push('battle-basics');
       });
     }
   }
@@ -1835,6 +1903,16 @@ export class BattleScene extends Phaser.Scene {
       difficulty: this.diff.id,
       mods: this.mods,
       unlockedSpells: this.unlockedSpells,
+      stats: {
+        wave: Math.min(this.director.waveIndex + 1, this.director.totalWaves),
+        totalWaves: this.director.totalWaves,
+        gold: Math.round(this.gold),
+        goldEarned: Math.round(this.goldEarned),
+        integrity: Math.max(0, Math.round(this.integrity)),
+        maxIntegrity: this.maxIntegrity,
+        leaks: this.leaks,
+        towers: this.towers.length,
+      },
     });
   }
 
@@ -1876,7 +1954,9 @@ export class BattleScene extends Phaser.Scene {
 
     // passive gold perks
     if (this.goldPerSec > 0) {
-      this.gold += this.goldPerSec * dt;
+      const gain = this.goldPerSec * dt;
+      this.gold += gain;
+      this.goldEarned += gain;
     }
 
     // intermission countdown
@@ -2358,6 +2438,7 @@ export class BattleScene extends Phaser.Scene {
       if (e.dead) {
         const reward = Math.round(e.def.gold * this.diff.gold);
         this.gold += reward;
+        this.goldEarned += reward;
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
         audio.play('hit', { volume: 0.12, throttleMs: 50 });
         this.explosion(e.position.x, e.position.y, e.def.radius + 8, e.def.color);
@@ -2408,6 +2489,7 @@ export class BattleScene extends Phaser.Scene {
       const mult = this.diff.gold * (1 + this.mods.waveGold) * this.waveRewardMult;
       const reward = waveReward(wave.reward, mult);
       this.gold += reward;
+      this.goldEarned += reward;
       this.waveRewardMult = 1;
       bus.emit('wave:completed', { index: this.director.waveIndex, reward });
 
@@ -2478,6 +2560,19 @@ export class BattleScene extends Phaser.Scene {
         won,
         stars,
         leaks: this.leaks,
+        goldEarned: Math.round(this.goldEarned),
+        integrity: Math.max(0, Math.round(this.integrity)),
+        maxIntegrity: this.maxIntegrity,
+        wavesCleared: won
+          ? this.director.totalWaves
+          : Math.min(this.director.waveIndex, this.director.totalWaves - 1),
+        totalWaves: this.director.totalWaves,
+        towerStats: this.towers.map((t) => ({
+          id: t.def.id,
+          name: t.def.name,
+          tier: t.tier,
+          damage: Math.round(this.towerDamage.get(t) ?? 0),
+        })),
       });
     });
   }

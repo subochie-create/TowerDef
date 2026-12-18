@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Enemy } from './Enemy';
+import type { Tower } from './Tower';
 
 export interface ProjectileSpec {
   speed: number;
@@ -13,6 +14,8 @@ export interface ProjectileSpec {
   /** which enemy classes the splash may hit (mirrors the firing tower) */
   splashHitsAir: boolean;
   splashHitsGround: boolean;
+  /** firing tower — for the results-screen damage breakdown */
+  owner?: Tower;
   /** impact burst style */
   impact?: 'spark' | 'smoke' | 'frost' | 'acid' | 'tracer';
   /** visual loft height in px (0 = straight flight) */

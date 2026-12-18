@@ -4,7 +4,7 @@
 import type { DifficultyId } from './Difficulty';
 
 export const SAVE_KEY = 'brasshold-siege-save';
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface SaveSettings {
   /** sfx volume, 0..1 */
@@ -39,6 +39,8 @@ export interface SaveData {
   seenStories: string[];
   /** campaign completed on master → ironman available */
   ironmanUnlocked: boolean;
+  /** tutorial/coach-mark ids already shown */
+  tutorials: string[];
   difficulty: DifficultyId;
   /** maps completed at least once, in order finished */
   completedMaps: string[];
@@ -71,6 +73,7 @@ export function defaultSave(): SaveData {
     codex: [],
     seenStories: [],
     ironmanUnlocked: false,
+    tutorials: [],
     difficulty: 'engineer',
     completedMaps: [],
     settings: {
@@ -139,6 +142,10 @@ export function migrate(data: SaveData): SaveData {
       ...out,
       settings: { ...prev, shake: prev.shake ?? true, flash: prev.flash ?? true, floaters: prev.floaters ?? true, colorblind: prev.colorblind ?? false },
     };
+  }
+  if (out.version < 6) {
+    // v5 → v6: coach-mark progress list.
+    out = { ...out, tutorials: out.tutorials ?? [] };
   }
   out.version = SAVE_VERSION;
   return out;

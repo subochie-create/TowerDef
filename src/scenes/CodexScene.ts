@@ -4,6 +4,7 @@ import { GAME_W, GAME_H } from '../core/types';
 import { CODEX } from '../data';
 import { saveManager } from '../core/SaveManager';
 import { makeButton } from '../ui/Button';
+import { PORTRAIT_KEYS } from '../art/config';
 
 const CATEGORY_ORDER = ['lore', 'character', 'tower', 'enemy', 'spell'] as const;
 
@@ -80,6 +81,11 @@ export class CodexScene extends Phaser.Scene {
       .setStrokeStyle(1, unlocked ? color : 0x232c40, unlocked ? 0.8 : 0.6)
       .setDepth(1);
 
+    // character entries show their dialogue portrait on the right
+    const portraitKey = entry.category === 'character' ? PORTRAIT_KEYS[entry.title] : undefined;
+    const hasPortrait = !!portraitKey && this.textures.exists(portraitKey);
+    const textW = hasPortrait ? CARD_W - 92 : CARD_W - 20;
+
     this.add
       .text(x + 10, y + 8, unlocked ? entry.title : '???', {
         fontFamily: 'monospace',
@@ -94,9 +100,17 @@ export class CodexScene extends Phaser.Scene {
         fontFamily: 'monospace',
         fontSize: '10px',
         color: unlocked ? '#8292b0' : '#2a3550',
-        wordWrap: { width: CARD_W - 20 },
+        wordWrap: { width: textW },
       })
       .setOrigin(0, 0)
       .setDepth(2);
+
+    if (hasPortrait) {
+      // 112px source scaled to a 62px thumbnail, right-aligned in the card
+      this.add
+        .image(x + CARD_W - 40, y + CARD_H / 2, portraitKey!)
+        .setScale(62 / 112)
+        .setDepth(2);
+    }
   }
 }
