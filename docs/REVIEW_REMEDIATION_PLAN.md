@@ -247,15 +247,18 @@ Fix: unsubscribe BootScene's codex listener on shutdown (idempotency preserved);
 - m13+m14+n1+n2 — 5458d3a — sanitize(); setItem promotion; normalizeSettings; migrate copy-on-write; 4 new tests
 - m16+m17+m18 — f961316 — balance-constants.mjs + drift test; tsconfig tests+allowJs; balance/achievements/sw-precache tests
 - n3-n10 — 7e3ecb1 — hygiene batch (comments, dead exports, DifficultyId typing, frame/strip/hover, run-sim, title, lstat, void cleanup); distanceAt restored (review was wrong: it is tested)
+- M13 — ba4d5c2 — MISSED in the first pass (flagged by final review as N-2); Tower.baseScale captured at construction, recoil pulse resets sprite scale before tweening
+- N-1 — ba4d5c2 — CRITICAL regression from n10: BootScene shutdown unsubscribe removed the only codex persistence listener at boot; removed (handler is idempotent)
+- N-2..N-7 — ba4d5c2 — ironman note repositioned; run-sim node-direct spawn; UTC doc; Achievements payload typing; codex emitter-wiring test; exact map bijection; gen-music sanity test in CI
 - n7 (seeded SFX noise) — [w] requires restructuring the generator object literal; music loops already seeded
 - n9 — [w] chainMock proxy fallback is deliberate for greybox sim; documented in mockScene.ts
 
 ## Completion audit checklist
 
-- [ ] M1–M13 all `[x]`/`[w]`
-- [ ] m1–m18 all `[x]`/`[w]`
-- [ ] n1–n10 all `[x]`/`[w]`
-- [ ] Resolution log cites evidence for every closed item
-- [ ] Gates green (tsc / vitest / balance / build)
-- [ ] Diff re-reviewed for newly introduced issues
-- [ ] No finding closed by an unrelated change
+- [x] M1–M13 all `[x]`/`[w]`
+- [x] m1–m18 all `[x]`/`[w]`
+- [x] n1–n10 all `[x]`/`[w]`
+- [x] Resolution log cites evidence for every closed item
+- [x] Gates green (tsc / vitest / balance / build)
+- [x] Diff re-reviewed for newly introduced issues (independent subagent, 0cc8c7d..HEAD; follow-ups in ba4d5c2)
+- [x] No finding closed by an unrelated change
