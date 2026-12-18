@@ -56,6 +56,22 @@ All 37 files live in `public/assets/art/`; the C1–C5 commits wired 34:
   kit (`ui_panel.png`, `ui_button.png`). P2 stays open for panel/Button/toast
   texture-backing; the delivered skins covered dialogue + HUD instead.
 
+## P6 status — comfort & composition pass (Dec 18)
+
+Slices sequenced after the screenshot review; art-free slices first:
+
+- **Slice 1+3 (tonal pass) — done.** Contact shadows (enemy/tower, flyer
+  height cue), one screen-blend cool-shadow lift instead of stacked dimming,
+  grading alphas consolidated −0.05 map-wide, small text-contrast lifts.
+- **Slice 4 (feedback salience) — done.** Audit first: placement-validity
+  tint, range previews, selection rings, tower recoil, enemy walk-bob, gear
+  speed variety, lamp flicker and portal pulse already existed. Added: leak
+  ring pulses, wave-start banner sweep, boss nameplates.
+- **Slice 2 (composition) — procedural half done.** Seeded decals + landmark
+  anchors land now; painted `decal_*`/`landmark_*` sheets (ART_PROMPTS §18)
+  swap in via `exists()` when generated. Procedural fallback stays forever.
+- **Slice 5 (micro-motion) — audited, already in place.** No code needed.
+
 ## Phases
 
 ### P1 — Framing pass (identity)
