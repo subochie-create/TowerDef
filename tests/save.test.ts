@@ -6,6 +6,7 @@ import {
   SAVE_KEY,
   SAVE_VERSION,
   SaveManager,
+  type StorageLike,
 } from '../src/core/SaveManager';
 
 describe('SaveManager', () => {
@@ -151,6 +152,69 @@ describe('SaveManager', () => {
       d.achievements.push('first-win', 'flawless');
     });
     expect(sm.load().achievements).toEqual(['first-win', 'flawless']);
+  });
+
+  it('repairs wrong-typed fields on a current-version save', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: 8, settings: null, stars: 'nope', tree: 5, bp: NaN, dailyBest: { '2026-01-01': { won: 'yes' } } }),
+    );
+    const sm = new SaveManager(storage);
+    const data = sm.load();
+    expect(data.settings).toEqual(defaultSave().settings);
+    expect(data.stars).toEqual({});
+    expect(data.tree).toEqual([]);
+    expect(data.bp).toBe(0);
+    expect(data.dailyBest).toEqual({});
+    expect(data.version).toBe(SAVE_VERSION);
+  });
+
+  it('migrates through load() for an old-versioned stored save', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: 5, bp: 12, stars: { whistleworks: 2 }, settings: { sfx: 0.3, music: 0.1 } }),
+    );
+    const sm = new SaveManager(storage);
+    const data = sm.load();
+    expect(data.version).toBe(SAVE_VERSION);
+    expect(data.bp).toBe(12);
+    expect(data.tutorials).toEqual([]);
+    expect(data.endlessBest).toEqual({});
+    expect(data.achievements).toEqual([]);
+    expect(data.dailyBest).toEqual({});
+    expect(data.settings.sfx).toBe(0.3);
+    expect(data.settings.music).toBe(0.1);
+    expect(data.settings.shake).toBe(true);
+  });
+
+  it('migrate is idempotent and does not mutate its argument', () => {
+    const v5 = {
+      ...defaultSave(),
+      version: 5,
+    } as ReturnType<typeof defaultSave>;
+    delete (v5 as Partial<ReturnType<typeof defaultSave>>).tutorials;
+    const once = migrate(v5);
+    const twice = migrate(once);
+    expect(twice).toEqual(once);
+    expect(v5.version).toBe(5); // caller's object untouched
+  });
+
+  it('survives a throwing setItem by promoting to memory storage', () => {
+    const base = memoryStorage();
+    const hostile: StorageLike = {
+      getItem: (k) => base.getItem(k),
+      setItem: () => {
+        throw new Error('quota exceeded');
+      },
+      removeItem: (k) => base.removeItem(k),
+    };
+    const sm = new SaveManager(hostile);
+    sm.update((d) => {
+      d.bp = 7;
+    });
+    expect(sm.load().bp).toBe(7);
   });
 
   it('reset clears storage', () => {

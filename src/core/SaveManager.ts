@@ -2,6 +2,7 @@
  * Versioned LocalStorage save with dependency-injected storage (testable).
  */
 import type { DifficultyId } from './Difficulty';
+import type { DailyResult } from './Daily';
 
 export const SAVE_KEY = 'brasshold-siege-save';
 export const SAVE_VERSION = 8;
@@ -46,7 +47,7 @@ export interface SaveData {
   /** unlocked achievement ids */
   achievements: string[];
   /** best daily-challenge result per day-key (YYYY-MM-DD) */
-  dailyBest: Record<string, import('./Daily').DailyResult>;
+  dailyBest: Record<string, DailyResult>;
   difficulty: DifficultyId;
   /** maps completed at least once, in order finished */
   completedMaps: string[];
@@ -98,11 +99,11 @@ export function defaultSave(): SaveData {
 }
 
 /**
- * Migration pipeline. Each step transforms an older shape in place and
- * bumps the version. Add new steps as the schema grows.
+ * Migration pipeline. Each step returns a new object (never mutating the
+ * caller's); steps are idempotent. Add new steps as the schema grows.
  */
 export function migrate(data: SaveData): SaveData {
-  let out = data;
+  let out = { ...data };
   if (out.version < 1) {
     // v0 → v1: initial schema. Nothing persisted before v1 yet.
     out = { ...defaultSave(), ...out };
@@ -111,46 +112,14 @@ export function migrate(data: SaveData): SaveData {
     // v1 → v2: settings block (audio volumes).
     out = { ...out, settings: out.settings ?? { sfx: 0.7 } };
   }
-  if (out.version < 3) {
-    // v2 → v3: music volume (later steps add the remaining fields).
-    const prev = out.settings ?? defaultSave().settings;
-    out = {
-      ...out,
-      settings: {
-        sfx: prev.sfx ?? 0.7,
-        music: prev.music ?? 0.5,
-        quality: prev.quality ?? 'high',
-        shake: true,
-        flash: true,
-        floaters: true,
-        colorblind: false,
-      },
-    };
-  }
   if (out.version < 4) {
-    // v3 → v4: particle quality setting.
-    const prev = out.settings ?? defaultSave().settings;
-    out = {
-      ...out,
-      settings: {
-        sfx: prev.sfx ?? 0.7,
-        music: prev.music ?? 0.5,
-        quality: prev.quality ?? 'high',
-        shake: true,
-        flash: true,
-        floaters: true,
-        colorblind: false,
-      },
-    };
+    // v2 → v4: settings gained music/quality/feel fields.
+    out = { ...out, settings: normalizeSettings(out.settings ?? {}) };
   }
-  // NOTE: the v4 step above already emits v5's feel fields for pre-v4 saves;
-  // this step covers saves that were written at v4 without them.
+  // NOTE: the step above already emits v5's feel fields for pre-v4 saves;
+  // this step covers saves written at v4 without them.
   if (out.version < 5) {
-    const prev = out.settings ?? defaultSave().settings;
-    out = {
-      ...out,
-      settings: { ...prev, shake: prev.shake ?? true, flash: prev.flash ?? true, floaters: prev.floaters ?? true, colorblind: prev.colorblind ?? false },
-    };
+    out = { ...out, settings: normalizeSettings(out.settings ?? {}) };
   }
   if (out.version < 6) {
     // v5 → v6: coach-mark progress + endless personal bests.
@@ -168,15 +137,105 @@ export function migrate(data: SaveData): SaveData {
   return out;
 }
 
+/** Fill any missing/wrong-typed settings field from the defaults. */
+function normalizeSettings(prev: Partial<SaveSettings>): SaveSettings {
+  const d = defaultSave().settings;
+  return {
+    sfx: typeof prev.sfx === 'number' ? prev.sfx : d.sfx,
+    music: typeof prev.music === 'number' ? prev.music : d.music,
+    quality:
+      prev.quality === 'low' || prev.quality === 'medium' || prev.quality === 'high'
+        ? prev.quality
+        : d.quality,
+    shake: typeof prev.shake === 'boolean' ? prev.shake : d.shake,
+    flash: typeof prev.flash === 'boolean' ? prev.flash : d.flash,
+    floaters: typeof prev.floaters === 'boolean' ? prev.floaters : d.floaters,
+    colorblind: typeof prev.colorblind === 'boolean' ? prev.colorblind : d.colorblind,
+  };
+}
+
+const DIFFICULTY_IDS: DifficultyId[] = ['artificer', 'engineer', 'master', 'ironman'];
+
+function sanitizeDailyBest(v: unknown): Record<string, DailyResult> {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
+  const out: Record<string, DailyResult> = {};
+  for (const [k, val] of Object.entries(v)) {
+    if (typeof val !== 'object' || val === null) continue;
+    const r = val as Record<string, unknown>;
+    if (typeof r.won !== 'boolean') continue;
+    out[k] = {
+      won: r.won,
+      leaks: typeof r.leaks === 'number' ? r.leaks : 0,
+      stars: typeof r.stars === 'number' ? r.stars : 0,
+      wavesCleared: typeof r.wavesCleared === 'number' ? r.wavesCleared : 0,
+      score: typeof r.score === 'number' ? r.score : 0,
+    };
+  }
+  return out;
+}
+
+/**
+ * Type-validate a parsed save against the current schema. The default-spread
+ * in load() only repairs MISSING fields; a save already at SAVE_VERSION with
+ * wrong-typed fields (e.g. `settings: null`) would sail through migrate and
+ * crash readers. Every field falls back to its default when its type is wrong.
+ */
+export function sanitize(parsed: unknown): SaveData {
+  const d = defaultSave();
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return d;
+  const p = parsed as Record<string, unknown>;
+  const num = (v: unknown, fb: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? v : fb;
+  const bool = (v: unknown, fb: boolean): boolean => (typeof v === 'boolean' ? v : fb);
+  const strArr = (v: unknown): string[] =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  const numRec = (v: unknown): Record<string, number> => {
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, val] of Object.entries(v)) {
+      if (typeof val === 'number' && Number.isFinite(val)) out[k] = val;
+    }
+    return out;
+  };
+  const settings =
+    typeof p.settings === 'object' && p.settings !== null && !Array.isArray(p.settings)
+      ? (p.settings as Partial<SaveSettings>)
+      : {};
+  return {
+    version: num(p.version, d.version),
+    bp: num(p.bp, d.bp),
+    stars: numRec(p.stars),
+    tree: strArr(p.tree),
+    unlockedSpells: strArr(p.unlockedSpells),
+    codex: strArr(p.codex),
+    seenStories: strArr(p.seenStories),
+    ironmanUnlocked: bool(p.ironmanUnlocked, d.ironmanUnlocked),
+    tutorials: strArr(p.tutorials),
+    endlessBest: numRec(p.endlessBest),
+    achievements: strArr(p.achievements),
+    dailyBest: sanitizeDailyBest(p.dailyBest),
+    difficulty: DIFFICULTY_IDS.includes(p.difficulty as DifficultyId)
+      ? (p.difficulty as DifficultyId)
+      : d.difficulty,
+    completedMaps: strArr(p.completedMaps),
+    settings: normalizeSettings(settings),
+  };
+}
+
 export class SaveManager {
-  constructor(private storage: StorageLike) {}
+  private storage: StorageLike;
+  /** in-memory storage adopted after a throwing setItem (quota/private mode) */
+  private promoted: StorageLike | null = null;
+
+  constructor(storage: StorageLike) {
+    this.storage = storage;
+  }
 
   load(): SaveData {
     const raw = this.storage.getItem(SAVE_KEY);
     if (!raw) return defaultSave();
     try {
-      const parsed = JSON.parse(raw) as SaveData;
-      return migrate({ ...defaultSave(), ...parsed });
+      return migrate(sanitize(JSON.parse(raw)));
     } catch {
       // Corrupt save: start fresh rather than crash the game.
       return defaultSave();
@@ -184,7 +243,18 @@ export class SaveManager {
   }
 
   save(data: SaveData): void {
-    this.storage.setItem(SAVE_KEY, JSON.stringify({ ...data, version: SAVE_VERSION }));
+    const payload = JSON.stringify({ ...data, version: SAVE_VERSION });
+    try {
+      this.storage.setItem(SAVE_KEY, payload);
+    } catch {
+      // quota exhaustion / private-mode webviews: keep playing in memory
+      // instead of throwing inside whatever bus handler called update()
+      if (!this.promoted) {
+        this.promoted = memoryStorage();
+        this.storage = this.promoted;
+      }
+      this.storage.setItem(SAVE_KEY, payload);
+    }
   }
 
   reset(): void {
