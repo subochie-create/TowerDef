@@ -57,11 +57,13 @@ function hashStr(s: string): number {
   return h >>> 0;
 }
 
-/** Local calendar day as YYYY-MM-DD. */
+/** UTC calendar day as YYYY-MM-DD — the daily must rotate at the same
+ *  instant for every player, so local dates would break parity across
+ *  timezones. */
 export function todayKey(d: Date = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
