@@ -329,6 +329,7 @@ export class BattleScene extends Phaser.Scene {
     this.drawGround();
     if (this.map.type === 'fixed') this.drawFixedMap();
     else this.drawOpenMap();
+    this.drawComposition();
 
     // per-map atmosphere: soot grading + ambient field + light pools
     const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
@@ -579,6 +580,244 @@ export class BattleScene extends Phaser.Scene {
         this.add
           .image(cx + tile / 2, cy + tile / 2, GROUND_KEYS[h % GROUND_KEYS.length])
           .setDepth(0);
+      }
+    }
+  }
+
+  /**
+   * Composition pass (P6 slice 2): seeded ground decals break the tile
+   * wallpaper and a few landmark anchors give each map a focal point. All
+   * procedural here; the painted decal and landmark sheets (ART_PROMPTS §18)
+   * take over automatically via exists() once they land.
+   */
+  private drawComposition(): void {
+    const rng = new Rng(this.map.order * 104729 + 7);
+    const decals = this.add.graphics().setDepth(1);
+    const marks = this.add.graphics().setDepth(2);
+
+    // muted, low-sat palettes: these sit under units and grading
+    const sets: Record<string, string[]> = {
+      whistleworks: ['oil', 'soot', 'scrape'],
+      foundry: ['soot', 'rust', 'grease'],
+      aqueduct: ['oil', 'coolant', 'scrape'],
+      skybridge: ['scrape', 'grease', 'oil'],
+      foundrykings: ['soot', 'rust', 'oil'],
+      bastion: ['oil', 'soot', 'scrape'],
+      riverside: ['oil', 'coolant', 'grease'],
+      spire: ['scrape', 'grease', 'coolant'],
+    };
+    const colors: Record<string, number> = {
+      oil: 0x120d08,
+      soot: 0x17110b,
+      rust: 0x6e4f2f,
+      grease: 0x241a12,
+      scrape: 0x9aa4b8,
+      coolant: 0x4f7a6a,
+    };
+    const alphas: Record<string, number> = {
+      oil: 0.22,
+      soot: 0.2,
+      rust: 0.16,
+      grease: 0.18,
+      scrape: 0.1,
+      coolant: 0.12,
+    };
+
+    // anchors: track points on fixed maps, free cells on open fields
+    const anchors: { x: number; y: number }[] = [];
+    if (this.map.type === 'fixed') {
+      for (const path of this.map.paths) {
+        for (let i = 0; i < path.length; i += 2) anchors.push(path[i]);
+      }
+    } else if (this.grid) {
+      for (let idx = 0; idx < this.grid.cols * this.grid.rows; idx++) {
+        if (!this.grid.terrain.has(idx) && !this.grid.towers.has(idx)) {
+          anchors.push(cellCenter(idx, this.grid));
+        }
+      }
+    }
+
+    const kinds = sets[this.map.id] ?? sets.whistleworks;
+    for (let i = 0; i < 14; i++) {
+      const type = kinds[rng.int(0, kinds.length - 1)];
+      let x: number;
+      let y: number;
+      if (anchors.length > 0 && rng.float(0, 1) < 0.6) {
+        const a = anchors[rng.int(0, anchors.length - 1)];
+        x = a.x + rng.float(-46, 46);
+        y = a.y + rng.float(-40, 40);
+      } else {
+        x = rng.float(50, GAME_W - 50);
+        y = rng.float(PLAY_TOP + 40, PLAY_BOTTOM - 40);
+      }
+      const r = rng.float(24, 64);
+      const painted = `decal_${type}`;
+      if (this.textures.exists(painted)) {
+        this.add
+          .image(x, y, painted)
+          .setScale((r * 2) / 256)
+          .setAlpha(alphas[type])
+          .setDepth(1)
+          .setFlip(rng.float(0, 1) < 0.5, rng.float(0, 1) < 0.5);
+      } else {
+        this.blob(decals, x, y, r, rng, colors[type], alphas[type]);
+      }
+    }
+
+    // landmark anchors: rejection-sampled clear of track and each other
+    const landmarkKinds = ['tank', 'gears', 'pipes', 'hopper', 'vents'];
+    const placed: { x: number; y: number }[] = [];
+    const count = 2 + (rng.float(0, 1) < 0.5 ? 1 : 0);
+    for (let n = 0; n < count; n++) {
+      let x = 0;
+      let y = 0;
+      let ok = false;
+      for (let attempt = 0; attempt < 60 && !ok; attempt++) {
+        x = rng.float(80, GAME_W - 80);
+        y = rng.float(PLAY_TOP + 70, PLAY_BOTTOM - 70);
+        ok = true;
+        for (const a of anchors) {
+          if (Math.hypot(a.x - x, a.y - y) < 120) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) {
+          for (const p of placed) {
+            if (Math.hypot(p.x - x, p.y - y) < 150) {
+              ok = false;
+              break;
+            }
+          }
+        }
+      }
+      if (!ok) continue;
+      placed.push({ x, y });
+      const kind = landmarkKinds[rng.int(0, landmarkKinds.length - 1)];
+      const painted = `landmark_${kind}`;
+      if (this.textures.exists(painted)) {
+        this.add.image(x, y, painted).setScale(120 / 256).setDepth(2);
+        continue;
+      }
+      this.landmark(marks, kind, x, y, rng);
+    }
+  }
+
+  /** irregular ground stain: squashed polygon with a noisy radius */
+  private blob(
+    g: Phaser.GameObjects.Graphics,
+    x: number,
+    y: number,
+    r: number,
+    rng: Rng,
+    color: number,
+    alpha: number,
+  ): void {
+    g.fillStyle(color, alpha);
+    g.beginPath();
+    const pts = 10;
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const rr = r * (0.6 + rng.float(0, 0.4));
+      const px = x + Math.cos(a) * rr;
+      const py = y + Math.sin(a) * rr * 0.8;
+      if (i === 0) g.moveTo(px, py);
+      else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fillPath();
+  }
+
+  /** procedural scenery props; painted sheets override in drawComposition */
+  private landmark(
+    g: Phaser.GameObjects.Graphics,
+    kind: string,
+    x: number,
+    y: number,
+    rng: Rng,
+  ): void {
+    switch (kind) {
+      case 'tank': {
+        g.fillStyle(0x39415a, 0.95).fillCircle(x, y, 30);
+        g.lineStyle(2, 0x8a6a3f, 0.9).strokeCircle(x, y, 30);
+        g.lineStyle(1, 0xd9a441, 0.7).strokeCircle(x, y, 22);
+        g.fillStyle(0x6a7484, 0.9).fillCircle(x, y, 6);
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + 0.4;
+          g.lineStyle(2, 0x6a7484, 0.8).lineBetween(
+            x + Math.cos(a) * 6,
+            y + Math.sin(a) * 6,
+            x + Math.cos(a) * 20,
+            y + Math.sin(a) * 20,
+          );
+        }
+        g.lineStyle(3, 0x000000, 0.25).strokeCircle(x, y, 31);
+        break;
+      }
+      case 'gears': {
+        const teeth = 8;
+        const specs: [number, number, number, number][] = [
+          [0, 0, 16, 0xd9a441],
+          [22, 10, 11, 0x6a7484],
+          [-18, 16, 9, 0x8a6a3f],
+        ];
+        for (const [ox, oy, r, col] of specs) {
+          const cx = x + ox;
+          const cy = y + oy;
+          for (let i = 0; i < teeth; i++) {
+            const a = (i / teeth) * Math.PI * 2;
+            g.lineStyle(3, col, 0.9).lineBetween(
+              cx + Math.cos(a) * r,
+              cy + Math.sin(a) * r,
+              cx + Math.cos(a) * (r + 4),
+              cy + Math.sin(a) * (r + 4),
+            );
+          }
+          g.fillStyle(col, 0.9).fillCircle(cx, cy, r);
+          g.fillStyle(0x17110b, 0.9).fillCircle(cx, cy, r * 0.35);
+        }
+        break;
+      }
+      case 'pipes': {
+        const dx = 34;
+        const dy = 20;
+        const specs: [number, number, number][] = [
+          [-10, -6, 9],
+          [6, 4, 7],
+          [18, 10, 5],
+        ];
+        for (const [ox, oy, w] of specs) {
+          g.lineStyle(w, 0x39415a, 0.95).lineBetween(x - dx + ox, y - dy + oy, x + dx + ox, y + dy + oy);
+          g.lineStyle(2, 0x8a6a3f, 0.8).lineBetween(
+            x - dx + ox,
+            y - dy + oy - w / 2,
+            x + dx + ox,
+            y + dy + oy - w / 2,
+          );
+        }
+        g.fillStyle(0xd9a441, 0.9).fillCircle(x - 6, y - 2, 5);
+        g.fillStyle(0x6a7484, 0.9).fillCircle(x + 14, y + 8, 4);
+        break;
+      }
+      case 'hopper': {
+        g.fillStyle(0x39415a, 0.95).fillRect(x - 22, y - 22, 44, 44);
+        g.fillStyle(0x241a12, 0.9).fillRect(x - 16, y - 16, 32, 32);
+        g.lineStyle(2, 0x6a7484, 0.8).strokeRect(x - 22, y - 22, 44, 44);
+        g.fillStyle(0x17110b, 0.9);
+        for (let i = 0; i < 6; i++) {
+          g.fillCircle(x + 20 + rng.float(-6, 10), y + 20 + rng.float(-4, 10), rng.float(2, 4));
+        }
+        break;
+      }
+      default: {
+        // vents: row of capped stacks with side outlets
+        for (let i = 0; i < 3; i++) {
+          const vx = x - 26 + i * 26;
+          g.fillStyle(0x8a6a3f, 0.95).fillCircle(vx, y, 10);
+          g.fillStyle(0x17110b, 0.9).fillCircle(vx, y, 5);
+          g.lineStyle(3, 0x6a7484, 0.8).lineBetween(vx + 8, y, vx + 16, y);
+          g.lineStyle(2, 0x000000, 0.22).strokeCircle(vx, y, 11);
+        }
       }
     }
   }
