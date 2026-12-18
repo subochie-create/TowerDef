@@ -28,7 +28,7 @@ import { bestAura } from '../entities/Auras';
 import { SpellBar, type SpellSlotState } from '../ui/SpellBar';
 import { makeButton } from '../ui/Button';
 import { BRASS, drawBrassFrame } from '../ui/panel';
-import { GROUND_KEYS, MAP_TILES, GRADING_ALPHA, GRADING_COLOR, PATH_STYLES, DEFAULT_PATH_STYLE } from '../art/config';
+import { GROUND_KEYS, MAP_TILES, GRADING_ALPHA, GRADING_COLOR, GRADING_SCALE, DARKNESS_SCALE, AMBIENT_LIFT_ALPHA, GROUND_CALM_ALPHA, PATH_STYLES, DEFAULT_PATH_STYLE } from '../art/config';
 import {
   cellCenter,
   cellIndex,
@@ -50,7 +50,21 @@ interface Effect {
   ttl: number;
   max: number;
   render: (g: Phaser.GameObjects.Graphics, alpha: number) => void;
+  /** draw on the additive glow layer instead of the plain fx layer */
+  additive?: boolean;
 }
+
+/** Barrel length (px) per tower id, for muzzle-flash placement. */
+const MUZZLE_LEN: Record<string, number> = {
+  rivet: 16,
+  cannon: 20,
+  arc: 10,
+  cryo: 14,
+  chem: 14,
+  longbarrel: 24,
+  flak: 16,
+  workshop: 0,
+};
 
 interface Particle {
   x: number;
@@ -156,6 +170,8 @@ export class BattleScene extends Phaser.Scene {
   private envGearAngle = 0;
   private gears: { x: number; y: number; r: number; teeth: number; speed: number; offset: number }[] = [];
   private lamps: Point[] = [];
+  /** spinning ventilation fans (blades animate on the env layer) */
+  private fans: { x: number; y: number; angle: number; speed: number }[] = [];
   private clouds: { x: number; y: number; v: number }[] = [];
   private weldPoint: Point | null = null;
   private weldTimer = 2;
@@ -210,6 +226,8 @@ export class BattleScene extends Phaser.Scene {
 
   private placingId: string | null = null;
   private ghost!: Phaser.GameObjects.Graphics;
+  /** translucent tower render shown at the snapped placement point */
+  private ghostImg!: Phaser.GameObjects.Image;
   private selected: Tower | null = null;
 
   private hud!: Hud;
@@ -336,15 +354,18 @@ export class BattleScene extends Phaser.Scene {
     const atmo = this.map.atmosphere ?? DEFAULT_ATMOS;
     const act = Math.min(MUSIC_KEYS.length, Math.max(1, this.map.act ?? 1));
     audio.playMusic(`music_act${act}`);
+    // readability pass: the authored grading/darkness alphas crush mid-tones
+    // under the screen-blend lift; scale both down so gameplay objects keep
+    // value separation against the ground (see art/config.ts)
     this.add
-      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha)
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, atmo.gradingColor, atmo.gradingAlpha * GRADING_SCALE)
       .setDepth(16);
     // tonal lift: one screen-blend pass raises the blacks toward cool smog
     // blue — cool ambient against the warm practicals (lamps, pools, ember
     // particles) — instead of the stacked-dimming look grading + darkness
     // alone produced
     this.add
-      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x2a3550, 0.1)
+      .rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x2a3550, AMBIENT_LIFT_ALPHA)
       .setBlendMode(Phaser.BlendModes.SCREEN)
       .setDepth(16);
 
@@ -359,7 +380,7 @@ export class BattleScene extends Phaser.Scene {
       y: ventRng.float(PLAY_TOP + 50, PLAY_BOTTOM - 50),
     }));
     this.atmoKind = atmo.particles;
-    this.darknessAlpha = atmo.darkness ?? 0.2;
+    this.darknessAlpha = (atmo.darkness ?? 0.2) * DARKNESS_SCALE;
     this.weatherKind = atmo.weather ?? null;
     this.weatherTimer = 0;
     this.flashLights = [];
@@ -380,6 +401,7 @@ export class BattleScene extends Phaser.Scene {
     this.clouds = [];
     this.gears = [];
     this.lamps = [];
+    this.fans = [];
     this.envGearAngle = 0;
     this.weldTimer = 2;
     this.pathPreview = false;
@@ -424,6 +446,7 @@ export class BattleScene extends Phaser.Scene {
     this.glow = this.add.graphics().setDepth(19).setBlendMode(Phaser.BlendModes.ADD);
     this.vignette = this.add.graphics().setDepth(17);
     this.ghost = this.add.graphics().setDepth(30);
+    this.ghostImg = this.add.image(0, 0, 'square').setDepth(29).setVisible(false);
     this.bossG = this.add.graphics().setDepth(55);
     this.pathG = this.add.graphics().setDepth(2);
     this.smogTop = this.add.graphics().setDepth(16);
@@ -577,18 +600,26 @@ export class BattleScene extends Phaser.Scene {
           this.add.image(cx + tile / 2, cy + tile / 2, tileKey).setDepth(0);
         }
       }
+    } else if (this.textures.exists(GROUND_KEYS[0])) {
+      const tile = 64;
+      for (let cy = PLAY_TOP; cy < PLAY_BOTTOM; cy += tile) {
+        for (let cx = 0; cx < GAME_W; cx += tile) {
+          const h = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
+          this.add
+            .image(cx + tile / 2, cy + tile / 2, GROUND_KEYS[h % GROUND_KEYS.length])
+            .setDepth(0);
+        }
+      }
+    } else {
       return;
     }
-    if (!this.textures.exists(GROUND_KEYS[0])) return;
-    const tile = 64;
-    for (let cy = PLAY_TOP; cy < PLAY_BOTTOM; cy += tile) {
-      for (let cx = 0; cx < GAME_W; cx += tile) {
-        const h = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
-        this.add
-          .image(cx + tile / 2, cy + tile / 2, GROUND_KEYS[h % GROUND_KEYS.length])
-          .setDepth(0);
-      }
-    }
+    // calm the tile wallpaper: painted biome tiles carry strong repeating
+    // features (rail bands, ember seams) that compete with the enemy path at
+    // a glance. A flat low-alpha wash (added before the path graphics) drops
+    // ground contrast so paths, towers and enemies own the value hierarchy.
+    this.add
+      .rectangle(GAME_W / 2, (PLAY_TOP + PLAY_BOTTOM) / 2, GAME_W, PLAY_BOTTOM - PLAY_TOP, 0x14100c, GROUND_CALM_ALPHA)
+      .setDepth(0);
   }
 
   /**
@@ -1030,11 +1061,11 @@ export class BattleScene extends Phaser.Scene {
       // corners blend instead of showing hard miter joints.
       // stronger sunken border + brighter wear centre: at grading alpha the
       // old 0.5/0.4 alphas collapsed into one flat ribbon on screen
-      g.lineStyle(w + 12, style.edge, 0.75);
+      g.lineStyle(w + 12, style.edge, 0.85);
       for (let i = 1; i < path.length; i++) {
         g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
       }
-      g.fillStyle(style.edge, 0.75);
+      g.fillStyle(style.edge, 0.85);
       for (const p of path) g.fillCircle(p.x, p.y, (w + 12) / 2);
 
       g.lineStyle(w, style.body, 1);
@@ -1044,13 +1075,13 @@ export class BattleScene extends Phaser.Scene {
       g.fillStyle(style.body, 1);
       for (const p of path) g.fillCircle(p.x, p.y, w / 2);
 
-      g.lineStyle(w * 0.46, style.wear, 0.55);
+      g.lineStyle(w * 0.46, style.wear, 0.7);
       for (let i = 1; i < path.length; i++) {
         g.lineBetween(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
       }
 
       const off = w * 0.24;
-      g.lineStyle(2, style.rail, 0.55);
+      g.lineStyle(2, style.rail, 0.75);
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1];
         const b = path[i];
@@ -1065,7 +1096,7 @@ export class BattleScene extends Phaser.Scene {
       }
 
       // sleepers/ties across the body: the railway reads at a glance
-      g.lineStyle(3, 0x1b1410, 0.35);
+      g.lineStyle(3, 0x1b1410, 0.5);
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1];
         const b = path[i];
@@ -1083,16 +1114,57 @@ export class BattleScene extends Phaser.Scene {
           g.lineBetween(cx - px * hl, cy - py * hl, cx + px * hl, cy + py * hl);
         }
       }
+
+      // riveted border studs: bevelled metal edge plates holding the trail
+      // down, spaced along both sides (seeded by segment index for variety)
+      let stud = 0;
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1];
+        const b = path[i];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len = Math.hypot(dx, dy);
+        if (len === 0) continue;
+        const px = -dy / len;
+        const py = dx / len;
+        const eo = (w + 8) / 2;
+        for (let d = 20 + ((i * 13) % 14); d < len - 8; d += 44) {
+          const t = d / len;
+          const cx = a.x + dx * t;
+          const cy = a.y + dy * t;
+          for (const s of [-1, 1]) {
+            g.fillStyle(0x11151d, 0.55).fillCircle(cx + px * eo * s + 0.8, cy + py * eo * s + 0.8, 2);
+            g.fillStyle(0x8a6a3f, 0.75).fillCircle(cx + px * eo * s, cy + py * eo * s, 1.8);
+          }
+          stud++;
+        }
+      }
     }
 
-    // spawn & exit markers: dot + halo ring + label (the plain 7px dots were
-    // near-invisible at a glance against the graded ground)
+    // spawn & exit markers: mechanical gates + dot + halo ring + label (the
+    // plain 7px dots were near-invisible at a glance against the graded ground)
     for (const path of this.map.paths) {
       const start = path[0];
       const end = path[path.length - 1];
       // inset past the edge wall so the halo ring and label clear the frame
       const sx = Phaser.Math.Clamp(start.x, 44, GAME_W - 44);
       const ex = Phaser.Math.Clamp(end.x, 44, GAME_W - 44);
+      const dirIn = Math.atan2(path[1].y - path[0].y, path[1].x - path[0].x);
+      const dirOut = Math.atan2(
+        end.y - path[path.length - 2].y,
+        end.x - path[path.length - 2].x,
+      );
+      // painted gate sheets (ART_PROMPTS §19.4) swap over the procedural
+      // gate once they land; both are square-symmetric so rotation aligns
+      // them with the track direction
+      if (this.textures.exists('gate_entry') && this.textures.exists('gate_exit')) {
+        const gs = (this.map.pathWidth + 40) / 256;
+        this.add.image(sx, start.y, 'gate_entry').setScale(gs).setRotation(dirIn).setDepth(1);
+        this.add.image(ex, end.y, 'gate_exit').setScale(gs).setRotation(dirOut).setDepth(1);
+      } else {
+        this.drawGate(g, sx, start.y, dirIn, 0x6ab04c);
+        this.drawGate(g, ex, end.y, dirOut, 0xeb4d5b);
+      }
       g.fillStyle(0x6ab04c, 0.9);
       g.fillCircle(sx, start.y, 9);
       g.lineStyle(2, 0x6ab04c, 0.5);
@@ -1112,6 +1184,42 @@ export class BattleScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setAlpha(0.85)
         .setDepth(2);
+    }
+  }
+
+  /**
+   * Mechanical entry/exit gate at a track end: flanking pillar plates, a
+   * lintel bar across the opening and warning chevrons pointing along the
+   * direction of travel. Sits under the spawn/exit dot markers.
+   */
+  private drawGate(g: Phaser.GameObjects.Graphics, x: number, y: number, angle: number, tint: number): void {
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const px = -sa;
+    const py = ca;
+    const half = this.map.pathWidth / 2 + 8;
+    // pillar plates on both sides of the opening
+    for (const s of [-1, 1]) {
+      const gx = x + px * half * s;
+      const gy = y + py * half * s;
+      g.fillStyle(0x0c1017, 0.9).fillRect(gx - 8, gy - 8, 16, 16);
+      g.fillStyle(0x232c40, 0.95).fillRect(gx - 7, gy - 7, 14, 14);
+      g.lineStyle(1.5, 0x6a7484, 0.9).strokeRect(gx - 7, gy - 7, 14, 14);
+      g.fillStyle(0xd9a441, 0.85).fillCircle(gx, gy, 2.5);
+      g.fillStyle(0x11151d, 0.9).fillCircle(gx + ca * 5, gy + sa * 5, 1.5);
+    }
+    // lintel bar across the opening
+    g.lineStyle(5, 0x2a3550, 0.95);
+    g.lineBetween(x - px * half, y - py * half, x + px * half, y + py * half);
+    g.lineStyle(1.5, tint, 0.7);
+    g.lineBetween(x - px * (half - 3), y - py * (half - 3), x + px * (half - 3), y + py * (half - 3));
+    // warning chevrons pointing along travel
+    for (let i = -1; i <= 1; i++) {
+      const bx = x + ca * 12 + px * i * 10;
+      const by = y + sa * 12 + py * i * 10;
+      g.lineStyle(2, tint, 0.5);
+      g.lineBetween(bx - ca * 4 - px * 3, by - sa * 4 - py * 3, bx, by);
+      g.lineBetween(bx - ca * 4 + px * 3, by - sa * 4 + py * 3, bx, by);
     }
   }
 
@@ -1146,14 +1254,29 @@ export class BattleScene extends Phaser.Scene {
         g.fillCircle(p.x + rx, p.y + ry, 2.5);
       }
     }
-    // entries & goals
+    // entries & goals: riveted gate plates so the maze openings read as
+    // machinery, not just coloured dots
     for (const e of this.map.grid!.entries) {
       const p = cellCenter(cellIndex(e.col, e.row, grid.cols), grid);
+      g.fillStyle(0x0c1017, 0.9).fillRect(p.x - 22, p.y - 22, 44, 44);
+      g.fillStyle(0x232c40, 0.95).fillRect(p.x - 21, p.y - 21, 42, 42);
+      g.lineStyle(2, 0x6ab04c, 0.8).strokeRect(p.x - 21, p.y - 21, 42, 42);
+      for (const [bx, by] of [
+        [-17, -17],
+        [17, -17],
+        [-17, 17],
+        [17, 17],
+      ]) {
+        g.fillStyle(0xd9a441, 0.7).fillCircle(p.x + bx, p.y + by, 2);
+      }
       g.fillStyle(0x6ab04c, 0.9);
       g.fillCircle(p.x - 10, p.y, 6);
     }
     for (const goal of this.map.grid!.goals) {
       const p = cellCenter(cellIndex(goal.col, goal.row, grid.cols), grid);
+      g.fillStyle(0x0c1017, 0.9).fillRect(p.x - 18, p.y - 18, 36, 36);
+      g.fillStyle(0x232c40, 0.95).fillRect(p.x - 17, p.y - 17, 34, 34);
+      g.lineStyle(2, 0xeb4d5b, 0.8).strokeRect(p.x - 17, p.y - 17, 34, 34);
       g.fillStyle(0xeb4d5b, 0.9);
       g.fillRect(p.x - 14, p.y - 14, 28, 28);
     }
@@ -1215,6 +1338,20 @@ export class BattleScene extends Phaser.Scene {
     scatter(lamps, 44, (x, y) => {
       this.lamps.push({ x, y });
       this.drawLamp(g, x, y);
+    });
+
+    // ventilation fan: housing static here, blades spin on the env layer
+    scatter(1, 40, (x, y) => {
+      this.fans.push({
+        x,
+        y,
+        angle: rng.float(0, Math.PI * 2),
+        speed: rng.float(1.6, 3) * (rng.float(0, 1) < 0.5 ? 1 : -1),
+      });
+      g.fillStyle(0x000000, 0.25).fillEllipse(x + 2, y + 5, 28, 12);
+      g.fillStyle(0x232c40, 0.95).fillCircle(x, y, 12);
+      g.lineStyle(2, 0x6a7484, 0.9).strokeCircle(x, y, 12);
+      g.lineStyle(1, 0x8a6a3f, 0.6).strokeCircle(x, y, 9);
     });
 
     // one welding spot per map: periodic bright sparks
@@ -1291,7 +1428,7 @@ export class BattleScene extends Phaser.Scene {
   }
 
   /** Marching-dash overlay along one enemy route (route preview). */
-  private drawDashedRoute(route: Point[], t: number): void {
+  private drawDashedRoute(route: Point[], t: number, alpha = 0.55): void {
     const g = this.pathG;
     const dash = 10;
     const period = 20;
@@ -1313,7 +1450,7 @@ export class BattleScene extends Phaser.Scene {
       }
       return route[route.length - 1];
     };
-    g.lineStyle(2, 0x6ab04c, 0.55);
+    g.lineStyle(2, 0x6ab04c, alpha);
     for (let d = offset - period; d < total; d += period) {
       const d0 = Math.max(0, d);
       const d1 = Math.min(total, d + dash);
@@ -1541,12 +1678,14 @@ export class BattleScene extends Phaser.Scene {
     this.targetingSpell = null;
     this.dragPointerId = null;
     this.ghost.clear();
+    this.ghostImg.setVisible(false);
     this.towerPanel.setSelected(null);
   }
 
   private updateGhost(x: number, y: number): void {
     this.ghostFlashId++;
     this.ghost.clear();
+    this.ghostImg.setVisible(false);
     if (this.targetingSpell) {
       const r = this.spellRadius(this.targetingSpell);
       this.ghost
@@ -1564,7 +1703,22 @@ export class BattleScene extends Phaser.Scene {
     const previewRange = def.tiers[0].support
       ? def.tiers[0].support.auraRadius
       : def.tiers[0].range;
-    this.ghost.fillStyle(def.color, 0.5).fillRect(spot.x - 16, spot.y - 16, 32, 32);
+    // translucent tower render at the snapped point: the player sees the
+    // actual machine they are about to build, not a coloured box
+    const artKey = this.textures.exists(`tower-${def.id}-t0`)
+      ? `tower-${def.id}-t0`
+      : this.textures.exists(`towerproc-${def.id}-t0`)
+        ? `towerproc-${def.id}-t0`
+        : null;
+    if (artKey) {
+      const srcW = this.textures.get(artKey).getSourceImage().width || 40;
+      this.ghostImg
+        .setTexture(artKey)
+        .setScale(46 / srcW)
+        .setPosition(spot.x, spot.y)
+        .setAlpha(0.65)
+        .setVisible(true);
+    }
     this.ghost.lineStyle(2, color, 0.9).strokeRect(spot.x - 17, spot.y - 17, 34, 34);
     this.ghost.lineStyle(1, color, 0.35).strokeCircle(spot.x, spot.y, previewRange);
   }
@@ -1872,16 +2026,27 @@ export class BattleScene extends Phaser.Scene {
       rate: 0.9 + Math.random() * 0.2,
     });
 
-    // procedural feedback: recoil pulse + muzzle flash
+    // procedural feedback: positional recoil + tower-specific muzzle flash
+    const rot = tower.sprite.rotation;
+    const muzzle = this.muzzleOf(tower, rot);
     if (tower.sprite.active) {
       // kill any in-flight pulse and RESET to the stored base scale first:
       // sampling sprite.scale after a kill bakes in the inflated value and
       // compounds the growth at high fire rates
       this.tweens.killTweensOf(tower.sprite);
       tower.sprite.setScale(tower.baseScale);
+      // the turret kicks back along its aim line, then settles
+      tower.sprite.setPosition(tower.x - Math.cos(rot) * 3.5, tower.y - Math.sin(rot) * 3.5);
       this.tweens.add({
         targets: tower.sprite,
-        scale: tower.baseScale * 1.12,
+        x: tower.x,
+        y: tower.y,
+        duration: 90,
+        ease: 'Quad.easeOut',
+      });
+      this.tweens.add({
+        targets: tower.sprite,
+        scale: tower.baseScale * 1.06,
         duration: 60,
         yoyo: true,
       });
@@ -1889,13 +2054,7 @@ export class BattleScene extends Phaser.Scene {
     this.flashLight(tower.x, tower.y - 10, 'light_s', 0.09);
     tower.shotsFired++;
     if (tower.shotsFired === 45) tower.markScorched();
-    this.effects.push({
-      ttl: 0.07,
-      max: 0.07,
-      render: (g, alpha) => {
-        g.fillStyle(tower.def.color, alpha * 0.85).fillCircle(tower.x, tower.y, 8);
-      },
-    });
+    this.muzzleEffect(tower, muzzle, rot);
 
     if (tower.def.instant) {
       this.fireChain(tower, target);
@@ -1920,6 +2079,118 @@ export class BattleScene extends Phaser.Scene {
     this.projectiles.push(new Projectile(this, tower.x, tower.y - 10, target, spec));
   }
 
+  /** Barrel tip in world space — where muzzle flashes belong. */
+  private muzzleOf(t: Tower, rot: number): Point {
+    const len = MUZZLE_LEN[t.def.id] ?? 16;
+    return { x: t.x + Math.cos(rot) * len, y: t.y + Math.sin(rot) * len };
+  }
+
+  /**
+   * Tower-specific muzzle presentation at the barrel tip: directional flash
+   * star plus the type's exhaust (steam, vapour, spray, tracer). Keeps each
+   * tower's firing readable without implying any damage area.
+   */
+  private muzzleEffect(t: Tower, m: Point, rot: number): void {
+    const id = t.def.id;
+    if (id === 'workshop') return; // support tower never fires
+    const flash = (color: number, r: number): void => {
+      this.effects.push({
+        ttl: 0.07,
+        max: 0.07,
+        additive: true,
+        render: (g, a) => {
+          g.fillStyle(color, a * 0.9).fillCircle(m.x, m.y, r);
+          g.fillStyle(0xffffff, a * 0.8).fillCircle(m.x, m.y, r * 0.45);
+          g.lineStyle(2, color, a * 0.7);
+          for (let i = 0; i < 4; i++) {
+            const ang = rot + (i / 4) * Math.PI * 2 + Math.PI / 4;
+            g.lineBetween(m.x, m.y, m.x + Math.cos(ang) * r * 1.8, m.y + Math.sin(ang) * r * 1.8);
+          }
+        },
+      });
+    };
+    switch (id) {
+      case 'rivet':
+        flash(0xffd369, 5);
+        this.spawnParticle(m.x, m.y, 'spark', 0xffd369, 0.12, 1.5, {
+          vx: Math.cos(rot) * 90,
+          vy: Math.sin(rot) * 90,
+        });
+        break;
+      case 'cannon':
+        flash(0xfff2d8, 6);
+        this.flashLight(m.x, m.y, 'light_m', 0.12);
+        for (let i = 0; i < 2; i++) {
+          this.spawnParticle(m.x, m.y, 'steam', 0xe8e4da, 0.7, 2 + Math.random() * 2, {
+            vx: Math.cos(rot) * (20 + Math.random() * 14),
+            vy: Math.sin(rot) * (20 + Math.random() * 14) - 8,
+            grow: 7,
+            alpha: 0.5,
+          });
+        }
+        break;
+      case 'arc':
+        // coil discharge: no directional barrel — spark at the coil head
+        this.effects.push({
+          ttl: 0.09,
+          max: 0.09,
+          additive: true,
+          render: (g, a) => {
+            g.fillStyle(0x9be7ff, a * 0.8).fillCircle(t.x, t.y - 12, 5);
+          },
+        });
+        break;
+      case 'cryo':
+        flash(0x9be7ff, 4);
+        this.spawnParticle(m.x, m.y, 'steam', 0x9be7ff, 0.6, 2, {
+          vx: Math.cos(rot) * 16,
+          vy: Math.sin(rot) * 16 - 6,
+          grow: 6,
+          alpha: 0.35,
+        });
+        break;
+      case 'chem':
+        flash(0x9ee060, 4);
+        for (let i = 0; i < 3; i++) {
+          const spread = (i - 1) * 0.22;
+          this.spawnParticle(m.x, m.y, 'shard', 0x9ee060, 0.35, 2.5, {
+            vx: Math.cos(rot + spread) * 70,
+            vy: Math.sin(rot + spread) * 70,
+            alpha: 0.8,
+          });
+        }
+        break;
+      case 'longbarrel': {
+        // railgun crack: instant tracer line along the aim + tight flash
+        const tx = t.x + Math.cos(rot) * 420;
+        const ty = t.y + Math.sin(rot) * 420;
+        this.effects.push({
+          ttl: 0.08,
+          max: 0.08,
+          additive: true,
+          render: (g, a) => {
+            g.lineStyle(4, t.def.color, a * 0.25);
+            g.lineBetween(m.x, m.y, tx, ty);
+            g.lineStyle(1.5, 0xffffff, a * 0.9);
+            g.lineBetween(m.x, m.y, tx, ty);
+          },
+        });
+        flash(0xffffff, 4);
+        break;
+      }
+      case 'flak':
+        flash(0xff8c42, 6);
+        this.flashLight(m.x, m.y, 'light_m', 0.1);
+        this.spawnParticle(m.x, m.y, 'steam', 0x8a8880, 0.8, 2.5, {
+          vx: Math.cos(rot) * 18,
+          vy: Math.sin(rot) * 18 - 10,
+          grow: 6,
+          alpha: 0.45,
+        });
+        break;
+    }
+  }
+
   /** Arc Dynamo: instant chain lightning with falloff. */
   private fireChain(tower: Tower, first: Enemy): void {
     const jumps = tower.stats.chainJumps ?? 1;
@@ -1931,6 +2202,7 @@ export class BattleScene extends Phaser.Scene {
     let damage = tower.damage;
     current.applyHit(damage);
     this.addDamage(tower, damage);
+    this.dischargeHit(first.position.x, first.position.y);
 
     for (let j = 1; j < jumps; j++) {
       damage *= falloff;
@@ -1950,10 +2222,11 @@ export class BattleScene extends Phaser.Scene {
       points.push({ x: next.position.x, y: next.position.y });
       next.applyHit(damage);
       this.addDamage(tower, damage);
+      this.dischargeHit(next.position.x, next.position.y);
       current = next;
     }
 
-    // jagged beam visual
+    // jagged beam visual: wide glow pass + bright core + short side branches
     const jagged: Point[] = [];
     for (let i = 1; i < points.length; i++) {
       const a = points[i - 1];
@@ -1968,17 +2241,55 @@ export class BattleScene extends Phaser.Scene {
         });
       }
     }
+    const branches: [Point, Point][] = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1];
+      const b = points[i];
+      const mx = (a.x + b.x) / 2;
+      const my = (a.y + b.y) / 2;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const px = -dy / len;
+      const py = dx / len;
+      const side = Math.random() < 0.5 ? 1 : -1;
+      const bl = 6 + Math.random() * 8;
+      branches.push([
+        { x: mx, y: my },
+        { x: mx + px * side * bl + (dx / len) * 3, y: my + py * side * bl + (dy / len) * 3 },
+      ]);
+    }
     this.effects.push({
       ttl: 0.12,
       max: 0.12,
+      additive: true,
       render: (g, alpha) => {
-        g.lineStyle(2, 0x9be7ff, alpha);
+        g.lineStyle(5, 0x9be7ff, alpha * 0.3);
         g.beginPath();
         g.moveTo(jagged[0].x, jagged[0].y);
         for (const p of jagged.slice(1)) g.lineTo(p.x, p.y);
         g.strokePath();
+        g.lineStyle(2, 0xeaf6ff, alpha);
+        g.beginPath();
+        g.moveTo(jagged[0].x, jagged[0].y);
+        for (const p of jagged.slice(1)) g.lineTo(p.x, p.y);
+        g.strokePath();
+        g.lineStyle(1, 0xcfe8ff, alpha * 0.7);
+        for (const [a2, b2] of branches) g.lineBetween(a2.x, a2.y, b2.x, b2.y);
       },
     });
+  }
+
+  /** Localised blue flash + discharge sparks where a chain bolt lands. */
+  private dischargeHit(x: number, y: number): void {
+    this.flashLight(x, y, 'light_s', 0.1);
+    for (let i = 0; i < 2; i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawnParticle(x, y, 'spark', 0x9be7ff, 0.18, 1.5, {
+        vx: Math.cos(a) * 60,
+        vy: Math.sin(a) * 60,
+      });
+    }
   }
 
   private resolveHit(p: Projectile): void {
@@ -2024,11 +2335,35 @@ export class BattleScene extends Phaser.Scene {
         g.lineStyle(2, 0xffffff, alpha * 0.6).strokeCircle(x, y, radius);
       },
     });
+    // expanding shockwave ring sells the pressure release
+    this.effects.push({
+      ttl: 0.26,
+      max: 0.26,
+      additive: true,
+      render: (g, a) => {
+        g.lineStyle(2.5, 0xffd369, a * 0.5);
+        g.strokeCircle(x, y, radius * (0.6 + (1 - a) * 0.9));
+      },
+    });
+    // metallic fragments + dissipating smoke
+    const n = Math.max(2, Math.round(4 * this.qualityFactor));
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 50 + Math.random() * 70;
+      this.spawnParticle(x, y, 'debris', 0x6a7484, 0.5 + Math.random() * 0.3, 2 + Math.random() * 2, {
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 30,
+        grav: 300,
+      });
+    }
+    this.spawnParticle(x, y, 'steam', 0x4a4a45, 1.0, radius * 0.35, { vy: -14, grow: 10, alpha: 0.3 });
     // additive ground flash
     if (feelFlags.flash) {
       this.spawnParticle(x, y, 'flash', color, 0.22, radius * 1.1, { alpha: 0.55 });
     }
     this.flashLight(x, y, radius > 60 ? 'light_l' : 'light_m', 0.22);
+    // major blasts rattle the camera
+    if (radius >= 48 && feelFlags.shake) this.cameras.main.shake(90, 0.003);
   }
 
   // ---------------------------------------------------------------- spells
@@ -2336,7 +2671,17 @@ export class BattleScene extends Phaser.Scene {
         grav: 260,
       });
     }
+    // torn-off gears / plates: brighter metal shards with spin-less tumble
+    for (let i = 0; i < (boss ? 4 : 2); i++) {
+      const a = Math.random() * Math.PI * 2;
+      this.spawnParticle(x, y, 'shard', 0x8a6a3f, 0.6 + Math.random() * 0.3, 3, {
+        vx: Math.cos(a) * (50 + Math.random() * 40),
+        vy: Math.sin(a) * (50 + Math.random() * 40) - 50,
+        grav: 300,
+      });
+    }
     this.spawnParticle(x, y, 'spark', 0xffd369, 0.25, 4);
+    this.flashLight(x, y, boss ? 'light_m' : 'light_s', 0.15);
     this.decals.push({ x, y, r: (boss ? 24 : 11) + Math.random() * 6, life: 7, max: 7 });
   }
 
@@ -2349,6 +2694,15 @@ export class BattleScene extends Phaser.Scene {
             vx: (Math.random() - 0.5) * 30,
             vy: -20 - Math.random() * 10,
             grow: 8,
+          });
+        }
+        // spent shell fragments skitter off the plate
+        for (let i = 0; i < 2; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(x, y, 'debris', 0x6a7484, 0.45, 2, {
+            vx: Math.cos(a) * 55,
+            vy: Math.sin(a) * 55 - 25,
+            grav: 300,
           });
         }
         this.effects.push({
@@ -2365,6 +2719,15 @@ export class BattleScene extends Phaser.Scene {
           this.spawnParticle(x, y, 'spark', 0x9be7ff, 0.35, 2, {
             vx: Math.cos(a) * 50,
             vy: Math.sin(a) * 50,
+          });
+        }
+        // ice shards clatter down
+        for (let i = 0; i < 2; i++) {
+          const a = Math.random() * Math.PI * 2;
+          this.spawnParticle(x, y, 'shard', 0xcfe8ff, 0.5, 2.5, {
+            vx: Math.cos(a) * 45,
+            vy: Math.sin(a) * 45 - 20,
+            grav: 320,
           });
         }
         this.effects.push({
@@ -2384,15 +2747,29 @@ export class BattleScene extends Phaser.Scene {
             grav: 300,
           });
         }
+        // corrosive mist hangs at the impact point
+        this.spawnParticle(x, y, 'steam', 0x9ee060, 0.7, 4, {
+          vy: -8,
+          grow: 8,
+          alpha: 0.22,
+        });
         break;
       case 'tracer':
         this.effects.push({
           ttl: 0.08,
           max: 0.08,
+          additive: true,
           render: (g, a) => {
+            g.lineStyle(4, 0xd9a441, a * 0.3);
+            g.lineBetween(x - 26, y - 6, x + 6, y + 2);
             g.lineStyle(2, 0xffffff, a);
             g.lineBetween(x - 26, y - 6, x + 6, y + 2);
           },
+        });
+        this.spawnParticle(x, y, 'steam', 0x9a9a92, 0.4, 2, {
+          vy: -14,
+          grow: 5,
+          alpha: 0.3,
         });
         break;
       default:
@@ -2404,6 +2781,12 @@ export class BattleScene extends Phaser.Scene {
             vy: Math.sin(a) * 60,
           });
         }
+        // small metallic fragment for material feedback
+        this.spawnParticle(x, y, 'debris', 0x6a7484, 0.4, 2, {
+          vx: (Math.random() - 0.5) * 70,
+          vy: -30 - Math.random() * 20,
+          grav: 320,
+        });
     }
   }
 
@@ -2658,6 +3041,12 @@ export class BattleScene extends Phaser.Scene {
           grow: 6,
           alpha: 0.45,
         });
+      } else if (e.hp / e.maxHp < 0.2 && Math.random() < dt * 1.2 * this.qualityFactor) {
+        // failing machinery spits sparks before it goes
+        this.spawnParticle(e.position.x, e.position.y, 'spark', 0xffb066, 0.15, 1.5, {
+          vx: (Math.random() - 0.5) * 50,
+          vy: -20 - Math.random() * 20,
+        });
       }
     }
     this.sweepEnemies();
@@ -2834,6 +3223,16 @@ export class BattleScene extends Phaser.Scene {
         0.5,
       );
     }
+    // ventilation fans: housing is static decor, blades spin here
+    for (const f of this.fans) {
+      f.angle += dt * f.speed * this.envGearBoost;
+      this.envG.lineStyle(3, 0x39415a, 0.85);
+      for (let i = 0; i < 3; i++) {
+        const a = f.angle + (i / 3) * Math.PI * 2;
+        this.envG.lineBetween(f.x, f.y, f.x + Math.cos(a) * 9, f.y + Math.sin(a) * 9);
+      }
+      this.envG.fillStyle(0x8a6a3f, 0.8).fillCircle(f.x, f.y, 2.5);
+    }
 
     // spawn portals: swirl faster + brighter as the next spawn approaches
     const nextIn = this.director.nextSpawnIn;
@@ -2900,9 +3299,12 @@ export class BattleScene extends Phaser.Scene {
       this.smogTop.fillEllipse(GAME_W - s.x, s.y + 60, 460, 100);
     }
 
-    // route preview: marching dashes along every ground route
+    // route preview: marching dashes along every ground route. Shown fully
+    // while the P preview is armed; during prep/intermission a faint version
+    // runs automatically so the incoming route is never a guess.
     this.pathG.clear();
-    if (this.pathPreview) {
+    const previewState = this.director.state;
+    if (this.pathPreview || previewState === 'pre' || previewState === 'intermission') {
       const t = time / 1000;
       const routes: Point[][] = [];
       if (this.map.type === 'fixed') {
@@ -2918,7 +3320,8 @@ export class BattleScene extends Phaser.Scene {
           routes.push([{ x: c.x - this.grid.tile, y: c.y }, ...route]);
         }
       }
-      for (const route of routes) this.drawDashedRoute(route, t);
+      const alpha = this.pathPreview ? 0.55 : 0.22;
+      for (const route of routes) this.drawDashedRoute(route, t, alpha);
     }
 
     // skybridge: occasional lightning strike
@@ -2966,13 +3369,13 @@ export class BattleScene extends Phaser.Scene {
     for (const fx of this.effects) {
       fx.ttl -= dt;
       if (fx.ttl > 0) {
-        fx.render(this.fx, Math.max(0, fx.ttl / fx.max));
+        fx.render(fx.additive ? this.glow : this.fx, Math.max(0, fx.ttl / fx.max));
         aliveFx.push(fx);
       }
     }
     this.effects = aliveFx;
 
-    // projectile trails
+    // projectile trails + additive core so shots read against dark ground
     for (const proj of this.projectiles) {
       const pts = proj.trailPoints;
       for (let i = 0; i < pts.length; i++) {
@@ -2980,6 +3383,8 @@ export class BattleScene extends Phaser.Scene {
         this.fx.fillStyle(proj.spec.color, a);
         this.fx.fillCircle(pts[i].x, pts[i].y, 2 + (i / pts.length) * 2);
       }
+      this.glow.fillStyle(proj.spec.color, 0.45);
+      this.glow.fillCircle(proj.sprite.x, proj.sprite.y, proj.spec.radius * 0.8);
     }
 
     // particles: soft on fx, additive on glow
@@ -3004,11 +3409,11 @@ export class BattleScene extends Phaser.Scene {
     const now = time / 1000;
     this.pools.forEach((pool, i) => {
       // subtle warm wash; the soft darkness hole carries the pool itself
-      this.glow.fillStyle(0xffb066, 0.05 + 0.02 * Math.sin(now * 2.5 + i * 1.7));
+      this.glow.fillStyle(0xffb066, 0.075 + 0.02 * Math.sin(now * 2.5 + i * 1.7));
       this.glow.fillCircle(pool.x, pool.y, 60);
     });
     for (const lamp of this.lamps) {
-      this.glow.fillStyle(0xffd369, 0.12 + 0.02 * Math.sin(now * 3.3 + lamp.x));
+      this.glow.fillStyle(0xffd369, 0.16 + 0.02 * Math.sin(now * 3.3 + lamp.x));
       this.glow.fillCircle(lamp.x, lamp.y - 10, 16);
     }
     for (const pt of this.portals) {
@@ -3026,6 +3431,13 @@ export class BattleScene extends Phaser.Scene {
       keptPulses.push(p);
     }
     this.leakPulses = keptPulses;
+
+    // selected-tower highlight: pulsing brass ring seating the pick
+    if (this.selected) {
+      const s = this.selected;
+      this.fx.lineStyle(2, 0xd9a441, 0.3 + 0.12 * Math.sin(now * 4)).strokeCircle(s.x, s.y, 24);
+      this.fx.fillStyle(0xd9a441, 0.05).fillCircle(s.x, s.y, 24);
+    }
 
     // lighting pass: darkness mask with light holes punched out.
     // erase() has no alpha in Phaser 3.90 — holes are binary; the soft

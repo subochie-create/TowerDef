@@ -44,6 +44,8 @@ export class Hud {
   private destroyed = false;
   /** instrument-strip plaque (generated ui_hud skin, dial-band frame) */
   private readonly plaque?: Phaser.GameObjects.Image;
+  /** campaign wave-progression gauge (brass fill in a dark slot) */
+  private readonly waveG: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, cb: HudCallbacks) {
     this.scene = scene;
@@ -125,6 +127,10 @@ export class Hud {
       height: 40,
       fontSize: 16,
     });
+
+    // wave-progression gauge between the dials and the action buttons:
+    // campaign progress at a glance without adding another number readout
+    this.waveG = scene.add.graphics().setDepth(61);
   }
 
   /** Gold counts up/down toward the target instead of snapping. */
@@ -218,6 +224,25 @@ export class Hud {
   setWave(index: number, total: number): void {
     const n = Math.max(0, index);
     this.waveText.setText(this.plaque ? `${n}/${total}` : `Wave ${n}/${total}`);
+    // progression gauge: brass fill + a tick per wave in the campaign
+    const g = this.waveG;
+    g.clear();
+    const x0 = 350;
+    const x1 = GAME_W - 505;
+    const y = PLAY_TOP / 2 + 12;
+    const h = 6;
+    const w = x1 - x0;
+    g.fillStyle(0x0c1017, 0.9).fillRect(x0 - 1, y - 1, w + 2, h + 2);
+    const f = total > 0 ? Phaser.Math.Clamp(n / total, 0, 1) : 0;
+    g.fillStyle(BRASS, 0.85).fillRect(x0, y, w * f, h);
+    g.lineStyle(1, BRASS_DARK, 0.8).strokeRect(x0 - 0.5, y - 0.5, w + 1, h + 1);
+    if (total > 0 && total <= 24) {
+      g.lineStyle(1, 0x0c1017, 0.6);
+      for (let i = 1; i < total; i++) {
+        const tx = x0 + (w * i) / total;
+        g.lineBetween(tx, y, tx, y + h);
+      }
+    }
   }
 
   setSpeed(speed: number): void {
@@ -325,6 +350,7 @@ export class Hud {
     this.gaugeImg?.destroy();
     this.integrityText.destroy();
     this.waveText.destroy();
+    this.waveG.destroy();
     this.nextBtn.destroy();
     this.speedBtn.destroy();
     this.pauseBtn.destroy();

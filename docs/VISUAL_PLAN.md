@@ -154,3 +154,36 @@ Slices sequenced after the screenshot review; art-free slices first:
 - No gameplay rebalance, no HUD layout redesign, no new input schemes.
 - No cloud/telemetry art pipelines.
 - Don't replace working procedural FX unless the sheet is clearly better.
+
+## Overhaul status — Dec 2026 gameplay visual overhaul
+
+A brief-driven overhaul (readability → combat feedback → interface → artwork →
+polish) landed on top of P7. Implemented in-engine, procedural-first:
+
+- **Rendering/readability:** grading alphas scaled ×0.72 and darkness ×0.75
+  (`art/config.ts` readability constants), cool ambient lift 0.1 → 0.14,
+  ground-calm wash over the biome tiles, warmer light pools/lamps. Towers +35%
+  sprite presence with static mounting plates; enemies +13%.
+- **Paths:** stronger edge/wear/rail contrast, riveted border studs, mechanical
+  entry/exit gates (painted swap-in wired via `textures.exists`), faint
+  auto route dashes during prep/intermission.
+- **Combat:** positional barrel recoil, per-tower muzzle flashes/exhausts
+  (steam, vapour, spray, railgun tracer), branching chain lightning with
+  discharge flashes, shockwave rings + fragments + smoke on explosions,
+  enriched impact styles, gear-shard death bursts, additive projectile cores,
+  camera shake on major blasts.
+- **Interface:** wave-progression gauge in the top bar, tower-card miniature
+  renders (painted art where present), sprite-based placement ghost with
+  validity outline + range preview, pulsing selection ring, larger cost/name
+  type, bigger spell icons.
+- **Ambience:** spinning ventilation fans added to the existing gears/lamps/
+  welders/vents field.
+- **Validation:** `tests/visual-harness.test.ts` boots the real battle headless
+  (jsdom + @napi-rs/canvas, painted packs decoded from `public/assets/art`) and
+  writes before/after screenshots to `$SHOT_DIR`. Harness limits: jsdom has no
+  font rasteriser, so Text/NineSlice chrome never appears in harness shots —
+  UI chrome is validated by the unit suite and browser playtest instead.
+- **Artwork:** no existing pack needed re-cutting; the remaining genuine gaps
+  (tower foundation/turret/barrel components, painted gates, upgrade overlays,
+  env props) are specified in ART_PROMPTS §19 with retain/revise/new
+  classifications for the whole inventory.

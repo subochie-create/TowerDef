@@ -13,7 +13,8 @@ export interface TowerPanelCallbacks {
 interface TowerButton {
   id: string;
   bg: Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
-  icon: Phaser.GameObjects.Rectangle;
+  plate: Phaser.GameObjects.Rectangle;
+  icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
   name: Phaser.GameObjects.Text;
   cost: Phaser.GameObjects.Text;
   hotkey: Phaser.GameObjects.Text;
@@ -76,15 +77,24 @@ export class TowerPanel {
       const bg = btn.bg;
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
 
-      // dim plate + big function glyph: silhouette-first so each tower's
-      // role reads at a glance (painted icon sheet upgrades these later)
+      // dim plate + miniature tower render (painted sheet when present, else
+      // the vector function glyph): silhouette-first so each tower's role
+      // reads at a glance
       const gx = x - slotW / 2 + 26;
-      const icon = scene.add.rectangle(gx, y, 28, 28, 0x11151f, 0.45).setDepth(62);
-      this.drawGlyph(iconG, def.id, gx, y, def.color);
+      const plate = scene.add.rectangle(gx, y, 30, 30, 0x11151f, 0.45).setDepth(62);
+      const artKey = `tower-${def.id}-t0`;
+      let icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
+      if (scene.textures.exists(artKey)) {
+        const srcW = scene.textures.get(artKey).getSourceImage().width || 80;
+        icon = scene.add.image(gx, y, artKey).setScale(30 / srcW).setDepth(63);
+      } else {
+        this.drawGlyph(iconG, def.id, gx, y, def.color);
+        icon = plate;
+      }
       const name = scene.add
         .text(x - slotW / 2 + 44, y - 13, def.name, {
           fontFamily: 'monospace',
-          fontSize: '11px',
+          fontSize: '12px',
           color: '#eaf6f6',
           wordWrap: { width: slotW - 56 },
         })
@@ -93,7 +103,7 @@ export class TowerPanel {
       const cost = scene.add
         .text(x - slotW / 2 + 44, y + 14, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
-          fontSize: '12px',
+          fontSize: '14px',
           color: '#d9a441',
         })
         .setOrigin(0, 0.5)
@@ -101,13 +111,13 @@ export class TowerPanel {
       const hotkey = scene.add
         .text(x + slotW / 2 - 20, y + 14, `[${def.hotkey}]`, {
           fontFamily: 'monospace',
-          fontSize: '10px',
+          fontSize: '11px',
           color: '#8292b0',
         })
         .setOrigin(0.5)
         .setDepth(62);
 
-      this.buttons.set(def.id, { id: def.id, bg, icon, name, cost, hotkey });
+      this.buttons.set(def.id, { id: def.id, bg, plate, icon, name, cost, hotkey });
     });
 
     // ✕ cancel — visible only while a card is selected. Touch devices have
@@ -266,6 +276,7 @@ export class TowerPanel {
         btn.bg.setStrokeStyle(selected ? 2 : 1, selected ? 0x6ab04c : 0x3a4664, 1);
       }
       const alpha = affordable ? 1 : 0.45;
+      btn.plate.setAlpha(alpha);
       btn.icon.setAlpha(alpha);
       btn.name.setAlpha(alpha);
       btn.cost.setAlpha(alpha);
@@ -295,7 +306,8 @@ export class TowerPanel {
     this.cancelLabel.destroy();
     for (const btn of this.buttons.values()) {
       btn.bg.destroy();
-      btn.icon.destroy();
+      btn.plate.destroy();
+      if (btn.icon !== btn.plate) btn.icon.destroy();
       btn.name.destroy();
       btn.cost.destroy();
       btn.hotkey.destroy();

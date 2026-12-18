@@ -350,6 +350,8 @@ portraits 112 px, key art 1280×720, act/outro sheets 1280×720, lore plates
 6. Optional: FX sheets.
 7. Composition pack (§18): decals + landmarks, after the story pass.
 8. Hand assets over; integration + re-grading + one commit per family.
+9. Overhaul pack (§19): tower component sheets first (rivet + cannon slice),
+   then gates → upgrade overlays → props.
 
 ## 18. Composition pack (P6 slice 2): ground decals & top-down landmarks
 
@@ -405,3 +407,155 @@ per piece. Non-blocking decoration in-game; placed off-track by seed.
 2. Then the remaining four of each family, same thread, hero image attached.
 3. Post-process per §15: decals downscale only (smooth alpha); landmarks
    downscale + optional light quantize.
+
+---
+
+## 19. Gameplay visual overhaul pack (Dec 2026)
+
+The Dec 2026 overhaul (readability pass, combat presentation, HUD, path
+gates — see `VISUAL_PLAN.md`) closed most gaps **in the engine**: brightness /
+contrast retune, tower scale + static mounting plates, directional muzzle
+effects, recoil, path studs, mechanical gates, wave gauge, tower-card mini
+renders. What remains genuinely insufficient in *art* is collected here.
+Everything else in the inventory below ships unchanged; do **not** regenerate
+assets listed as retain.
+
+### 19.1 Asset inventory & classification
+
+| Family | Files | Status | Notes |
+| --- | --- | --- | --- |
+| Tower single sheets | `tower_<id>_t<0-2>.png` (24) | Existing — retain | Superseded only by §19.2 components; kept as procedural-fallback art |
+| Tower component sheets | `towercomp_<id>.png` (8) | **New — required** | §19.2; enables static base + rotating turret + barrel/recoil |
+| Tower upgrade overlays | `upg_<id>.png` (8) | New — optional | §19.3; tier-1/tier-2 add-on parts |
+| Mechanical gates | `gate_entry.png`, `gate_exit.png` (2) | New — optional | §19.4; procedural gates ship today, swap-in already wired |
+| Enemy sprites | `enemy_<id>.png` (14) | Existing — retain | Silhouettes/materials read well at overhaul scale |
+| Biome tiles / grounds | `tile_*.png` (5), `ground_*.png` (12) | Existing — retain | Tile contrast mitigated in-engine (ground-calm wash) |
+| Decals / landmarks | `decal_*.png` (6), `landmark_*.png` (6) | Existing — retain | Composition pack (§18) |
+| Portraits / key art / outros / lore / thumbs | 5 + 6 + 5 + 3 + 8 | Existing — retain | Story & framing passes |
+| Spell icons / micro icons | `spell_*.png` (4), save glyphs (2) | Existing — retain | |
+| UI kit | `ui_panel`, `ui_button_*`, `ui_gauge`, `ui_hud`, `ui_dialogue`, `ui_portrait_frame`, `ui_gear_*`, `ui_trophy`, `ui_difficulty_*` | Existing — retain | Overhaul restyled consumers in code, not art |
+| FX sheets | `fx_explosion`, `fx_scorch`, `fx_steam` | Existing — retain, **unused** | Procedural FX read better; do not generate substitutes |
+| Spawn portal ring | `fx_spawn_portal.png` | Existing — retain | |
+| Bundled-unwired spares | `ui_wave_preview`, `ui_save_export`, `ui_save_import` | Existing — retain | Kept for future UI, see VISUAL_PLAN |
+| Environment props | `prop_fan`, `prop_valves`, `prop_beacon` (3) | New — optional | §19.5 |
+| **Existing — requires revision** | *(none this pass)* | — | Readability issues were solved by rendering changes, not asset re-cuts |
+
+### 19.2 Tower component sheets (new — required)
+
+One sheet per tower, **three separable components side by side** so the engine
+can layer a static foundation under a rotating turret with an independently
+recoiling barrel. Today every tower is a single sprite that rotates whole —
+including its base plate — which reads as "turret sliding on the floor".
+
+Sheet format (all eight identical except the subject):
+
+```
+character sheet layout, three components of one turret side by side on one
+image, left to right: static foundation / rotating turret body / barrel
+assembly, identical scale and top-down view, barrel of the turret body and of
+the barrel assembly pointing right, [STYLE]
+```
+
+| Field | Value |
+| --- | --- |
+| Asset name | Tower component sheet, per tower id (`rivet`, `cannon`, `arc`, `cryo`, `chem`, `longbarrel`, `flak`, `workshop`) |
+| Filename / dir | `public/assets/art/towercomp_<id>.png` |
+| Category | Gameplay sprite — separable components |
+| Status | New — required (priority 4 in the overhaul order) |
+| Reason | Single-sheet towers rotate their foundation and cannot recoil a barrel independently; components enable the tower presentation the overhaul spec calls for |
+| Perspective | Strict top-down orthographic (§2); no isometric / 3/4 / side |
+| Composition | Three columns, equal width, generous padding; column 1 centred, column 2 centred, column 3 pivot at its left edge |
+| Materials | Riveted brass / copper / wrought iron per tower role (§3 palette); no gems, no cloth |
+| Lighting | Flat, even, from the upper left; no cast shadow (engine renders shadows/grading) |
+| Dimensions | Generate ≥1536×512; cut 3 columns (~512 px each), downscale each to 170 px square |
+| Background | Transparent (ChatGPT alpha export; green-screen + `keyout` fallback) |
+| Anchors | Foundation: sprite centre. Turret body: sprite centre (rotation pivot). Barrel: pivot at left-edge centre + 25 % width; engine rotates around that pivot and offsets it back along its axis for recoil |
+| Components | Column 1 foundation must be square-symmetric (any rotation reads as a mounted plate): riveted octagon/circle, brass retaining ring, 4 corner bolts. Column 2 turret body: housing **without barrel**, mounting collar on top. Column 3 barrel assembly: barrel + muzzle + recoil pistons/cylinders along its axis |
+| Tiers | Identical across tiers (tiers differ via §19.3 overlays + engine deco); do not bake tier changes into components |
+| Negative | [NEG] plus: base plate with turret attached, merged components, drop shadows, baked glow |
+| Dependencies | Style anchor: the existing `tower_<id>_t0.png` sheets (attach one per thread) |
+
+Subjects per tower (append to the sheet header; roles mirror the in-game
+behaviour):
+
+| Tower | Foundation | Turret body | Barrel assembly |
+| --- | --- | --- | --- |
+| `rivet` | bolted iron plate, brass ring | compact drum housing, rivet hopper on the back | short twin rivet-driver with cooling ribs |
+| `cannon` | heavy octagonal iron mount | brass pressure chamber with gauge dial | wide cannon barrel with recoil pistons + muzzle brake |
+| `arc` | round iron base with copper ground straps | coil drum with insulator prongs | none (discharge prongs on the turret) — column 3: spare coil stack |
+| `cryo` | frost-ringed steel plate | radiator-fin housing with glass coolant tubes | frost nozzle cone with vapour ports |
+| `chem` | corroded iron plate with drip tray | twin chemical tanks with pump | spray lance with corroded nozzle |
+| `longbarrel` | reinforced cross-beam mount | slim housing with precision lens scope | long spike barrel with stabilizing struts |
+| `flak` | heavy bolted platform with shell magazine | swivel mount with loading cradle | fat short mortar tube with muzzle ring |
+| `workshop` | gear-box base plate | rotating brass gear assembly + flywheel | none — column 3: small steam pipe with valve wheel |
+
+### 19.3 Upgrade overlays (new — optional)
+
+`public/assets/art/upg_<id>.png` — one sheet, **two columns**: left = tier-2
+add-on, right = tier-3 add-on; 256×256 each, transparent, anchored at the
+turret-body centre (drawn over the rotating turret by the engine). Add-ons
+must read as *added machinery*, not recolours:
+
+| Tower | Tier-2 add-on | Tier-3 add-on |
+| --- | --- | --- |
+| `rivet` | side ammo chute | second barrel + brass feed drum |
+| `cannon` | side armor plates | larger pressure tank + twin exhaust stacks |
+| `arc` | extra capacitor coil | third coil + arcing crown prongs |
+| `cryo` | frost intake pipes | twin coolant tanks + vent fins |
+| `chem` | second tank | pressurized spray arm + corrosion vents |
+| `longbarrel` | barrel shroud | recoil compensators + range finder |
+| `flak` | shell magazine rack | twin mortar tubes |
+| `workshop` | second gear pair | robotic repair arm + steam manifold |
+
+Perspective/lighting/palette/negatives: identical to §19.2. Optional status:
+ship only after §19.2 lands and is reviewed; procedural deco studs/rings cover
+the gap until then.
+
+### 19.4 Mechanical gates (new — optional, swap-in wired)
+
+| Field | Value |
+| --- | --- |
+| Asset names | Entry gate, exit gate |
+| Filenames | `public/assets/art/gate_entry.png`, `gate_exit.png` |
+| Category | Gameplay sprite — structure |
+| Status | New — optional (procedural gate frames ship today; `BattleScene.drawFixedMap` swaps to these when the textures exist) |
+| Reason | Painted gate machinery sells the "fortress under attack" fiction at the two moments players watch most |
+| Perspective | Strict top-down orthographic |
+| Composition | **Square-symmetric** plate (the engine rotates it to the track direction): frame pillars top/bottom/left/right of a clear centre opening; entry carries two green signal lenses, exit two red — lenses may be plain glass, the engine adds the glow |
+| Materials | Riveted brass frame, dark iron pillars, weathered stone footing hints at the corners only |
+| Lighting / palette | Upper-left flat light; §3 palette |
+| Dimensions | 256×256, transparent background; centre opening must stay clear (no baked floor/track) |
+| Anchors | Sprite centre = track point; engine scales to `pathWidth + 40` px |
+| Negative | [NEG] plus: baked path/railways through the opening, ground texture, doors that would block unit sprites |
+
+### 19.5 Environment props (new — optional)
+
+256×256 transparent, strict top-down, upper-left light, §3 palette; blades /
+steam / lamp flicker are animated in-engine, so bake **no motion blur and no
+glow**:
+
+| File | Subject clause |
+| --- | --- |
+| `prop_fan` | `caged axial ventilation fan housing from above, brass rim, iron cage spokes, dark intake behind` |
+| `prop_valves` | `cluster of riveted steam pipes with two hand wheels and flanges, faint patina` |
+| `prop_beacon` | `warning beacon on a short post from above, amber glass lens, iron hood, bolted base` |
+
+### 19.6 Integration notes (agent)
+
+1. Loader lines to add in `PreloadScene.create` **when the files exist**
+   (never load absent files — the loader 404s):
+   `towercomp_<id>` (8), `gate_entry`/`gate_exit` (2), `upg_<id>` (8),
+   `prop_*` (3). Add the same URLs to the expected-set list in
+   `tests/sw-precache.test.ts` so the service-worker precache keeps covering
+   them.
+2. Component wiring plan (one commit per tower after the vertical slice):
+   in `Tower.ts` replace the static `base` graphics with the foundation image
+   (depth 4), the rotating `sprite` with the turret-body image (depth 5), and
+   add a barrel image (depth 5.5) that rotates with the turret and offsets
+   back along its axis on `fire()` recoil; keep the current single-sprite path
+   as the fallback while any component is missing (VISUAL_PLAN fallback rule).
+3. Gates: no code needed — the swap-in `textures.exists('gate_entry')` branch
+   is already in `BattleScene.drawFixedMap`.
+4. Post-process per §15 (`sheet3` cuts columns; `resize` each cut); do not
+   quantize transparent-edge sprites hard enough to fray the alpha.
+5. CREDITS.md: one line per delivered pack, same format as §16.

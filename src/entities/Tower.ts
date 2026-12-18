@@ -45,6 +45,8 @@ export class Tower {
   private readonly ring: Phaser.GameObjects.Graphics;
   private readonly deco: Phaser.GameObjects.Graphics;
   private readonly scorch: Phaser.GameObjects.Graphics;
+  /** static mounting plate under the rotating turret sprite */
+  private readonly base: Phaser.GameObjects.Graphics;
   /** soft contact shadow seating the tower on the ground plane */
   private shadow?: Phaser.GameObjects.Image;
 
@@ -72,7 +74,10 @@ export class Tower {
     // generated art is full-color (no tint); procedural fallbacks are
     // grayscale and get tinted to the faction color
     this.tinted = !scene.textures.exists(`tower-${def.id}-t0`);
-    this.baseScale = 40 / scene.textures.get(texture).getSourceImage().width;
+    // visual overhaul: +35% on-screen presence (the painted sheets carry a
+    // painted margin, and bodies stay under the 36px minimum placement
+    // spacing, so plates never overlap)
+    this.baseScale = 54 / scene.textures.get(texture).getSourceImage().width;
     this.sprite = scene.add
       .image(x, y, texture)
       .setTint(this.tinted ? def.color : 0xffffff)
@@ -81,6 +86,21 @@ export class Tower {
       .setInteractive();
     this.ring = scene.add.graphics().setDepth(4);
     this.deco = scene.add.graphics().setDepth(6);
+    // static mounting plate: the turret sprite rotates above it, so the
+    // machine reads as bolted to the floor instead of spinning in space
+    this.base = scene.add.graphics().setDepth(4);
+    this.base.fillStyle(0x11151d, 0.55).fillCircle(x, y, 18);
+    this.base.fillStyle(0x232c40, 0.9).fillCircle(x, y, 16);
+    this.base.lineStyle(1.5, 0x39415a, 0.9).strokeCircle(x, y, 16);
+    this.base.lineStyle(1, 0x8a6a3f, 0.5).strokeCircle(x, y, 12.5);
+    for (const [ox, oy] of [
+      [-11, -11],
+      [11, -11],
+      [-11, 11],
+      [11, 11],
+    ]) {
+      this.base.fillStyle(0xd9a441, 0.55).fillCircle(x + ox, y + oy, 1.8);
+    }
     this.scorch = scene.add.graphics().setDepth(4);
     if (scene.textures.exists('shadow_soft')) {
       this.shadow = scene.add
@@ -106,7 +126,7 @@ export class Tower {
     this.sprite.rotation = Math.atan2(y - this.y, x - this.x);
   }
 
-  /** Tier pips, tier-3 core glow, spinning workshop gear. */
+  /** Tier pips, upgrade machinery, tier-3 core glow, spinning workshop gear. */
   refreshDeco(): void {
     const g = this.deco;
     g.clear();
@@ -114,7 +134,23 @@ export class Tower {
       g.fillStyle(0xd9a441, 0.9);
       g.fillCircle(this.x - 8 + i * 8, this.y + 20, 2.5);
     }
+    // tier 2+: bolted corner armour studs — the upgrade reads on the
+    // silhouette, not just in the stats panel
+    if (this.tier >= 1) {
+      for (const [ox, oy] of [
+        [-15, -15],
+        [15, -15],
+        [-15, 15],
+        [15, 15],
+      ]) {
+        g.fillStyle(0x39415a, 0.95).fillCircle(this.x + ox, this.y + oy, 3.5);
+        g.fillStyle(0x8a6a3f, 0.9).fillCircle(this.x + ox, this.y + oy, 2.4);
+        g.fillStyle(0xd9a441, 0.8).fillCircle(this.x + ox - 0.8, this.y + oy - 0.8, 1.1);
+      }
+    }
     if (this.tier === 2) {
+      // elite: brass trim ring around the mount + energised core
+      g.lineStyle(1.5, 0xd9a441, 0.55).strokeCircle(this.x, this.y, 20);
       g.fillStyle(this.def.color, 0.35);
       g.fillCircle(this.x, this.y, 7);
     }
@@ -287,6 +323,7 @@ export class Tower {
     this.ring.destroy();
     this.deco.destroy();
     this.scorch.destroy();
+    this.base.destroy();
     this.shadow?.destroy();
   }
 }

@@ -52,7 +52,7 @@ export class SpellBar {
 
       const iconKey = `spell_${def.id}`;
       const icon = scene.textures.exists(iconKey)
-        ? scene.add.image(x, BTN_Y - 12, iconKey).setScale(24 / 64).setDepth(62)
+        ? scene.add.image(x, BTN_Y - 12, iconKey).setScale(28 / 64).setDepth(62)
         : scene.add.rectangle(x, BTN_Y - 12, 20, 20, def.color, 1).setDepth(62);
 
       const keyText = scene.add

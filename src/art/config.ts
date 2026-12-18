@@ -107,3 +107,16 @@ export const ENEMY_ART: Record<string, EnemyArt> = Object.fromEntries(
 /** Full-screen soot grading over the world layer (steampunk gloom). */
 export const GRADING_COLOR = 0x2a1e12;
 export const GRADING_ALPHA = 0.25;
+
+/**
+ * Readability pass (visual overhaul, phase 1). The shipped grading + darkness
+ * stack crushed mid-tones into uniform murk; these scales lift the battlefield
+ * ~20–30% while keeping the industrial gloom. Applied on top of the per-map
+ * atmosphere values in BattleScene, so map data stays untouched.
+ */
+export const GRADING_SCALE = 0.72;
+export const DARKNESS_SCALE = 0.75;
+/** cool smog-blue ambient lift (screen blend) over the whole play field */
+export const AMBIENT_LIFT_ALPHA = 0.14;
+/** flat wash calming the biome tile wallpaper so paths/units carry contrast */
+export const GROUND_CALM_ALPHA = 0.16;

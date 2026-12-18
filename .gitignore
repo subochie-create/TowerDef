@@ -24,3 +24,6 @@ Thumbs.db
 
 # Misc
 *.tmp
+
+# Headless visual-harness screenshots (local before/after captures)
+.shots/

@@ -67,12 +67,13 @@ export class Enemy {
         ? `enemy-${def.id}`
         : 'circle';
     // scale so the sprite's on-screen body matches its radius, whatever the
-    // source frame size (generated packs vary 64–192px); the 3.0 factor
-    // accounts for the painted margin inside each frame
+    // source frame size (generated packs vary 64–192px); the 3.4 factor
+    // accounts for the painted margin inside each frame (visual overhaul:
+    // +13% presence for readability at normal scale)
     const src = scene.textures.exists(texture)
       ? scene.textures.get(texture).getSourceImage().width
       : 64;
-    const scale = this.hasArt ? ((def.radius * 3.0) / src) * art!.scale : def.radius / 12;
+    const scale = this.hasArt ? ((def.radius * 3.4) / src) * art!.scale : def.radius / 12;
     this.baseColor = this.hasArt ? art!.base : def.color;
 
     this.sprite = scene.add.image(0, 0, texture).setScale(scale).setDepth(10);
@@ -188,6 +189,11 @@ export class Enemy {
       this.bar.fillStyle(0x11151f, 0.85).fillRect(p.x - w / 2 - 1, y - 1, w + 2, h + 2);
       const color = pct > 0.6 ? 0x6ab04c : pct > 0.3 ? 0xf6c744 : 0xeb4d5b;
       this.bar.fillStyle(color, 1).fillRect(p.x - w / 2, y, w * pct, h);
+      // heavy armour plate pip: readable armour tier without new art
+      if (this.def.armor >= 6) {
+        this.bar.fillStyle(0x39415a, 0.95).fillRect(p.x - w / 2 - 8, y - 1, 5, h + 2);
+        this.bar.lineStyle(1, 0x9aa4b8, 0.9).strokeRect(p.x - w / 2 - 8, y - 1, 5, h + 2);
+      }
     }
     // accessibility: shape marker beside the bar (not colour-only)
     if (feelFlags.colorblind) this.drawStatusGlyph(p.x - w / 2 - 10, y + h / 2);
