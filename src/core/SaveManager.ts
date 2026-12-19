@@ -40,7 +40,8 @@ export interface SaveData {
   codex: string[];
   /** story beats already shown (interludes skippable after) */
   seenStories: string[];
-  /** campaign completed on master → ironman available */
+  /** ironman unlocked — awarded by winning any single map on Master once
+   *  the campaign is complete (see ResultScene.applyProgress) */
   ironmanUnlocked: boolean;
   /** tutorial/coach-mark ids already shown */
   tutorials: string[];

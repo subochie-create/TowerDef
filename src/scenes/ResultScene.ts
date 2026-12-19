@@ -511,7 +511,9 @@ export class ResultScene extends Phaser.Scene {
   }
 
   /**
-   * Persist stars/BP/completion. Ironman unlock: full Master campaign.
+   * Persist stars/BP/completion. Ironman unlock: any single map won on
+   * Master after the campaign is complete (completedMaps is not
+   * difficulty-tagged — see SaveManager.ironmanUnlocked).
    * Story gift: first Whistleworks victory grants Artillery Strike.
    * Returns true when this was a first clear.
    */
@@ -536,7 +538,9 @@ export class ResultScene extends Phaser.Scene {
       this.lastBp = bp;
       save.bp += bp;
 
-      // Ironman: campaign completed on Master
+      // Ironman: any map won on Master once the campaign is complete
+      // (completedMaps is not difficulty-tagged — a mixed-difficulty
+      // completion + one Master win unlocks; reworded doc, review R8)
       if (data.difficulty === 'master') {
         const allDone = MAPS.every((m) => save.completedMaps.includes(m.id));
         if (allDone) save.ironmanUnlocked = true;

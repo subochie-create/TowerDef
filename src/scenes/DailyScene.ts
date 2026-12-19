@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { drawBlueprintBackground } from '../ui/panel';
 import { GAME_W, GAME_H } from '../core/types';
-import { getDaily, todayKey, type DailyChallenge } from '../core/Daily';
+import { getDaily, todayKey } from '../core/Daily';
 import { DIFFICULTIES } from '../core/Difficulty';
 import { mapById, nodeById } from '../data';
 import { saveManager } from '../core/SaveManager';
@@ -18,8 +18,15 @@ export class DailyScene extends Phaser.Scene {
     super('DailyScene');
   }
 
+  /** the day-key this briefing was rendered for (review R9) */
+  private displayedKey = '';
+  /** ~1 Hz accumulator for the midnight-rollover check */
+  private dayCheckTimer = 0;
+
   create(): void {
     const challenge = getDaily(todayKey());
+    this.displayedKey = challenge.key;
+    this.dayCheckTimer = 0;
     const map = mapById.get(challenge.mapId)!;
     const diff = DIFFICULTIES[challenge.difficulty];
     const best = saveManager.load().dailyBest?.[challenge.key];
@@ -127,7 +134,7 @@ export class DailyScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(2);
 
-    makeButton(this, GAME_W / 2, GAME_H - 110, 'Start Siege', () => this.start(challenge), {
+    makeButton(this, GAME_W / 2, GAME_H - 110, 'Start Siege', () => this.start(), {
       width: 240,
       height: 50,
       fontSize: 20,
@@ -139,8 +146,25 @@ export class DailyScene extends Phaser.Scene {
     });
   }
 
-  /** Launch today's siege with the player's current skill-tree build. */
-  private start(challenge: DailyChallenge): void {
+  /**
+   * Crossing UTC midnight while browsing must not leave the briefing stale:
+   * re-check the day at ~1 Hz and re-render when it rolls over (review R9).
+   */
+  update(_time: number, delta: number): void {
+    this.dayCheckTimer += delta;
+    if (this.dayCheckTimer < 1000) return;
+    this.dayCheckTimer = 0;
+    if (todayKey() !== this.displayedKey) this.scene.restart();
+  }
+
+  /**
+   * Launch today's siege with the player's current skill-tree build. The
+   * challenge is re-derived at CLICK time so a midnight crossing mid-browse
+   * launches (and records) today's challenge, not the stale briefing's
+   * (review R9 — the update() rollover check keeps the display honest too).
+   */
+  private start(): void {
+    const challenge = getDaily(todayKey());
     const save = saveManager.load();
     const mods = computeModifiers(
       save.tree.map((id) => nodeById.get(id)).filter((n) => n !== undefined),
