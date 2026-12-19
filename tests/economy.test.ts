@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIFFICULTIES } from '../src/core/Difficulty';
+import { PREP_GOLD } from '../src/core/Balance';
 import { enemyById, MAPS, TOWERS } from '../src/data';
 
 /**
@@ -35,7 +36,9 @@ describe('campaign economy floors', () => {
       const required = cheapestTower * MIN_TOWERS;
 
       for (const diff of Object.values(DIFFICULTIES)) {
-        const startGold = Math.round(220 * diff.gold);
+        // PREP_GOLD is the single source (src/core/Balance.ts) — the drift
+        // test in balance-sync pins the CLI copy to it (review R16)
+        const startGold = Math.round(PREP_GOLD * diff.gold);
         const killGold = Math.round(totalKillGold(map.id) * diff.gold);
         const waveGold = Math.round(totalWaveGold(map.id) * diff.gold);
         const total = startGold + killGold + waveGold;

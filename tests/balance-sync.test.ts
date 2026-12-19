@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DIFFS, MAP_FILES } from '../scripts/balance-constants.mjs';
+import { DIFFS, MAP_FILES, START_GOLD } from '../scripts/balance-constants.mjs';
 import { DIFFICULTIES } from '../src/core/Difficulty';
+import { PREP_GOLD } from '../src/core/Balance';
 import { MAPS } from '../src/data';
 
 /**
@@ -42,5 +43,17 @@ describe('balance constants stay in sync', () => {
     const src = readFileSync('scripts/balance-sim.mjs', 'utf8');
     expect(src).toContain("from './balance-constants.mjs'");
     expect(src).not.toMatch(/hpMult: 1\.3/);
+  });
+
+  it('CLI START_GOLD matches the live PREP_GOLD (review R16)', () => {
+    // the starting purse used to be duplicated in BattleScene, BattleSim and
+    // the balance model with no drift guard; PREP_GOLD (src/core/Balance.ts)
+    // is now the single source and START_GOLD the CLI copy — this pin fails
+    // CI if either side changes alone
+    expect(START_GOLD).toBe(PREP_GOLD);
+    // and the model must consume the shared copy, not a private literal
+    const modelSrc = readFileSync('scripts/balance-model.mjs', 'utf8');
+    expect(modelSrc).toContain("from './balance-constants.mjs'");
+    expect(modelSrc).not.toMatch(/START_GOLD:\s*220/);
   });
 });

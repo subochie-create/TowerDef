@@ -14,9 +14,12 @@
  * Purpose: catch data regressions and gross imbalance (impossible waves,
  * trivial waves), not fine-tune. Fine balance comes from playtests.
  */
+import { START_GOLD } from './balance-constants.mjs';
 
 export const MODEL = {
-  START_GOLD: 220,
+  // shared with the live game via balance-constants.mjs (drift test pins
+  // it to PREP_GOLD in src/core/Balance.ts — review R16)
+  START_GOLD,
   /** weighted tier-1 single-target DPS per gold across the pool */
   DPS_PER_GOLD: 0.25,
   /** placement/coverage/uptime loss factor */

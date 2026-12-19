@@ -6,7 +6,7 @@ import { feelFlags } from '../core/flags';
 import { showAchievementToast } from '../ui/toast';
 import type { ChallengeMods } from '../core/Daily';
 import { DIFFICULTIES, type DifficultyId, type DifficultyMods } from '../core/Difficulty';
-import { spellCooldown, starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
+import { spellCooldown, starsForRun, towerCost, waveReward, PREP_GOLD, ZERO_MODIFIERS } from '../core/Balance';
 import { Rng } from '../core/Rng';
 import {
   GAME_W,
@@ -106,7 +106,6 @@ export interface BattleData {
 }
 
 const INTERMISSION = 4;
-const PREP_GOLD = 220;
 
 export class BattleScene extends Phaser.Scene {
   private map!: MapDef;
@@ -1877,6 +1876,8 @@ export class BattleScene extends Phaser.Scene {
   /** Open maps: towers change the maze — recompute every ground enemy's route. */
   private rerouteGroundEnemies(): void {
     if (!this.grid) return;
+    // single-goal assumption: every open map ships exactly one goal (pinned
+    // by tests/data.test.ts)
     const goal = this.grid.goals[0];
     const goalIdx = cellIndex(goal.col, goal.row, this.grid.cols);
     for (const e of this.enemies) {
@@ -2033,6 +2034,7 @@ export class BattleScene extends Phaser.Scene {
     } else {
       const grid = this.grid!;
       const entry = grid.entries[entryIndex % grid.entries.length];
+      // single-goal assumption (pinned by tests/data.test.ts)
       const goal = grid.goals[0];
       const entryIdx = cellIndex(entry.col, entry.row, grid.cols);
       const goalIdx = cellIndex(goal.col, goal.row, grid.cols);
@@ -3385,6 +3387,7 @@ export class BattleScene extends Phaser.Scene {
       if (this.map.type === 'fixed') {
         for (const track of this.tracks) routes.push(track.points);
       } else if (this.grid) {
+        // single-goal assumption (pinned by tests/data.test.ts)
         const goal = this.grid.goals[0];
         const goalIdx = cellIndex(goal.col, goal.row, this.grid.cols);
         for (const entry of this.grid.entries) {

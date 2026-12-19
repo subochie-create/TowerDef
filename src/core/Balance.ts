@@ -36,6 +36,15 @@ export function waveReward(base: number, mult: number): number {
 
 export const BASE_SELL_REFUND = 0.7;
 
+/**
+ * Starting purse at battle start (before difficulty/tree modifiers). Single
+ * source of truth: BattleScene, BattleSim, the balance CLI (via
+ * scripts/balance-constants.mjs) and the economy tests all read this;
+ * tests/balance-sync.test.ts pins the CLI copy (review R16 — the value used
+ * to be duplicated in three places with no drift test).
+ */
+export const PREP_GOLD = 220;
+
 export const ZERO_MODIFIERS: TreeModifiers = {
   damage: 0,
   range: 0,

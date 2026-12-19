@@ -7,20 +7,26 @@
  * projectile travel, splash/status resolution, kill + wave economy.
  *
  * Documented simplifications vs the live game:
- *  - perks (every 3rd wave) are ignored — conservative bias;
+ *  - perks are APPROXIMATED, not ignored: every 3rd wave the shared tower
+ *    multiplier object steps up (damage ×1.1, fire rate ×1.06) — a
+ *    cumulative mid-range pick, not the real choose-1-of-3;
  *  - intermissions are instant (gold spend phase runs between waves);
  *  - open-map towers cover the route but never maze it (no re-routing);
+ *  - open-map routes always target goals[0] — safe while every open map
+ *    ships exactly one goal (pinned by the data tests);
  *  - support auras are wired (bestAura, same as BattleScene) but no sim
  *    composition fields a workshop today, so the aura path is untested here.
  */
 import type Phaser from 'phaser';
 import { DIFFICULTIES, type DifficultyId } from '../core/Difficulty';
-import { starsForRun, towerCost, waveReward, ZERO_MODIFIERS } from '../core/Balance';
+import { starsForRun, towerCost, waveReward, PREP_GOLD, ZERO_MODIFIERS } from '../core/Balance';
 import {
   GAME_W,
   PLAY_BOTTOM,
   PLAY_TOP,
+  type MapDef,
   type Point,
+  type TowerDef,
 } from '../core/types';
 import { enemyById, mapById, towerById } from '../data';
 import { Enemy } from '../entities/Enemy';
@@ -39,9 +45,25 @@ import { WaypointPath } from '../pathing/WaypointPath';
 import { WaveDirector } from '../waves/WaveDirector';
 import { mockScene } from './mockScene';
 
-const PREP_GOLD = 220;
 const DT = 1 / 30;
 const MAX_ITER = 120_000;
+
+/**
+ * Guarded data lookups: the CLI feeds ids from the map-file list, so these
+ * should never fire — but a clear error beats a cryptic TypeError if the sim
+ * is ever exposed to user input (review R20.3).
+ */
+function requireMap(mapId: string): MapDef {
+  const map = mapById.get(mapId);
+  if (!map) throw new Error(`runSim: unknown mapId "${mapId}"`);
+  return map;
+}
+
+function requireTower(id: string): TowerDef {
+  const def = towerById.get(id);
+  if (!def) throw new Error(`runSim: unknown tower id "${id}"`);
+  return def;
+}
 
 export interface SimResult {
   mapId: string;
@@ -65,7 +87,7 @@ export interface SimOptions {
 // ------------------------------------------------------------- compositions
 
 export function compositions(mapId: string): Record<string, string[]> {
-  const map = mapById.get(mapId)!;
+  const map = requireMap(mapId);
   const air = map.waves.some((w) =>
     w.groups.some((g) => enemyById.get(g.enemy)?.flying),
   );
@@ -86,7 +108,7 @@ export function compositions(mapId: string): Record<string, string[]> {
 
 /** Perpendicular offsets along the path (fixed maps). */
 function fixedAnchors(mapId: string, count: number): Point[] {
-  const map = mapById.get(mapId)!;
+  const map = requireMap(mapId);
   const paths = map.paths.map((p) => new WaypointPath(p));
   const w = map.pathWidth;
   const out: Point[] = [];
@@ -116,7 +138,7 @@ function fixedAnchors(mapId: string, count: number): Point[] {
  *  Multi-entry maps: cells covering several routes win (chokepoint play),
  *  ties broken by distance to the nearest route. */
 function openAnchors(mapId: string, count: number): { x: number; y: number; cell: number }[] {
-  const map = mapById.get(mapId)!;
+  const map = requireMap(mapId);
   const grid = createGridState(map.grid!.blocked, map.grid!.entries, map.grid!.goals);
   const routes: Point[][] = [];
   for (const entry of grid.entries) {
@@ -133,6 +155,8 @@ function openAnchors(mapId: string, count: number): { x: number; y: number; cell
     w.groups.some((g) => enemyById.get(g.enemy)?.flying),
   );
   if (hasAir) {
+    // single-goal assumption: every open map ships exactly one goal (pinned
+    // by tests/data.test.ts); air routes fly straight at it
     const goal0 = grid.goals[0];
     const goalCenter = cellCenter(cellIndex(goal0.col, goal0.row, grid.cols), grid);
     for (const entry of grid.entries) {
@@ -194,7 +218,7 @@ function openAnchors(mapId: string, count: number): { x: number; y: number; cell
 // --------------------------------------------------------------------- sim
 
 export function runSim(opts: SimOptions): SimResult {
-  const map = mapById.get(opts.mapId)!;
+  const map = requireMap(opts.mapId);
   const diff = DIFFICULTIES[opts.difficulty];
   const scene = mockScene(false) as unknown as Phaser.Scene;
   const mods = ZERO_MODIFIERS;
@@ -225,9 +249,9 @@ export function runSim(opts: SimOptions): SimResult {
   // spend phase: place what we can afford (cheapest first), then put surplus
   // gold into upgrades of what's already standing
   const queue = [...comp].sort(
-    (a, b) => towerCost(towerById.get(a)!.buildCost, mods) - towerCost(towerById.get(b)!.buildCost, mods),
+    (a, b) => towerCost(requireTower(a).buildCost, mods) - towerCost(requireTower(b).buildCost, mods),
   );
-  const costOf = (id: string): number => towerCost(towerById.get(id)!.buildCost, mods);
+  const costOf = (id: string): number => towerCost(requireTower(id).buildCost, mods);
   const spend = (): void => {
     let placed = true;
     while (placed) {
@@ -238,7 +262,7 @@ export function runSim(opts: SimOptions): SimResult {
         if (gold < cost) continue;
         gold -= cost;
         const spot = anchors[towers.length];
-        const def = towerById.get(queue[i])!;
+        const def = requireTower(queue[i]);
         const t = new Tower(scene, def, spot.x, spot.y, spot.cell, mods, perks);
         towers.push(t);
         queue.splice(i, 1);
@@ -294,6 +318,7 @@ export function runSim(opts: SimOptions): SimResult {
     } else {
       const g = grid!;
       const entry = g.entries[entryIndex % g.entries.length];
+      // single-goal assumption (pinned by tests/data.test.ts)
       const goal = g.goals[0];
       const entryIdx = cellIndex(entry.col, entry.row, g.cols);
       const goalIdx = cellIndex(goal.col, goal.row, g.cols);
@@ -442,7 +467,9 @@ export function runSim(opts: SimOptions): SimResult {
       gold += waveReward(wave.reward, diff.gold);
       // approximate the rogue-lite perk (real game: choose 1 of 3 every 3rd
       // wave): apply a mid-range pick cumulatively so the sim isn't biased
-      // against maps that rely on perk scaling
+      // against maps that rely on perk scaling. NB: `perks` is shared BY
+      // REFERENCE with every Tower (Tower.ts reads the mults live) — a future
+      // Tower that copied the mults would silently stop benefiting (R20.1).
       const waveNumber = director.waveIndex + 1;
       if (waveNumber % 3 === 0) {
         perks.damage *= 1.1;

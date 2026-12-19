@@ -50,7 +50,9 @@ describe('data integrity', () => {
       } else {
         expect(map.grid, map.id).toBeDefined();
         expect(map.grid!.entries.length).toBeGreaterThan(0);
-        expect(map.grid!.goals.length).toBeGreaterThan(0);
+        // exactly one goal: BattleScene and BattleSim route every ground and
+        // air spawn to goals[0] — multi-goal maps would need per-goal routing
+        expect(map.grid!.goals.length, map.id).toBe(1);
         // entries on left edge, goals on right edge
         for (const e of map.grid!.entries) expect(e.col).toBe(0);
         for (const g of map.grid!.goals) expect(g.col).toBeGreaterThanOrEqual(18);

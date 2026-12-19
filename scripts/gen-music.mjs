@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Synthesizes the game's looping music tracks: public/assets/audio/
- * music_act1.wav … music_act4.wav (one per campaign act).
+ * music_act1.wav … music_act5.wav (one per campaign act).
  *
  * Style: industrial "chug" march — square-wave bass chugs, detuned saw pads,
  * a quiet arpeggio sparkle, noise ticks and metallic clanks. Each act varies
