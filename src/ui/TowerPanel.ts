@@ -78,38 +78,39 @@ export class TowerPanel {
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
 
       // dim plate + miniature tower render (painted sheet when present, else
-      // the vector function glyph): silhouette-first so each tower's role
-      // reads at a glance
-      const gx = x - slotW / 2 + 26;
-      const plate = scene.add.rectangle(gx, y, 30, 30, 0x11151f, 0.45).setDepth(62);
+      // the vector function glyph). The painted kit carries thick corner
+      // plates (~16px) and edge bands (~9px): content stays inside the inner
+      // field or it visibly sits on the frame
+      const gx = x - slotW / 2 + 34;
+      const plate = scene.add.rectangle(gx, y, 26, 26, 0x11151f, 0.45).setDepth(62);
       const artKey = `tower-${def.id}-t0`;
       let icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
       if (scene.textures.exists(artKey)) {
         const srcW = scene.textures.get(artKey).getSourceImage().width || 80;
-        icon = scene.add.image(gx, y, artKey).setScale(30 / srcW).setDepth(63);
+        icon = scene.add.image(gx, y, artKey).setScale(26 / srcW).setDepth(63);
       } else {
         this.drawGlyph(iconG, def.id, gx, y, def.color);
         icon = plate;
       }
       const name = scene.add
-        .text(x - slotW / 2 + 44, y - 13, def.name, {
+        .text(x - slotW / 2 + 52, y - 13, def.name, {
           fontFamily: 'monospace',
           fontSize: '12px',
           color: '#eaf6f6',
-          wordWrap: { width: slotW - 56 },
+          wordWrap: { width: slotW - 76 },
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const cost = scene.add
-        .text(x - slotW / 2 + 44, y + 12, `⚙ ${costOf(def.id)}`, {
+        .text(x - slotW / 2 + 52, y + 12, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
-          fontSize: '14px',
+          fontSize: '12px',
           color: '#d9a441',
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const hotkey = scene.add
-        .text(x + slotW / 2 - 12, y + 12, `[${def.hotkey}]`, {
+        .text(x + slotW / 2 - 17, y + 12, `[${def.hotkey}]`, {
           fontFamily: 'monospace',
           fontSize: '11px',
           color: '#8292b0',

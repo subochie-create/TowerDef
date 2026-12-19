@@ -40,7 +40,9 @@ export class SpellBar {
     // painted kit backing so the strip matches the tower-card buttons next
     // to it (flat rects read as programmer art beside the brass kit)
     const hasSkin = scene.textures.exists('ui_button_base');
-    const inset = 8;
+    // smaller corner insets than the cards: the 32px slots can't afford the
+    // card's 16px corner plates and still leave room for the icon
+    const inset = 6;
     this.selG = scene.add.graphics().setDepth(64);
     spells.forEach((def, i) => {
       const x = 16 + i * (BTN_W + 4) + BTN_W / 2;
@@ -62,13 +64,13 @@ export class SpellBar {
 
       const iconKey = `spell_${def.id}`;
       const icon = scene.textures.exists(iconKey)
-        ? scene.add.image(x, BTN_Y - 12, iconKey).setScale(28 / 64).setDepth(62)
-        : scene.add.rectangle(x, BTN_Y - 12, 20, 20, def.color, 1).setDepth(62);
+        ? scene.add.image(x, BTN_Y - 10, iconKey).setScale(20 / 64).setDepth(62)
+        : scene.add.rectangle(x, BTN_Y - 10, 16, 16, def.color, 1).setDepth(62);
 
       const keyText = scene.add
         .text(x, BTN_Y + 14, def.hotkey.toUpperCase(), {
           fontFamily: 'monospace',
-          fontSize: '13px',
+          fontSize: '12px',
           color: '#eaf6f6',
         })
         .setOrigin(0.5)
