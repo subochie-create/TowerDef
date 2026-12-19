@@ -67,52 +67,63 @@ export class TowerPanel {
       const x = startX + i * slotW;
       const y = 640 + h / 2;
 
+      // Layout note: the painted kit's corner plates (~17px) own the top and
+      // bottom rows of the card, so text lines must stay inside the middle
+      // x-band OR clear the corner rows entirely. The name therefore spans
+      // the full inner width on its own row (above the icon row), which lets
+      // every tower name fit one line except "Clockwork Workshop", whose two
+      // lines still fit the taller 70px card. Icon + cost + hotkey share the
+      // lower row.
+      const cardW = slotW - 8;
+      const left = x - cardW / 2;
+      const nameX = left + 20;
+      const nameWrap = cardW - 40;
+      const iconX = left + 33;
+      const rowY = y + 11;
+
       // cards are real kit buttons now (hover/pressed/disabled states);
       // selection shows via the ring refreshStyles draws
       const btn = makeButton(scene, x, y, '', () => {}, {
-        width: slotW - 8,
-        height: h - 16,
+        width: cardW,
+        height: 68,
         depth: 61,
       });
       const bg = btn.bg;
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
 
       // dim plate + miniature tower render (painted sheet when present, else
-      // the vector function glyph). The painted kit carries thick corner
-      // plates (~16px) and edge bands (~9px): content stays inside the inner
-      // field or it visibly sits on the frame
-      const gx = x - slotW / 2 + 34;
-      const plate = scene.add.rectangle(gx, y, 26, 26, 0x11151f, 0.45).setDepth(62);
+      // the vector function glyph) on the lower row, left of the cost
+      const plate = scene.add.rectangle(iconX, rowY, 24, 24, 0x11151f, 0.45).setDepth(62);
       const artKey = `tower-${def.id}-t0`;
       let icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
       if (scene.textures.exists(artKey)) {
         const srcW = scene.textures.get(artKey).getSourceImage().width || 80;
-        icon = scene.add.image(gx, y, artKey).setScale(26 / srcW).setDepth(63);
+        icon = scene.add.image(iconX, rowY, artKey).setScale(24 / srcW).setDepth(63);
       } else {
-        this.drawGlyph(iconG, def.id, gx, y, def.color);
+        this.drawGlyph(iconG, def.id, iconX, rowY, def.color);
         icon = plate;
       }
       const name = scene.add
-        .text(x - slotW / 2 + 52, y - 13, def.name, {
+        .text(nameX, y - 10, def.name, {
           fontFamily: 'monospace',
           fontSize: '12px',
           color: '#eaf6f6',
-          wordWrap: { width: slotW - 76 },
+          wordWrap: { width: nameWrap },
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const cost = scene.add
-        .text(x - slotW / 2 + 52, y + 12, `⚙ ${costOf(def.id)}`, {
+        .text(left + 52, rowY, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
-          fontSize: '12px',
+          fontSize: '11px',
           color: '#d9a441',
         })
         .setOrigin(0, 0.5)
         .setDepth(62);
       const hotkey = scene.add
-        .text(x + slotW / 2 - 17, y + 12, `[${def.hotkey}]`, {
+        .text(left + cardW - 19, rowY, `[${def.hotkey}]`, {
           fontFamily: 'monospace',
-          fontSize: '11px',
+          fontSize: '10px',
           color: '#8292b0',
         })
         .setOrigin(1, 0.5)
