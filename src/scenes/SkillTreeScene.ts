@@ -181,8 +181,11 @@ export class SkillTreeScene extends Phaser.Scene {
       .setAlpha(alpha);
 
     let desc = node.description;
-    if (!reqsMet) desc = `Requires: ${(node.requires ?? []).join(', ')}`;
-    else if (!starsMet) desc = `Requires ${node.minStars} campaign stars`;
+    if (!reqsMet) {
+      // show prerequisite NAMES, not raw node ids (for_1 reads as jargon)
+      const names = (node.requires ?? []).map((r) => nodeById.get(r)?.name ?? r);
+      desc = `Requires: ${names.join(', ')}`;
+    } else if (!starsMet) desc = `Requires ${node.minStars} campaign stars`;
     this.add
       .text(cx - CARD_W / 2 + 12, top + 34, desc, {
         fontFamily: 'monospace',
