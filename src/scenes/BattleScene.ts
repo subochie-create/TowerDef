@@ -43,7 +43,7 @@ import { WaypointPath } from '../pathing/WaypointPath';
 import { WaveDirector } from '../waves/WaveDirector';
 import { generateEndlessWaves } from '../waves/endless';
 import { Hud } from '../ui/Hud';
-import { SelectionPanel } from '../ui/SelectionPanel';
+import { SelectionPanel, isOverSelectionPanel } from '../ui/SelectionPanel';
 import { TowerPanel } from '../ui/TowerPanel';
 
 interface Effect {
@@ -209,6 +209,16 @@ export class BattleScene extends Phaser.Scene {
   private integrity = 0;
   private maxIntegrity = 0;
   private leaks = 0;
+  /** gold/integrity as of the last HUD refresh; the sweepEnemies tail emits
+   *  only when these drift (review R4: no unconditional per-frame bus emits) */
+  private hudGold = 0;
+  private hudIntegrity = 0;
+  /** cell → isPlacementValid cache, cleared wholesale whenever the tower set
+   *  changes (placing a tower can change OTHER cells' validity — review R12).
+   *  Caches isPlacementValid only, never the whole canPlaceAt result: the
+   *  enemy-on-cell scan must stay live. Valid only for the no-extraBlocked
+   *  call shape — the sole call site (canPlaceAt) passes none. */
+  private placementMemo = new Map<number, boolean>();
 
   private speed = 1;
   private gameOver = false;
@@ -300,6 +310,7 @@ export class BattleScene extends Phaser.Scene {
     this.dragPointerId = null;
     this.consumedPointers.clear();
     this.waveRewardMult = 1;
+    this.placementMemo.clear();
     this.targetingSpell = null;
     this.blasts = [];
     this.goldPerSec = 0;
@@ -332,6 +343,8 @@ export class BattleScene extends Phaser.Scene {
     this.gold = Math.round(PREP_GOLD * this.diff.gold) + this.mods.startGold;
     this.maxIntegrity = this.diff.integrity + this.mods.integrity;
     this.integrity = this.maxIntegrity;
+    this.hudGold = this.gold;
+    this.hudIntegrity = this.integrity;
 
     // --- world visuals ----------------------------------------------------
     this.drawGround();
@@ -376,13 +389,13 @@ export class BattleScene extends Phaser.Scene {
     this.flashLights = [];
     this.leakPulses = [];
     this.bossPlates = [];
-    const q = saveManager.load().settings.quality ?? 'high';
-    this.qualityFactor = q === 'low' ? 0.3 : q === 'medium' ? 0.6 : 1;
-    const s = saveManager.load().settings;
-    feelFlags.shake = s.shake;
-    feelFlags.flash = s.flash;
-    feelFlags.floaters = s.floaters;
-    feelFlags.colorblind = s.colorblind;
+    const settings = saveManager.load().settings;
+    this.qualityFactor =
+      settings.quality === 'low' ? 0.3 : settings.quality === 'medium' ? 0.6 : 1;
+    feelFlags.shake = settings.shake;
+    feelFlags.flash = settings.flash;
+    feelFlags.floaters = settings.floaters;
+    feelFlags.colorblind = settings.colorblind;
     this.envGearBoost = 1;
     this.victoryFxTimer = 0;
     this.particles = [];
@@ -1574,6 +1587,9 @@ export class BattleScene extends Phaser.Scene {
     this.hud.setWave(this.director.waveIndex + 1, this.director.totalWaves);
     this.towerPanel.setGold(this.gold);
     if (this.selected) this.selectionPanel.refresh();
+    // trackers for the conditional sweepEnemies tail emits (review R4)
+    this.hudGold = this.gold;
+    this.hudIntegrity = this.integrity;
   }
 
   private bindInput(): void {
@@ -1671,8 +1687,9 @@ export class BattleScene extends Phaser.Scene {
 
   private isOverUi(x: number, y: number): boolean {
     if (y < PLAY_TOP || y > PLAY_BOTTOM) return true;
-    // selection panel region (panel spans y 80..348)
-    if (this.selected && x > GAME_W - 262 && y < PLAY_TOP + 288) return true;
+    // selection panel region — the rect lives in SelectionPanel (review R19);
+    // the old hardcoded numbers had already drifted 4px off the real panel
+    if (this.selected && isOverSelectionPanel(x, y)) return true;
     return false;
   }
 
@@ -1775,7 +1792,14 @@ export class BattleScene extends Phaser.Scene {
         const ec = worldToCell(e.position.x, e.position.y, this.grid);
         if (cellIndex(ec.col, ec.row, this.grid.cols) === cell) return false;
       }
-      return isPlacementValid(this.grid, cell);
+      // memoized A* fan-out (entries × goals searches per pointermove —
+      // review R12); the memo is cleared wholesale on place/sell
+      let valid = this.placementMemo.get(cell);
+      if (valid === undefined) {
+        valid = isPlacementValid(this.grid, cell);
+        this.placementMemo.set(cell, valid);
+      }
+      return valid;
     }
 
     // fixed maps: keep clear of the track and other towers
@@ -1811,6 +1835,8 @@ export class BattleScene extends Phaser.Scene {
     this.towers.push(tower);
     if (this.grid && spot.cell >= 0) {
       this.grid.towers.add(spot.cell);
+      // a new tower changes OTHER cells' validity too — drop the whole memo
+      this.placementMemo.clear();
       this.rerouteGroundEnemies();
     }
     this.refreshAuras();
@@ -1929,7 +1955,10 @@ export class BattleScene extends Phaser.Scene {
         grav: 260,
       });
     }
-    if (t.cell >= 0 && this.grid) this.grid.towers.delete(t.cell);
+    if (t.cell >= 0 && this.grid) {
+      this.grid.towers.delete(t.cell);
+      this.placementMemo.clear();
+    }
     t.destroy();
     this.towers = this.towers.filter((x) => x !== t);
     this.deselect();
@@ -3590,6 +3619,9 @@ export class BattleScene extends Phaser.Scene {
         const reward = Math.round(e.def.gold * this.diff.gold);
         this.gold += reward;
         this.goldEarned += reward;
+        // emit at the mutation site (review R4): the old unconditional tail
+        // emit was the only way this reached the HUD/achievements listeners
+        bus.emit('gold:changed', { gold: this.gold, delta: reward });
         bus.emit('enemy:killed', { enemyId: e.def.id, gold: reward });
         // Lore: putting down a clockwork giant reveals what the Engine powers
         if (e.def.boss) bus.emit('codex:unlock', { entryId: 'lore-engine' });
@@ -3614,6 +3646,9 @@ export class BattleScene extends Phaser.Scene {
       if (e.leaked) {
         this.leaks++;
         this.integrity -= e.def.leakCost;
+        // emit at the mutation site (review R4) — 'enemy:leaked' has no HUD
+        // listener; this is what keeps the integrity gauge honest
+        bus.emit('integrity:changed', { integrity: this.integrity, delta: -e.def.leakCost });
         bus.emit('enemy:leaked', { enemyId: e.def.id, cost: e.def.leakCost });
         audio.play('leak', { volume: 0.5 });
         this.leakPulses.push({ x: e.position.x, y: e.position.y, ttl: 0.45, max: 0.45 });
@@ -3625,13 +3660,27 @@ export class BattleScene extends Phaser.Scene {
       kept.push(e);
     }
     this.enemies = kept;
-    bus.emit('gold:changed', { gold: this.gold, delta: 0 });
-    bus.emit('integrity:changed', { integrity: this.integrity, delta: 0 });
+    // Conditional safety net (review R4): the old unconditional tail rebuilt
+    // the entire HUD twice per frame even when nothing changed (delta 0).
+    // Real mutations emit at their own sites; what is left here is only an
+    // unannounced change — currently passive gold income alone.
+    if (this.gold !== this.hudGold) {
+      bus.emit('gold:changed', { gold: this.gold, delta: this.gold - this.hudGold });
+    }
+    if (this.integrity !== this.hudIntegrity) {
+      bus.emit('integrity:changed', {
+        integrity: this.integrity,
+        delta: this.integrity - this.hudIntegrity,
+      });
+    }
   }
 
   private checkWaveEnd(): void {
     if (this.gameOver) return;
-    const alive = this.enemies.filter((e) => e.alive).length;
+    // in-place count — the old filter().length allocated a fresh array every
+    // frame (review R12)
+    let alive = 0;
+    for (const e of this.enemies) if (e.alive) alive++;
     if (!this.director.isWaveComplete(alive)) return;
 
     const waveNumber = this.director.waveIndex + 1;
@@ -3645,11 +3694,20 @@ export class BattleScene extends Phaser.Scene {
       this.gold += reward;
       this.goldEarned += reward;
       this.waveRewardMult = 1;
+      // emit at the mutation site (review R4): the conditional tail emit
+      // would otherwise suppress these values from the HUD/achievements
+      // listeners — the old unconditional tail accidentally covered them
+      bus.emit('gold:changed', { gold: this.gold, delta: reward });
       bus.emit('wave:completed', { index: this.director.waveIndex, reward });
 
       const repairs = this.mods.repairPerWave + this.repairPerWave;
       if (repairs > 0) {
+        const before = this.integrity;
         this.integrity = Math.min(this.maxIntegrity, this.integrity + repairs);
+        const delta = this.integrity - before;
+        if (delta !== 0) {
+          bus.emit('integrity:changed', { integrity: this.integrity, delta });
+        }
       }
       this.refreshHud();
     }

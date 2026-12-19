@@ -19,6 +19,32 @@ const BTN_Y_TARGETING = 6;
 const BTN_Y_UPGRADE = 52;
 const BTN_Y_SELL = 98;
 
+/**
+ * Panel rect in world coordinates — the single source of truth shared with
+ * BattleScene.isOverUi (review R19: the input gate used to hardcode magic
+ * numbers that had already drifted 4px off these constants, plus an
+ * off-by-one at the panel's left edge).
+ */
+export function selectionPanelRect(): {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+} {
+  return {
+    left: PANEL_X - PANEL_W / 2,
+    right: PANEL_X + PANEL_W / 2,
+    top: PANEL_Y - PANEL_H / 2,
+    bottom: PANEL_Y + PANEL_H / 2,
+  };
+}
+
+/** True when (x, y) falls inside the selection panel's rect (edges inclusive). */
+export function isOverSelectionPanel(x: number, y: number): boolean {
+  const r = selectionPanelRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+
 /** Right-side panel for the selected tower: stats, upgrade, sell, targeting. */
 export class SelectionPanel {
   private readonly bg: Phaser.GameObjects.Rectangle;
