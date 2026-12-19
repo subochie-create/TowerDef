@@ -170,6 +170,39 @@ describe('SaveManager', () => {
     expect(data.version).toBe(SAVE_VERSION);
   });
 
+  it('clamps out-of-range numbers (R2: tamper/bit-rot hardening)', () => {
+    // stars > 3 (or < 0) used to crash MapSelect's '★'.repeat / '☆'.repeat
+    // with a RangeError; volumes/bests are unbounded without clamping.
+    const storage = memoryStorage();
+    storage.setItem(
+      SAVE_KEY,
+      JSON.stringify({
+        version: SAVE_VERSION,
+        bp: -10,
+        stars: { foundry: 7, skybridge: -1, bastion: 2 },
+        endlessBest: { foundry: -5, spire: 12 },
+        settings: { sfx: 999, music: -3 },
+        dailyBest: {
+          '2026-12-19': { won: true, leaks: -2, stars: 9, wavesCleared: 4, score: 100 },
+        },
+      }),
+    );
+    const sm = new SaveManager(storage);
+    const data = sm.load();
+    expect(data.bp).toBe(0);
+    expect(data.stars).toEqual({ foundry: 3, skybridge: 0, bastion: 2 });
+    expect(data.endlessBest).toEqual({ foundry: 0, spire: 12 });
+    expect(data.settings.sfx).toBe(1);
+    expect(data.settings.music).toBe(0);
+    expect(data.dailyBest['2026-12-19']).toEqual({
+      won: true,
+      leaks: 0,
+      stars: 3,
+      wavesCleared: 4,
+      score: 100,
+    });
+  });
+
   it('migrates through load() for an old-versioned stored save', () => {
     const storage = memoryStorage();
     storage.setItem(

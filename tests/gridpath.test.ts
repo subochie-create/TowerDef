@@ -84,6 +84,17 @@ describe('findPath (A*)', () => {
     expect(path).not.toBeNull();
     expect(path!.length).toBeGreaterThan(20); // detour costs extra steps
   });
+
+  it('rejects a blocked start cell (symmetric with the goal check)', () => {
+    // R1: a blocked start used to "succeed" by beginning the search inside
+    // the blocked cell, which made entry cells buildable on open maps.
+    const grid = emptyGrid();
+    const start = cellIndex(0, 4, grid.cols);
+    grid.towers.add(start);
+    expect(findPath(grid, start, cellIndex(19, 4, grid.cols))).toBeNull();
+    // ordering pin: the blocked check precedes the start===goal shortcut
+    expect(findPath(grid, start, start)).toBeNull();
+  });
 });
 
 describe('isPlacementValid (no-full-block rule)', () => {
@@ -126,6 +137,15 @@ describe('isPlacementValid (no-full-block rule)', () => {
     }
     // Now the last free cell in the wall must be rejected.
     expect(isPlacementValid(grid, cellIndex(10, 4, grid.cols))).toBe(false);
+  });
+
+  it('never allows building on entry or goal cells (R1)', () => {
+    const grid = emptyGrid();
+    // entry cell (0,4) and goal cell (19,4) are untouchable spawn points
+    expect(isPlacementValid(grid, cellIndex(0, 4, grid.cols))).toBe(false);
+    expect(isPlacementValid(grid, cellIndex(19, 4, grid.cols))).toBe(false);
+    // an adjacent ordinary cell is still fine
+    expect(isPlacementValid(grid, cellIndex(1, 4, grid.cols))).toBe(true);
   });
 });
 

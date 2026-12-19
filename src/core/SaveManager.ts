@@ -140,9 +140,13 @@ export function migrate(data: SaveData): SaveData {
 /** Fill any missing/wrong-typed settings field from the defaults. */
 function normalizeSettings(prev: Partial<SaveSettings>): SaveSettings {
   const d = defaultSave().settings;
+  // volumes are clamped to [0,1]: a tampered/corrupt 999 would otherwise
+  // reach the audio manager as an absurd gain (review R2)
+  const vol = (v: unknown, fb: number): number =>
+    typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : fb;
   return {
-    sfx: typeof prev.sfx === 'number' ? prev.sfx : d.sfx,
-    music: typeof prev.music === 'number' ? prev.music : d.music,
+    sfx: vol(prev.sfx, d.sfx),
+    music: vol(prev.music, d.music),
     quality:
       prev.quality === 'low' || prev.quality === 'medium' || prev.quality === 'high'
         ? prev.quality
@@ -159,16 +163,21 @@ const DIFFICULTY_IDS: DifficultyId[] = ['artificer', 'engineer', 'master', 'iron
 function sanitizeDailyBest(v: unknown): Record<string, DailyResult> {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
   const out: Record<string, DailyResult> = {};
+  // counts/score clamp at >= 0, stars at [0,3] — ranges are part of the
+  // contract readers rely on (review R2)
+  const nonNeg = (x: unknown): number =>
+    typeof x === 'number' && Number.isFinite(x) ? Math.max(0, x) : 0;
+  const stars03 = (x: unknown): number => Math.min(3, Math.max(0, nonNeg(x)));
   for (const [k, val] of Object.entries(v)) {
     if (typeof val !== 'object' || val === null) continue;
     const r = val as Record<string, unknown>;
     if (typeof r.won !== 'boolean') continue;
     out[k] = {
       won: r.won,
-      leaks: typeof r.leaks === 'number' ? r.leaks : 0,
-      stars: typeof r.stars === 'number' ? r.stars : 0,
-      wavesCleared: typeof r.wavesCleared === 'number' ? r.wavesCleared : 0,
-      score: typeof r.score === 'number' ? r.score : 0,
+      leaks: nonNeg(r.leaks),
+      stars: stars03(r.stars),
+      wavesCleared: nonNeg(r.wavesCleared),
+      score: nonNeg(r.score),
     };
   }
   return out;
@@ -179,6 +188,10 @@ function sanitizeDailyBest(v: unknown): Record<string, DailyResult> {
  * in load() only repairs MISSING fields; a save already at SAVE_VERSION with
  * wrong-typed fields (e.g. `settings: null`) would sail through migrate and
  * crash readers. Every field falls back to its default when its type is wrong.
+ *
+ * Numeric fields are additionally RANGE-clamped (review R2): types alone let
+ * e.g. `stars: 7` through, which hard-crashed MapSelect's '★'.repeat — the
+ * clamp belongs in this single gate every consumer reads through.
  */
 export function sanitize(parsed: unknown): SaveData {
   const d = defaultSave();
@@ -189,11 +202,12 @@ export function sanitize(parsed: unknown): SaveData {
   const bool = (v: unknown, fb: boolean): boolean => (typeof v === 'boolean' ? v : fb);
   const strArr = (v: unknown): string[] =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  const numRec = (v: unknown): Record<string, number> => {
+  /** numeric record with an optional per-value range clamp */
+  const numRec = (v: unknown, clamp?: (n: number) => number): Record<string, number> => {
     if (typeof v !== 'object' || v === null || Array.isArray(v)) return {};
     const out: Record<string, number> = {};
     for (const [k, val] of Object.entries(v)) {
-      if (typeof val === 'number' && Number.isFinite(val)) out[k] = val;
+      if (typeof val === 'number' && Number.isFinite(val)) out[k] = clamp ? clamp(val) : val;
     }
     return out;
   };
@@ -203,15 +217,17 @@ export function sanitize(parsed: unknown): SaveData {
       : {};
   return {
     version: num(p.version, d.version),
-    bp: num(p.bp, d.bp),
-    stars: numRec(p.stars),
+    bp: Math.max(0, num(p.bp, d.bp)),
+    // stars drive '★'.repeat(stars) + '☆'.repeat(3 - stars) in MapSelect —
+    // out-of-range values (tamper or bit-rot) would throw a RangeError
+    stars: numRec(p.stars, (n) => Math.min(3, Math.max(0, n))),
     tree: strArr(p.tree),
     unlockedSpells: strArr(p.unlockedSpells),
     codex: strArr(p.codex),
     seenStories: strArr(p.seenStories),
     ironmanUnlocked: bool(p.ironmanUnlocked, d.ironmanUnlocked),
     tutorials: strArr(p.tutorials),
-    endlessBest: numRec(p.endlessBest),
+    endlessBest: numRec(p.endlessBest, (n) => Math.max(0, n)),
     achievements: strArr(p.achievements),
     dailyBest: sanitizeDailyBest(p.dailyBest),
     difficulty: DIFFICULTY_IDS.includes(p.difficulty as DifficultyId)

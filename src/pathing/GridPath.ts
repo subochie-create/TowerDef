@@ -6,7 +6,8 @@ import { GRID } from '../core/types';
  *
  * Placement rule (classic maze-TD): a tower may never fully block the
  * route — `isPlacementValid` re-runs A* with the candidate cell blocked
- * and requires a path from EVERY entry to EVERY goal.
+ * and requires a path from EVERY entry to EVERY goal. Entry and goal
+ * cells themselves are never buildable (spawn points stay untouchable).
  */
 
 export interface GridState {
@@ -68,8 +69,11 @@ export function findPath(
   goal: number,
   extraBlocked?: Set<number>,
 ): number[] | null {
+  // Both endpoints must be passable — symmetric by design. A blocked start
+  // used to "succeed" by beginning the search inside the blocked cell,
+  // which made entry cells buildable on open maps (review R1).
+  if (isBlocked(start, grid, extraBlocked) || isBlocked(goal, grid, extraBlocked)) return null;
   if (start === goal) return [start];
-  if (isBlocked(goal, grid, extraBlocked)) return null;
 
   const open: number[] = [start];
   const cameFrom = new Map<number, number>();
@@ -146,13 +150,21 @@ export function routeFor(
 
 /**
  * Maze-TD placement rule: blocking `cell` is only allowed if every
- * entry can still reach every goal.
+ * entry can still reach every goal. Entry and goal cells are never
+ * buildable — the blocked-start check in findPath already rejects them,
+ * the explicit membership test short-circuits and documents the rule.
  */
 export function isPlacementValid(
   grid: GridState,
   cell: number,
   extraBlocked?: Set<number>,
 ): boolean {
+  for (const entry of grid.entries) {
+    if (cellIndex(entry.col, entry.row, grid.cols) === cell) return false;
+  }
+  for (const goal of grid.goals) {
+    if (cellIndex(goal.col, goal.row, grid.cols) === cell) return false;
+  }
   const blocked = new Set(extraBlocked ?? []);
   blocked.add(cell);
   for (const entry of grid.entries) {

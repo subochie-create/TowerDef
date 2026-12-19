@@ -35,6 +35,17 @@ describe('campaign map routability', () => {
       }
     });
 
+    it(`map ${map.id}: entry and goal cells are never buildable (R1)`, () => {
+      // maze-TD promise: spawn points are untouchable. Blocked-start A* used
+      // to let towers be built on entry cells on every open map.
+      const g = map.grid!;
+      const grid = createGridState(g.blocked, g.entries, g.goals);
+      for (const c of [...g.entries, ...g.goals]) {
+        const idx = cellIndex(c.col, c.row, grid.cols);
+        expect(isPlacementValid(grid, idx), `${map.id} cell ${c.col},${c.row}`).toBe(false);
+      }
+    });
+
     it(`map ${map.id}: at least some placements are valid and some are not`, () => {
       const g = map.grid!;
       const grid = createGridState(g.blocked, g.entries, g.goals);

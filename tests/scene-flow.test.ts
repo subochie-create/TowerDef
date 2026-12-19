@@ -142,3 +142,47 @@ describe('abandon run chain', () => {
     }
   }, 20000);
 });
+
+describe('wave button same-frame double press (R5)', () => {
+  it('does not drop the in-flight wave spawn queue', () => {
+    const game = makeGame();
+    try {
+      startBattle(game);
+      const battle = game.scene.getScene('BattleScene') as unknown as {
+        director: { waveIndex: number; state: string };
+        enemies: unknown[];
+        endReveal(): void;
+      };
+      // The 1300ms opening camera reveal is wall-clock driven (Phaser's
+      // TweenManager reads Date.now), so pumping cannot retire it
+      // deterministically — skip it the way a click-skip would, then let one
+      // step settle the camera so screen-space hit-testing is truthful.
+      battle.endReveal();
+      pump(game, 1);
+      expect(battle.director.state).toBe('pre');
+      const canvas = game.canvas as HTMLCanvasElement;
+      const opts = { bubbles: true, clientX: 860, clientY: 32, button: 0 };
+      // commit the pointer position in its own flush
+      canvas.dispatchEvent(new window.MouseEvent('mousemove', opts));
+      pump(game, 1);
+      // Two mousedowns queued in ONE flush — the same-frame multi-touch
+      // race: both object events dispatch before the scene update hides the
+      // button (Hud.setNextWave(null) runs a frame late).
+      canvas.dispatchEvent(new window.MouseEvent('mousedown', opts));
+      canvas.dispatchEvent(new window.MouseEvent('mousedown', opts));
+      canvas.dispatchEvent(new window.MouseEvent('mouseup', opts));
+      canvas.dispatchEvent(new window.MouseEvent('mouseup', opts));
+      pump(game, 1);
+      // Without the state guard the second press re-queues the NEXT wave and
+      // startNextWave resets pending — waveIndex would jump to 1 and every
+      // not-yet-spawned enemy of wave 1 would be silently dropped.
+      expect(battle.director.waveIndex).toBe(0);
+      expect(battle.director.state).toBe('spawning');
+      // wave 1's spawn queue survives: enemies actually appear
+      pump(game, 120);
+      expect(battle.enemies.length).toBeGreaterThan(0);
+    } finally {
+      game.destroy(true);
+    }
+  }, 20000);
+});

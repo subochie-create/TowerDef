@@ -1962,6 +1962,11 @@ export class BattleScene extends Phaser.Scene {
 
   private onWaveButton(): void {
     if (this.gameOver) return;
+    // State guard (review R5): a same-frame double press (multi-touch) must
+    // not re-queue the next wave — startNextWave resets `pending`, silently
+    // dropping the in-flight wave's spawn list. The HUD button's visibility
+    // update happens a frame late, so the guard lives here, not in the UI.
+    if (this.director.state !== 'pre' && this.director.state !== 'intermission') return;
     if (this.director.state === 'intermission') {
       this.director.startIntermission(0);
     }
@@ -1979,9 +1984,16 @@ export class BattleScene extends Phaser.Scene {
     this.advanceCoach(1);
   }
 
-  private spawnEnemy(enemyId: string, entryIndex: number): void {
+  /**
+   * Spawn one enemy. Returns the created Enemy, or null when the spawn was
+   * skipped (unknown enemy id / open-map route failure — both "shouldn't
+   * happen", guarded by the data tests). Callers must use this return value
+   * rather than enemies[length-1], which would belong to a previous spawn
+   * when the spawn was skipped (review R11).
+   */
+  private spawnEnemy(enemyId: string, entryIndex: number): Enemy | null {
     const def = enemyById.get(enemyId);
-    if (!def) return;
+    if (!def) return null;
     bus.emit('codex:unlock', { entryId: `enemy-${def.id}` });
     if (def.boss && !this.gameOver) {
       this.showBanner(def.name);
@@ -2009,12 +2021,13 @@ export class BattleScene extends Phaser.Scene {
         ]);
       } else {
         const route = routeFor(grid, entryIdx, goalIdx);
-        if (!route) return; // map data problem; data tests guard this
+        if (!route) return null; // map data problem; data tests guard this
         track = new WaypointPath([start, ...route]);
       }
     }
     const waveHp = this.director.currentWave?.hpMult ?? 1;
-    this.enemies.push(new Enemy(this, def, track, this.diff.hp * waveHp, this.diff.speed));
+    const enemy = new Enemy(this, def, track, this.diff.hp * waveHp, this.diff.speed);
+    this.enemies.push(enemy);
 
     // portal discharge: ring + steam at the spawn point
     const pp = this.portalPos(entryIndex);
@@ -2029,6 +2042,7 @@ export class BattleScene extends Phaser.Scene {
       });
       this.burstPuffs(pp.x, pp.y);
     }
+    return enemy;
   }
 
   /** World position of the portal an entry index spawns from. */
@@ -3039,8 +3053,10 @@ export class BattleScene extends Phaser.Scene {
 
     // spawns
     for (const spawn of this.director.update(dt)) {
-      this.spawnEnemy(spawn.enemyId, spawn.entryIndex);
-      const spawned = this.enemies[this.enemies.length - 1];
+      // plate the RETURNED enemy, not enemies[length-1]: a skipped spawn
+      // (early return inside spawnEnemy) would otherwise attach a duplicate
+      // boss nameplate to the previous spawn (review R11)
+      const spawned = this.spawnEnemy(spawn.enemyId, spawn.entryIndex);
       if (spawned?.def.boss) this.addBossPlate(spawned);
     }
 
