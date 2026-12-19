@@ -69,20 +69,20 @@ export class TowerPanel {
 
       // Layout (user-directed, rebalanced): the tower render sits VERTICALLY
       // CENTERED on the button at the left; the text column (name over cost)
-      // starts right after it. Kit geometry governs the margins: with inset
-      // 17 the corner plates own x<+17 / x>+cardW-17 on the top and bottom
-      // rows only, edge bands ~8.5px, inner field y [center-25.5, center+25.5]
-      // on a 68px card. The 20px icon + narrow column buy the name a ~87px
-      // wrap = 12 chars at 12px monospace, so every name but "Clockwork
-      // Workshop" fits one line; that one wraps to two lines centered at
-      // y-9 (rows 657..685), clear of the cost row (688..700) and of the
-      // corner plates' x-zones on the corner rows.
+      // starts right after it. Measured kit geometry (320x96 source, bands
+      // 20-21px, corners scaled to the inset): with inset 12 the edge bands
+      // scale to ~10px and the corner plates to 12px, giving an inner field
+      // of y [center-24, center+24] and x [left+6, left+cardW-6] on a 68px
+      // card. The 20px icon + narrow column buy the name an ~87px wrap =
+      // 13 chars at 11px monospace, so every name but "Clockwork Workshop"
+      // fits one line; that one wraps to two lines centered at y-9
+      // (rows 658..684), clear of the cost row (687..699) and the corners.
       const cardW = slotW - 8;
       const left = x - cardW / 2;
       const iconX = left + 20;
       const textX = left + 34;
       const nameWrap = cardW - 44;
-      const costY = y + 14;
+      const costY = y + 13;
 
       // cards are real kit buttons now (hover/pressed/disabled states);
       // selection shows via the ring refreshStyles draws
@@ -90,6 +90,7 @@ export class TowerPanel {
         width: cardW,
         height: 68,
         depth: 61,
+        inset: 12,
       });
       const bg = btn.bg;
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => cb.onSelect(def.id, pointer.id));
@@ -109,7 +110,7 @@ export class TowerPanel {
       const name = scene.add
         .text(textX, y - 9, def.name, {
           fontFamily: 'monospace',
-          fontSize: '12px',
+          fontSize: '11px',
           color: '#eaf6f6',
           wordWrap: { width: nameWrap },
         })

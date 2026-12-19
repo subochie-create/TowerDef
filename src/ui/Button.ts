@@ -18,6 +18,8 @@ interface ButtonOpts {
   bg?: number;
   /** depth for the background (label gets depth+1); use for overlay scenes */
   depth?: number;
+  /** 9-slice corner inset in px; default derives from the target size */
+  inset?: number;
 }
 
 /** Minimum touch-target side in game units; smaller buttons get an invisible hit-area pad. */
@@ -42,8 +44,9 @@ export function makeButton(
   const padX = Math.max(0, (MIN_TOUCH - w) / 2);
   const padY = Math.max(0, (MIN_TOUCH - h) / 2);
   const hasSkin = scene.textures.exists('ui_button_base');
-  // insets must fit the target (34px corners on a 36px button collapse)
-  const inset = Math.max(6, Math.min(24, Math.floor(w / 4), Math.floor(h / 4)));
+  // insets must fit the target (34px corners on a 36px button collapse);
+  // callers may override for dense controls where the inner field is tight
+  const inset = opts.inset ?? Math.max(6, Math.min(24, Math.floor(w / 4), Math.floor(h / 4)));
   const bg = hasSkin
     ? scene.add.nineslice(x, y, 'ui_button_base', undefined, w, h, inset, inset, inset, inset)
     : scene.add
