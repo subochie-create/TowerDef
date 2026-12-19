@@ -464,6 +464,12 @@ export class BattleScene extends Phaser.Scene {
       onPause: () => this.pauseGame(),
       onNextWave: () => this.onWaveButton(),
     });
+    // Spell defs resolve BEFORE the tower panel: the panel reserves the left
+    // strip for the spell bar from the unlocked count — reading the empty
+    // initial field here used to slip card 1 underneath the spell slots
+    this.spellDefs = SPELLS.filter((s) => this.unlockedSpells.includes(s.id));
+    this.spellCdLeft.clear();
+    this.spellCdTotal.clear();
     const costOf = (id: string) => towerCost(towerById.get(id)!.buildCost, this.mods);
     this.towerPanel = new TowerPanel(this, TOWERS, { onSelect: (id, pointerId) => this.startPlacement(id, pointerId), onCancel: () => this.cancelPlacement() }, costOf, this.spellDefs.length);
     this.selectionPanel = new SelectionPanel(this, {
@@ -490,9 +496,6 @@ export class BattleScene extends Phaser.Scene {
       .setDepth(61);
 
     // --- spells -------------------------------------------------------------
-    this.spellDefs = SPELLS.filter((s) => this.unlockedSpells.includes(s.id));
-    this.spellCdLeft.clear();
-    this.spellCdTotal.clear();
     for (const s of this.spellDefs) {
       const total = spellCooldown(s.cooldown, this.mods) * this.perkSpellCd;
       this.spellCdLeft.set(s.id, 0);
