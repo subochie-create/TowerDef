@@ -74,9 +74,9 @@ export class TowerPanel {
       // scale to ~10px and the corner plates to 12px, giving an inner field
       // of y [center-24, center+24] and x [left+6, left+cardW-6] on a 68px
       // card. The 20px icon + narrow column buy the name an ~87px wrap =
-      // 13 chars at 11px monospace, so every name but "Clockwork Workshop"
-      // fits one line; that one wraps to two lines centered at y-9
-      // (rows 658..684), clear of the cost row (687..699) and the corners.
+      // 13 chars at 11px monospace; every name fits one line (longest:
+      // "Chem Sprayer"), centered at y-9 (rows 658..670), clear of the
+      // cost row (687..699) and the corners.
       const cardW = slotW - 8;
       const left = x - cardW / 2;
       const iconX = left + 20;

@@ -40,7 +40,7 @@ export class SelectionPanel {
     this.frame.setVisible(false);
 
     // name left + tier chip right: one 17px title line overflowed the panel
-    // for "Clockwork Workshop · Tier 3"
+    // for "Workshop · Tier 3"
     this.title = scene.add
       .text(PANEL_X - PANEL_W / 2 + 14, PANEL_Y - PANEL_H / 2 + 22, '', {
         fontFamily: 'monospace',

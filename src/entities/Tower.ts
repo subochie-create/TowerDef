@@ -300,7 +300,7 @@ export class Tower {
     return this.stats.fireRate * (1 + this.auraFireRate) * this.perks.fireRate * oc;
   }
 
-  /** true for support towers (Clockwork Workshop): they don't attack. */
+  /** true for support towers (Workshop): they don't attack. */
   get isSupport(): boolean {
     return this.def.tiers[0].support !== undefined;
   }

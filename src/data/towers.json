@@ -128,7 +128,7 @@
   },
   {
     "id": "workshop",
-    "name": "Clockwork Workshop",
+    "name": "Workshop",
     "description": "Support aura: nearby towers fire faster and reach further. Cannot attack.",
     "hotkey": "8",
     "color": 10190787,
