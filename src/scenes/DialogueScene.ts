@@ -25,8 +25,6 @@ export interface DialogueSceneData {
   title?: string;
   /** cinematic act card shown before the dialogue (e.g. "Act II — …") */
   cardTitle?: string;
-  /** beat ids to mark as seen when the dialogue opens */
-  markSeen?: string[];
   /** true → resume the paused BattleScene when finished */
   resume?: boolean;
   /** true → just close when finished (scene underneath keeps running) */
@@ -76,8 +74,8 @@ export class DialogueScene extends Phaser.Scene {
     }
 
     // mark beats seen + unlock character codex entries
-    const seen = new Set(data.markSeen ?? (data.beatId ? [data.beatId] : []));
-    if (seen.size > 0 || data.beatId) {
+    const seen = new Set(data.beatId ? [data.beatId] : []);
+    if (data.beatId) {
       saveManager.update((save) => {
         for (const id of seen) {
           if (!save.seenStories.includes(id)) save.seenStories.push(id);

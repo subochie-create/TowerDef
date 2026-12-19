@@ -290,10 +290,6 @@ export class SaveManager {
     }
   }
 
-  reset(): void {
-    this.storage.removeItem(SAVE_KEY);
-  }
-
   /** Mutate + persist in one step. Returns the new data. */
   update(fn: (data: SaveData) => void): SaveData {
     const data = this.load();

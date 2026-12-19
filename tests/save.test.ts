@@ -283,13 +283,6 @@ describe('SaveManager', () => {
     expect(sm.load().bp).toBe(7);
   });
 
-  it('reset clears storage', () => {
-    const sm = new SaveManager(memoryStorage());
-    sm.update((d) => (d.bp = 5));
-    sm.reset();
-    expect(sm.load().bp).toBe(0);
-  });
-
   it('totalStars sums best stars', () => {
     const sm = new SaveManager(memoryStorage());
     const data = sm.update((d) => {

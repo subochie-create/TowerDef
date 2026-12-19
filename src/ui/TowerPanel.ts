@@ -175,14 +175,6 @@ export class TowerPanel {
     this.refreshStyles();
   }
 
-  /** Update displayed costs (tree/perk modifiers can change them). */
-  refreshCosts(): void {
-    for (const btn of this.buttons.values()) {
-      btn.cost.setText(`⚙ ${this.costOf(btn.id)}`);
-    }
-    this.refreshStyles();
-  }
-
   /** Crisp vector function glyph per tower (stands in for the painted sheet). */
   private drawGlyph(
     g: Phaser.GameObjects.Graphics,

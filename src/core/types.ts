@@ -293,10 +293,6 @@ export interface GameEventMap {
   'wave:completed': { index: number; reward: number };
   'enemy:killed': { enemyId: string; gold: number };
   'enemy:leaked': { enemyId: string; cost: number };
-  'tower:placed': { towerId: string };
-  'tower:sold': { refund: number };
-  'spell:cast': { spellId: string };
-  'perk:offered': { options: PerkDef[] };
   'codex:unlock': { entryId: string };
   'game:over': { won: boolean; stars: number; leaks: number; difficulty: DifficultyId };
   'achievement:unlocked': { id: string };

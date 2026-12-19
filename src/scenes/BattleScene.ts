@@ -1840,7 +1840,6 @@ export class BattleScene extends Phaser.Scene {
       this.rerouteGroundEnemies();
     }
     this.refreshAuras();
-    bus.emit('tower:placed', { towerId: def.id });
     bus.emit('codex:unlock', { entryId: `tower-${def.id}` });
     audio.play('place', { volume: 0.4 });
     this.advanceCoach(0);
@@ -1944,7 +1943,6 @@ export class BattleScene extends Phaser.Scene {
     const refund = t.refund;
     this.gold += refund;
     bus.emit('gold:changed', { gold: this.gold, delta: refund });
-    bus.emit('tower:sold', { refund });
     audio.play('sell', { volume: 0.35 });
     this.advanceCoach(2);
     for (let i = 0; i < 6; i++) {
@@ -2472,7 +2470,6 @@ export class BattleScene extends Phaser.Scene {
     const total = spellCooldown(def.cooldown, this.mods) * this.perkSpellCd;
     this.spellCdLeft.set(def.id, total);
     this.spellCdTotal.set(def.id, total);
-    bus.emit('spell:cast', { spellId: def.id });
     bus.emit('codex:unlock', { entryId: `spell-${def.id}` });
     audio.play('cast', { volume: 0.4 });
 

@@ -6,7 +6,6 @@ export interface UiButton {
   label: Phaser.GameObjects.Text;
   setText(text: string): void;
   setEnabled(enabled: boolean): void;
-  onClick(fn: () => void): void;
   destroy(): void;
 }
 
@@ -113,12 +112,6 @@ export function makeButton(
       label.alpha = en ? 1 : 0.4;
       paint(en ? 'base' : 'disabled');
       if (bg.input) bg.input.enabled = en;
-    },
-    onClick(fn: () => void) {
-      bg.removeAllListeners('pointerdown');
-      bg.on('pointerdown', () => {
-        if (bg.alpha > 0.4) fn();
-      });
     },
     destroy() {
       bg.destroy();
