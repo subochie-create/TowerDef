@@ -67,17 +67,21 @@ export class TowerPanel {
       const x = startX + i * slotW;
       const y = 640 + h / 2;
 
-      // Layout (user-directed): the tower render sits VERTICALLY CENTERED on
-      // the button at the left, and the text column (name over cost) starts
-      // after it. Kit geometry governs the margins: with inset 17 the corner
-      // plates own x<+17 / x>+cardW-17 on the top and bottom rows only, and
-      // the edge bands ~8.5px, so the inner field is x [+8.5, +cardW-8.5],
-      // y [center-25.5, center+25.5] on a 68px card.
+      // Layout (user-directed, rebalanced): the tower render sits VERTICALLY
+      // CENTERED on the button at the left; the text column (name over cost)
+      // starts right after it. Kit geometry governs the margins: with inset
+      // 17 the corner plates own x<+17 / x>+cardW-17 on the top and bottom
+      // rows only, edge bands ~8.5px, inner field y [center-25.5, center+25.5]
+      // on a 68px card. The 20px icon + narrow column buy the name a ~87px
+      // wrap = 12 chars at 12px monospace, so every name but "Clockwork
+      // Workshop" fits one line; that one wraps to two lines centered at
+      // y-9 (rows 657..685), clear of the cost row (688..700) and of the
+      // corner plates' x-zones on the corner rows.
       const cardW = slotW - 8;
       const left = x - cardW / 2;
-      const iconX = left + 23;
-      const textX = left + 40;
-      const nameWrap = cardW - 59;
+      const iconX = left + 20;
+      const textX = left + 34;
+      const nameWrap = cardW - 44;
       const costY = y + 14;
 
       // cards are real kit buttons now (hover/pressed/disabled states);
@@ -92,12 +96,12 @@ export class TowerPanel {
 
       // dim plate + miniature tower render (painted sheet when present, else
       // the vector function glyph), centered on the button height
-      const plate = scene.add.rectangle(iconX, y, 26, 26, 0x11151f, 0.45).setDepth(62);
+      const plate = scene.add.rectangle(iconX, y, 20, 20, 0x11151f, 0.45).setDepth(62);
       const artKey = `tower-${def.id}-t0`;
       let icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
       if (scene.textures.exists(artKey)) {
         const srcW = scene.textures.get(artKey).getSourceImage().width || 80;
-        icon = scene.add.image(iconX, y, artKey).setScale(26 / srcW).setDepth(63);
+        icon = scene.add.image(iconX, y, artKey).setScale(20 / srcW).setDepth(63);
       } else {
         this.drawGlyph(iconG, def.id, iconX, y, def.color);
         icon = plate;
