@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CORRUPT_BACKUP_KEY,
   defaultSave,
   migrate,
   memoryStorage,
@@ -38,6 +39,38 @@ describe('SaveManager', () => {
     const storage = memoryStorage();
     storage.setItem(SAVE_KEY, '{not json!!');
     const sm = new SaveManager(storage);
+    expect(sm.load()).toEqual(defaultSave());
+  });
+
+  it('keeps a recovery copy of a corrupt payload before falling back (R14)', () => {
+    const storage = memoryStorage();
+    const corrupt = '{"version":8,"bp":55,"stars":{"whistleworks":2} HALF-WRITTEN';
+    storage.setItem(SAVE_KEY, corrupt);
+    const sm = new SaveManager(storage);
+    expect(sm.load()).toEqual(defaultSave());
+    // the raw payload survives for diagnostics/recovery...
+    expect(storage.getItem(CORRUPT_BACKUP_KEY)).toBe(corrupt);
+    // ...and a subsequent save must not clobber the recovery copy
+    sm.update((d) => {
+      d.bp = 3;
+    });
+    expect(storage.getItem(CORRUPT_BACKUP_KEY)).toBe(corrupt);
+    expect(sm.load().bp).toBe(3);
+  });
+
+  it('corrupt-backup write is best-effort when storage throws (R14)', () => {
+    const base = memoryStorage();
+    base.setItem(SAVE_KEY, '{not json!!');
+    const hostile: StorageLike = {
+      getItem: (k) => base.getItem(k),
+      setItem: (k, v) => {
+        if (k === CORRUPT_BACKUP_KEY) throw new Error('quota exceeded');
+        base.setItem(k, v);
+      },
+      removeItem: (k) => base.removeItem(k),
+    };
+    const sm = new SaveManager(hostile);
+    // load() must not throw even though the backup write itself throws
     expect(sm.load()).toEqual(defaultSave());
   });
 

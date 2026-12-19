@@ -5,6 +5,8 @@ import type { DifficultyId } from './Difficulty';
 import type { DailyResult } from './Daily';
 
 export const SAVE_KEY = 'brasshold-siege-save';
+/** recovery copy of a payload that failed to parse (review R14) */
+export const CORRUPT_BACKUP_KEY = `${SAVE_KEY}-corrupt-backup`;
 export const SAVE_VERSION = 8;
 
 export interface SaveSettings {
@@ -242,6 +244,8 @@ export class SaveManager {
   private storage: StorageLike;
   /** in-memory storage adopted after a throwing setItem (quota/private mode) */
   private promoted: StorageLike | null = null;
+  /** one-shot guard: the corrupt payload is backed up at most once per instance */
+  private corruptBackupDone = false;
 
   constructor(storage: StorageLike) {
     this.storage = storage;
@@ -253,7 +257,19 @@ export class SaveManager {
     try {
       return migrate(sanitize(JSON.parse(raw)));
     } catch {
-      // Corrupt save: start fresh rather than crash the game.
+      // Corrupt save: start fresh rather than crash the game. Preserve the
+      // raw payload for diagnostics/recovery BEFORE the next save() overwrites
+      // it (review R14). Best-effort: setItem is exactly what throws in
+      // quota/private-mode scenarios, and load() is called frequently — so
+      // the copy is written at most once per instance and never propagates.
+      if (!this.corruptBackupDone) {
+        this.corruptBackupDone = true;
+        try {
+          this.storage.setItem(CORRUPT_BACKUP_KEY, raw);
+        } catch {
+          // nothing more to do — recovery I/O must not crash the game
+        }
+      }
       return defaultSave();
     }
   }
