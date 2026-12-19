@@ -20,7 +20,18 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(PRECACHE))
+      .then((cache) =>
+        // Per-URL add (review R13): addAll() fails the ENTIRE install if any
+        // single URL 404s (partial deploy, stamped list ahead of the build),
+        // and skipWaiting() then never runs — clients silently keep the old
+        // cache. Failures are logged; the runtime cache-fill path below
+        // repopulates any gap on demand.
+        Promise.all(
+          PRECACHE.map((url) =>
+            cache.add(url).catch((err) => console.warn('[sw] precache failed:', url, err)),
+          ),
+        ),
+      )
       .then(() => self.skipWaiting()),
   );
 });

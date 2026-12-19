@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# least-privilege token scope (pages.yml already declares its own)
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
