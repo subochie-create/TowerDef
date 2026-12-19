@@ -63,6 +63,10 @@ describe('AudioManager music tracking (R7)', () => {
   let state: SoundStubState;
 
   beforeEach(() => {
+    // decouple from the app's saveManager singleton: AudioManager.init reads
+    // settings.music/sfx from it (real localStorage under jsdom), so start
+    // each test from defaults instead of whatever a previous test persisted
+    localStorage.clear();
     ({ audio, state } = freshManager());
   });
 

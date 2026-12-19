@@ -65,7 +65,7 @@ Full game design and milestones: **[docs/GAME_PLAN.md](./docs/GAME_PLAN.md)** â€
 - [x] Phase 6b: Real art/audio packs + music + final balance pass
 - [x] Phase 7: GitHub Pages deploy â€” live at https://subochie-create.github.io/TowerDef/ (auto-deploys on push to main)
 
-Current build: **full 8-map campaign, all systems, generated art packs + synthesized SFX/music** (procedural fallbacks retained). Run `npm test` for the system test suite (197 tests).
+Current build: **full 8-map campaign, all systems, generated art packs + synthesized SFX/music** (procedural fallbacks retained). Run `npm test` for the full vitest system suite (pathing, waves, saves, data integrity, economy floors, scene flow, headless sim).
 
 ## Assets
 

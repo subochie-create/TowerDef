@@ -263,6 +263,10 @@ export class SaveManager {
       // it (review R14). Best-effort: setItem is exactly what throws in
       // quota/private-mode scenarios, and load() is called frequently — so
       // the copy is written at most once per instance and never propagates.
+      // NOTE: the one-shot flag is consumed even when this write itself
+      // fails — retrying a throwing setItem on every load() (which runs per
+      // update()) would put failing I/O on the hot path. Losing the recovery
+      // copy is the preferred trade; a known choice, not an oversight.
       if (!this.corruptBackupDone) {
         this.corruptBackupDone = true;
         try {

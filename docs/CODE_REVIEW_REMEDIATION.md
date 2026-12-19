@@ -2,7 +2,7 @@
 
 Source: independent senior code review, 2026-12-19 (`docs/CODE_REVIEW.md` — 20 findings R1–R20, no P0; the review doc itself is intentionally left untracked per project decision).
 
-Execution: 8 sequenced packages (correctness → persistence → perf/HUD → audio/progression → dead code → PWA/hardening → docs/constants → UX). After every package: `npx tsc --noEmit`, `npx vitest run`, `npm run balance`; after the hardening package also `npm run build` (stamps `dist/sw.js`). Baseline at review time: 172 tests passing; final: **197 passing / 2 skipped** (+25 new tests, −1 removed dead-code test).
+Execution: 8 sequenced packages (correctness → persistence → perf/HUD → audio/progression → dead code → PWA/hardening → docs/constants → UX). After every package: `npx tsc --noEmit`, `npx vitest run`, `npm run balance`; after the hardening package also `npm run build` (stamps `dist/sw.js`). Baseline at review time: 172 tests passing; final: **199 passing / 2 skipped** (+27 new tests, −1 removed dead-code test, including the post-implementation review pass below).
 
 Status legend: `[x]` addressed · `[w]` deferred/wontfix (reason given).
 
@@ -71,6 +71,7 @@ Doc-fix per decision: `SaveManager.ironmanUnlocked` field comment and both Resul
 
 ### R9 — Daily challenge stale across UTC midnight `050149a`
 `DailyScene` gained a ~1 Hz rollover check (`dayCheckTimer`, `src/scenes/DailyScene.ts:24`): when `todayKey()` drifts from the rendered `displayedKey`, the scene restarts (re-renders with the new day). `start()` re-derives `getDaily(todayKey())` at click time, so a midnight crossing mid-browse launches/records **today's** challenge even inside the sub-second display window.
+Tests: `tests/daily-scene.test.ts` (added in the review pass) — jsdom harness boots DailyScene, freezes the clock 26h ahead with `vi.setSystemTime`, and pins the restart-on-drift + no-restart-on-stable-day behavior.
 
 ### R10 — Dead code surface `bf88e73`
 Removed after independent zero-consumer greps over `src/`, `tests/`, `scripts/`, `public/` (tsc enforces the remainder): `tower:placed`/`tower:sold`/`spell:cast` emits + `GameEventMap` entries; `perk:offered` entry (never emitted — `offerPerks` builds its UI directly); `TowerPanel.refreshCosts()` (cost text is set at construction from `costOf`, which closes over the per-run tree mods — cannot go stale; `refreshStyles` still uses `costOf` live for affordability); `UiButton.onClick` rebind API (unused; dropped click SFX/pressed paint and gated on `bg.alpha > 0.4` float equality); `DialogueSceneData.markSeen` (never passed); `SaveManager.reset()` + its test (removed per decision — the promoted-memory inconsistency is moot without a caller).
@@ -119,8 +120,20 @@ The pre-implementation challenge pass (independent subagent verification) correc
 3. **R16**: the constant was duplicated in **four** places (the review counted three) — `tests/economy.test.ts:38` included.
 4. **R19**: the hardcoded geometry had already drifted 4px (not merely "would desync").
 
+## Post-implementation review pass
+
+An independent reviewer subagent audited the full batch (`ca180d7..326f8af`): diff-level regression hunt, caller traces for every changed function, mutation-testing of all new tests (every one fails without its fix), gate re-runs (4× suite, zero flakiness, shuffled audio seeds), and log-accuracy verification (all file:line citations check out). Verdict: **SHIP** (P1–P8; two packages SHIP-WITH-NITS). Its seven points and dispositions:
+
+1. **SIM-1 (new finding, logged — NOT fixed in this batch):** `npm run sim` fails — spire is unwinnable on master (balanced comp loses at wave 6; basic at 12; elite at 3). **Verified pre-existing**: the baseline `ca180d7` was extracted and run separately — byte-identical failure and identical sim rows — so the batch's BattleSim changes (R16 import, R20 guards) are behavior-neutral. Not fixed here: balance changes are gameplay-design decisions outside a review-remediation scope, and the review's own gate table never included the sim matrix. **Recommendation (separate work):** investigate spire/master balance (the analytical `npm run balance` model reports no critical flags, so either the `balanced` comp is under-built for spire/master or the map is genuinely hard on Master) and consider wiring the `SIM_FULL` matrix into a scheduled CI job — same class of gap as the sw-precache CI-order observation in `docs/HARDENING.md`. (`gh` is unavailable in this environment, so no GitHub issue was filed; this log entry is the ticket.)
+2. **R9 had no test** → fixed: `tests/daily-scene.test.ts` added (rollover restart + no-restart pins, fake-clock driven).
+3. **`tests/audio.test.ts` coupled to the saveManager singleton's localStorage** (order-safe today, latently fragile) → fixed: `beforeEach` now clears localStorage so every test starts from default settings.
+4. **R11 (boss plate) untested** → left as-is by decision: the fix is traced correct, the skip paths are data-guarded ("shouldn't happen"), and pinning would require synthetic wave-data injection; the plan recorded "no test" and the reviewer concurred.
+5. **README test count drift** ("197" understated the 199-test suite) → fixed drift-resistant: the hardcoded number is removed from README entirely (the review's original complaint was a stale count; a number here will always go stale).
+6. **Missing trailing newlines** in `tests/balance-sync.test.ts` / `tests/scene-flow.test.ts` → fixed (pre-existing, confirmed against baseline).
+7. **`corruptBackupDone` consumed even when the backup write fails** → no code change (reviewer agreed it's the right trade-off: retrying a throwing `setItem` on every `load()` puts failing I/O on the hot path); documented as a known choice in the `SaveManager.load()` comment.
+
 ## Completion audit
 
-- All 20 findings have status `[x]` or an explicit `[w]` with reason (R17 CSP item).
-- Gates green at every package and after the final commit: `tsc --noEmit` clean; `vitest run` **197 passed / 2 skipped**; `npm run balance` clean; `npm run build` OK (sw.js stamped, 177 precache entries); `tests/sw-precache.test.ts` passes against the stamped `dist/sw.js`.
+- All 20 findings have status `[x]` or an explicit `[w]` with reason (R17 CSP item); one new pre-existing finding (SIM-1) logged with disposition.
+- Gates green at every package and after the final commits: `tsc --noEmit` clean; `vitest run` **199 passed / 2 skipped**; `npm run balance` clean; `npm run build` OK (sw.js stamped, 177 precache entries); `tests/sw-precache.test.ts` passes against the stamped `dist/sw.js`.
 - No finding was closed by an unrelated change; each commit cites its finding IDs.
