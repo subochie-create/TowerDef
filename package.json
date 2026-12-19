@@ -1,7 +1,7 @@
 {
   "name": "towerdef",
   "private": true,
-  "version": "0.18.3",
+  "version": "0.18.4",
   "description": "A browser-based tower defense game built with Phaser 3 and TypeScript.",
   "type": "module",
   "scripts": {
