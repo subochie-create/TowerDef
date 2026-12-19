@@ -69,20 +69,23 @@ export class TowerPanel {
 
       // Layout (user-directed, rebalanced): the tower render sits VERTICALLY
       // CENTERED on the button at the left; the text column (name over cost)
-      // starts right after it. Measured kit geometry (320x96 source, bands
-      // 20-21px, corners scaled to the inset): with inset 12 the edge bands
-      // scale to ~10px and the corner plates to 12px, giving an inner field
-      // of y [center-24, center+24] and x [left+6, left+cardW-6] on a 68px
-      // card. The 20px icon + narrow column buy the name an ~87px wrap =
-      // 13 chars at 11px monospace; every name fits one line (longest:
-      // "Chem Sprayer"), centered at y-9 (rows 658..670), clear of the
-      // cost row (687..699) and the corners.
+      // starts right after it. Measured kit geometry: the 320x96 source has
+      // 20-21px vertical bands, and Phaser's NineSlice draws strips 1:1 while
+      // the center quad squeezes the leftover source — so slicing at 12 puts
+      // a ~5px squeezed-band sliver against each 12px strip (top brass ends
+      // ~657, bottom starts ~690.5); that is the safe field. The 20px icon +
+      // narrow column buy the name an ~87px wrap = 13 chars at 11px
+      // monospace; every name fits one line (longest 12 chars). Both rows sit
+      // inside the field: name at y-8 (block 660.5..671.5, 11px lines),
+      // cost/hotkey at y+7 (block 675..687, 12px) — 3.5px clearance from the
+      // band slivers above and below, 3.5px between the rows; the pair
+      // centers on the field.
       const cardW = slotW - 8;
       const left = x - cardW / 2;
       const iconX = left + 20;
       const textX = left + 34;
       const nameWrap = cardW - 44;
-      const costY = y + 13;
+      const costY = y + 7;
 
       // cards are real kit buttons now (hover/pressed/disabled states);
       // selection shows via the ring refreshStyles draws
@@ -108,7 +111,7 @@ export class TowerPanel {
         icon = plate;
       }
       const name = scene.add
-        .text(textX, y - 9, def.name, {
+        .text(textX, y - 8, def.name, {
           fontFamily: 'monospace',
           fontSize: '11px',
           color: '#eaf6f6',
