@@ -27,3 +27,6 @@ Thumbs.db
 
 # Headless visual-harness screenshots (local before/after captures)
 .shots/
+
+# External art pack deliveries (zips + raw sources)
+.art-source/

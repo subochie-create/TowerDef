@@ -61,7 +61,18 @@ function keyFor(file: string): string | null {
   if (/^(ground_\d+|tile_[a-z]+|spell_[a-z]+|decal_[a-z]+|landmark_[a-z]+|fx_spawn_portal|ui_.+)$/.test(name)) {
     return name;
   }
+  // overhaul §19 pack: component sheets, upgrade overlays, gates, props
+  if (/^(towercomp_[a-z]+|upg_[a-z]+|gate_(entry|exit)|prop_(fan|valves|beacon))$/.test(name)) {
+    return name;
+  }
   return null; // key art, portraits, thumbnails: not needed in battle
+}
+
+/** spritesheet frame layout for the §19 sheets (mirrors PreloadScene loads) */
+function sheetFrames(key: string): { fw: number; fh: number; count: number } | null {
+  if (key.startsWith('towercomp_')) return { fw: 170, fh: 170, count: 3 };
+  if (key.startsWith('upg_')) return { fw: 256, fh: 256, count: 2 };
+  return null;
 }
 
 async function loadArtTextures(game: Phaser.Game): Promise<void> {
@@ -74,7 +85,14 @@ async function loadArtTextures(game: Phaser.Game): Promise<void> {
     // needs drawImage() + width/height, and @napi-rs/canvas draws them natively
     const c = createCanvas(img.width, img.height);
     c.getContext('2d').drawImage(img, 0, 0);
-    game.textures.addCanvas(key, c as unknown as HTMLCanvasElement);
+    const tex = game.textures.addCanvas(key, c as unknown as HTMLCanvasElement);
+    // jsdom cannot decode PNGs, so register the sheet frames by hand
+    const sf = sheetFrames(key);
+    if (sf && tex) {
+      for (let i = 0; i < sf.count; i++) {
+        tex.add(String(i), 0, i * sf.fw, 0, sf.fw, sf.fh);
+      }
+    }
   }
 }
 

@@ -178,6 +178,14 @@ polish) landed on top of P7. Implemented in-engine, procedural-first:
   type, bigger spell icons.
 - **Ambience:** spinning ventilation fans added to the existing gears/lamps/
   welders/vents field.
+- **§19 art pack integrated (Dec 19):** the delivered component sheets drive
+  `Tower.ts` as static foundation + rotating body + independently recoiling
+  barrel (single-sheet art stays the fallback); tier overlays (`upg_<id>`)
+  swap machinery in at tiers 2–3; painted gates, gate beacons (flickering),
+  fans (spinning) and valve props are live behind `exists()` gates; muzzle
+  flashes and projectile spawns now originate at the true barrel tip. Loader +
+  sw-precache cover all 21 files; harness registers the sheet frames by hand
+  (jsdom cannot decode PNGs).
 - **Validation:** `tests/visual-harness.test.ts` boots the real battle headless
   (jsdom + @napi-rs/canvas, painted packs decoded from `public/assets/art`) and
   writes before/after screenshots to `$SHOT_DIR`. Harness limits: jsdom has no

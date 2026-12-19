@@ -420,14 +420,21 @@ renders. What remains genuinely insufficient in *art* is collected here.
 Everything else in the inventory below ships unchanged; do **not** regenerate
 assets listed as retain.
 
+**Delivery update (Dec 19, 2026):** the §19 pack shipped and is integrated —
+`towercomp_<id>` component sheets drive `Tower.ts` (static foundation +
+rotating body + recoiling barrel, tier overlays from `upg_<id>`), the painted
+gates/beacons/fans/valves props are live behind their `exists()` gates, and
+the loader + service-worker precache cover all 21 files. The prompts below
+remain the record of what was generated and the spec for any future revision.
+
 ### 19.1 Asset inventory & classification
 
 | Family | Files | Status | Notes |
 | --- | --- | --- | --- |
 | Tower single sheets | `tower_<id>_t<0-2>.png` (24) | Existing — retain | Superseded only by §19.2 components; kept as procedural-fallback art |
-| Tower component sheets | `towercomp_<id>.png` (8) | **New — required** | §19.2; enables static base + rotating turret + barrel/recoil |
-| Tower upgrade overlays | `upg_<id>.png` (8) | New — optional | §19.3; tier-1/tier-2 add-on parts |
-| Mechanical gates | `gate_entry.png`, `gate_exit.png` (2) | New — optional | §19.4; procedural gates ship today, swap-in already wired |
+| Tower component sheets | `towercomp_<id>.png` (8) | New — required — **delivered & wired** | §19.2; foundation/body/barrel frames layered in `Tower.ts` |
+| Tower upgrade overlays | `upg_<id>.png` (8) | New — optional — **delivered & wired** | §19.3; tier-2/tier-3 frames over the rotating body |
+| Mechanical gates | `gate_entry.png`, `gate_exit.png` (2) | New — optional — **delivered & wired** | §19.4; swap-in via `textures.exists` |
 | Enemy sprites | `enemy_<id>.png` (14) | Existing — retain | Silhouettes/materials read well at overhaul scale |
 | Biome tiles / grounds | `tile_*.png` (5), `ground_*.png` (12) | Existing — retain | Tile contrast mitigated in-engine (ground-calm wash) |
 | Decals / landmarks | `decal_*.png` (6), `landmark_*.png` (6) | Existing — retain | Composition pack (§18) |
@@ -437,7 +444,7 @@ assets listed as retain.
 | FX sheets | `fx_explosion`, `fx_scorch`, `fx_steam` | Existing — retain, **unused** | Procedural FX read better; do not generate substitutes |
 | Spawn portal ring | `fx_spawn_portal.png` | Existing — retain | |
 | Bundled-unwired spares | `ui_wave_preview`, `ui_save_export`, `ui_save_import` | Existing — retain | Kept for future UI, see VISUAL_PLAN |
-| Environment props | `prop_fan`, `prop_valves`, `prop_beacon` (3) | New — optional | §19.5 |
+| Environment props | `prop_fan`, `prop_valves`, `prop_beacon` (3) | New — optional — **delivered & wired** | §19.5; fan spins, beacons flicker, valves dress roadside |
 | **Existing — requires revision** | *(none this pass)* | — | Readability issues were solved by rendering changes, not asset re-cuts |
 
 ### 19.2 Tower component sheets (new — required)

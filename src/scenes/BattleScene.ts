@@ -54,18 +54,6 @@ interface Effect {
   additive?: boolean;
 }
 
-/** Barrel length (px) per tower id, for muzzle-flash placement. */
-const MUZZLE_LEN: Record<string, number> = {
-  rivet: 16,
-  cannon: 20,
-  arc: 10,
-  cryo: 14,
-  chem: 14,
-  longbarrel: 24,
-  flak: 16,
-  workshop: 0,
-};
-
 interface Particle {
   x: number;
   y: number;
@@ -171,7 +159,9 @@ export class BattleScene extends Phaser.Scene {
   private gears: { x: number; y: number; r: number; teeth: number; speed: number; offset: number }[] = [];
   private lamps: Point[] = [];
   /** spinning ventilation fans (blades animate on the env layer) */
-  private fans: { x: number; y: number; angle: number; speed: number }[] = [];
+  private fans: { x: number; y: number; angle: number; speed: number; img?: Phaser.GameObjects.Image }[] = [];
+  /** gate-side warning beacons (painted props, flicker on the glow layer) */
+  private beacons: Point[] = [];
   private clouds: { x: number; y: number; v: number }[] = [];
   private weldPoint: Point | null = null;
   private weldTimer = 2;
@@ -402,6 +392,7 @@ export class BattleScene extends Phaser.Scene {
     this.gears = [];
     this.lamps = [];
     this.fans = [];
+    this.beacons = [];
     this.envGearAngle = 0;
     this.weldTimer = 2;
     this.pathPreview = false;
@@ -1165,6 +1156,24 @@ export class BattleScene extends Phaser.Scene {
         this.drawGate(g, sx, start.y, dirIn, 0x6ab04c);
         this.drawGate(g, ex, end.y, dirOut, 0xeb4d5b);
       }
+      // gate-side warning beacons: painted props with a flickering amber
+      // lens glow on the additive layer
+      if (this.textures.exists('prop_beacon')) {
+        const gates: [number, number, number][] = [
+          [sx, start.y, dirIn],
+          [ex, end.y, dirOut],
+        ];
+        for (const [gx, gy, gd] of gates) {
+          const pa = gd + Math.PI / 2;
+          for (const s of [-1, 1]) {
+            const bx = gx + Math.cos(pa) * (this.map.pathWidth / 2 + 14) * s;
+            const by = gy + Math.sin(pa) * (this.map.pathWidth / 2 + 14) * s;
+            if (bx < 24 || bx > GAME_W - 24 || by < PLAY_TOP + 10 || by > PLAY_BOTTOM - 10) continue;
+            this.add.image(bx, by, 'prop_beacon').setScale(36 / 256).setDepth(2);
+            this.beacons.push({ x: bx, y: by });
+          }
+        }
+      }
       g.fillStyle(0x6ab04c, 0.9);
       g.fillCircle(sx, start.y, 9);
       g.lineStyle(2, 0x6ab04c, 0.5);
@@ -1340,19 +1349,33 @@ export class BattleScene extends Phaser.Scene {
       this.drawLamp(g, x, y);
     });
 
-    // ventilation fan: housing static here, blades spin on the env layer
+    // ventilation fan: painted housing when the prop sheet landed (the whole
+    // housing spins on the env layer); procedural housing + blades otherwise
     scatter(1, 40, (x, y) => {
-      this.fans.push({
+      const fan = {
         x,
         y,
         angle: rng.float(0, Math.PI * 2),
         speed: rng.float(1.6, 3) * (rng.float(0, 1) < 0.5 ? 1 : -1),
-      });
-      g.fillStyle(0x000000, 0.25).fillEllipse(x + 2, y + 5, 28, 12);
-      g.fillStyle(0x232c40, 0.95).fillCircle(x, y, 12);
-      g.lineStyle(2, 0x6a7484, 0.9).strokeCircle(x, y, 12);
-      g.lineStyle(1, 0x8a6a3f, 0.6).strokeCircle(x, y, 9);
+        img: undefined as Phaser.GameObjects.Image | undefined,
+      };
+      if (this.textures.exists('prop_fan')) {
+        fan.img = this.add.image(x, y, 'prop_fan').setScale(40 / 256).setDepth(2);
+      } else {
+        g.fillStyle(0x000000, 0.25).fillEllipse(x + 2, y + 5, 28, 12);
+        g.fillStyle(0x232c40, 0.95).fillCircle(x, y, 12);
+        g.lineStyle(2, 0x6a7484, 0.9).strokeCircle(x, y, 12);
+        g.lineStyle(1, 0x8a6a3f, 0.6).strokeCircle(x, y, 9);
+      }
+      this.fans.push(fan);
     });
+
+    // valve cluster prop as extra roadside dressing when painted
+    if (this.textures.exists('prop_valves')) {
+      scatter(1, 40, (x, y) => {
+        this.add.image(x, y, 'prop_valves').setScale(52 / 256).setDepth(2);
+      });
+    }
 
     // one welding spot per map: periodic bright sparks
     let weld: Point | null = null;
@@ -2051,7 +2074,9 @@ export class BattleScene extends Phaser.Scene {
         yoyo: true,
       });
     }
-    this.flashLight(tower.x, tower.y - 10, 'light_s', 0.09);
+    // component towers: the barrel slides back along its own axis too
+    tower.recoilBarrel(-Math.cos(rot) * 3, -Math.sin(rot) * 3);
+    this.flashLight(muzzle.x, muzzle.y, 'light_s', 0.09);
     tower.shotsFired++;
     if (tower.shotsFired === 45) tower.markScorched();
     this.muzzleEffect(tower, muzzle, rot);
@@ -2076,12 +2101,12 @@ export class BattleScene extends Phaser.Scene {
       impact: tower.def.impact,
       arc: tower.def.arc,
     };
-    this.projectiles.push(new Projectile(this, tower.x, tower.y - 10, target, spec));
+    this.projectiles.push(new Projectile(this, muzzle.x, muzzle.y, target, spec));
   }
 
   /** Barrel tip in world space — where muzzle flashes belong. */
   private muzzleOf(t: Tower, rot: number): Point {
-    const len = MUZZLE_LEN[t.def.id] ?? 16;
+    const len = t.muzzleLen;
     return { x: t.x + Math.cos(rot) * len, y: t.y + Math.sin(rot) * len };
   }
 
@@ -3226,6 +3251,11 @@ export class BattleScene extends Phaser.Scene {
     // ventilation fans: housing is static decor, blades spin here
     for (const f of this.fans) {
       f.angle += dt * f.speed * this.envGearBoost;
+      if (f.img) {
+        // painted fan: the whole housing spins (blades are painted in)
+        f.img.rotation = f.angle;
+        continue;
+      }
       this.envG.lineStyle(3, 0x39415a, 0.85);
       for (let i = 0; i < 3; i++) {
         const a = f.angle + (i / 3) * Math.PI * 2;
@@ -3415,6 +3445,13 @@ export class BattleScene extends Phaser.Scene {
     for (const lamp of this.lamps) {
       this.glow.fillStyle(0xffd369, 0.16 + 0.02 * Math.sin(now * 3.3 + lamp.x));
       this.glow.fillCircle(lamp.x, lamp.y - 10, 16);
+    }
+    // gate beacons: irregular amber flicker, staggered per beacon
+    for (let i = 0; i < this.beacons.length; i++) {
+      const b = this.beacons[i];
+      const flick = Math.max(0, Math.sin(now * 4 + i * 1.3)) * Math.max(0, Math.sin(now * 9.7 + i));
+      this.glow.fillStyle(0xffb066, 0.08 + 0.12 * flick);
+      this.glow.fillCircle(b.x, b.y - 3, 10);
     }
     for (const pt of this.portals) {
       this.glow.fillStyle(0x6ab04c, 0.07 + this.portalGlow * 0.22);

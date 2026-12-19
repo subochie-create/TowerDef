@@ -46,6 +46,24 @@ export class PreloadScene extends Phaser.Scene {
         const key = `tower-${def.id}-t${tier}`;
         this.load.image(key, `assets/art/tower_${def.id}_t${tier}.png`);
       }
+      // overhaul §19 component sheets (foundation/body/barrel) and tier
+      // overlay sheets (tier-2/tier-3); loaded as spritesheets, consumed via
+      // frame indices in Tower.ts
+      this.load.spritesheet(`towercomp_${def.id}`, `assets/art/towercomp_${def.id}.png`, {
+        frameWidth: 170,
+        frameHeight: 170,
+      });
+      this.load.spritesheet(`upg_${def.id}`, `assets/art/upg_${def.id}.png`, {
+        frameWidth: 256,
+        frameHeight: 256,
+      });
+    }
+    // mechanical gates + environment props (ART_PROMPTS §19.4/§19.5);
+    // consumers swap over their procedural versions via exists() gates
+    this.load.image('gate_entry', 'assets/art/gate_entry.png');
+    this.load.image('gate_exit', 'assets/art/gate_exit.png');
+    for (const p of ['fan', 'valves', 'beacon']) {
+      this.load.image(`prop_${p}`, `assets/art/prop_${p}.png`);
     }
     for (const def of ENEMIES) {
       // every enemy (bosses included) has its own generated sprite now; the

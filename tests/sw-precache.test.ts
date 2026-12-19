@@ -31,6 +31,14 @@ describe.skipIf(!existsSync(DIST_SW))('service worker precache', () => {
       for (let tier = 0; tier <= 2; tier++) {
         expected.add(`assets/art/tower_${def.id}_t${tier}.png`);
       }
+      // overhaul §19 component + overlay sheets
+      expected.add(`assets/art/towercomp_${def.id}.png`);
+      expected.add(`assets/art/upg_${def.id}.png`);
+    }
+    expected.add('assets/art/gate_entry.png');
+    expected.add('assets/art/gate_exit.png');
+    for (const p of ['fan', 'valves', 'beacon']) {
+      expected.add(`assets/art/prop_${p}.png`);
     }
     for (const def of ENEMIES) {
       expected.add(`assets/art/enemy_${def.id}.png`);
