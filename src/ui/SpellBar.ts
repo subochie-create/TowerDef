@@ -9,7 +9,8 @@ export interface SpellSlotState {
 
 interface Slot {
   def: SpellDef;
-  bg: Phaser.GameObjects.Rectangle;
+  x: number;
+  bg: Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
   icon: Phaser.GameObjects.Rectangle | Phaser.GameObjects.Image;
   keyText: Phaser.GameObjects.Text;
   cdText: Phaser.GameObjects.Text;
@@ -32,22 +33,31 @@ export function spellStripWidth(count: number): number {
 /** Bottom-left strip of spell buttons with cooldown masks. Lives in the tower panel row. */
 export class SpellBar {
   private slots: Slot[] = [];
+  /** selection rings (9-slice backgrounds can't carry strokes) */
+  private readonly selG: Phaser.GameObjects.Graphics;
 
   constructor(scene: Phaser.Scene, spells: SpellDef[], onPick: (id: string, pointerId: number) => void) {
+    // painted kit backing so the strip matches the tower-card buttons next
+    // to it (flat rects read as programmer art beside the brass kit)
+    const hasSkin = scene.textures.exists('ui_button_base');
+    const inset = 8;
+    this.selG = scene.add.graphics().setDepth(64);
     spells.forEach((def, i) => {
       const x = 16 + i * (BTN_W + 4) + BTN_W / 2;
 
-      const bg = scene.add
-        .rectangle(x, BTN_Y, BTN_W, BTN_H, 0x1b2333, 1)
-        .setStrokeStyle(1, 0x3a4664, 1)
-        .setDepth(61)
-        .setInteractive({
-          useHandCursor: true,
-          // touch target spans the 32px slot plus the 4px gap to each
-          // neighbour (slot pitch is 36): edge-to-edge, zero overlap
-          hitArea: new Phaser.Geom.Rectangle(-2, 0, BTN_W + 4, BTN_H),
-          hitAreaCallback: Phaser.Geom.Rectangle.Contains,
-        });
+      const bg: Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice = hasSkin
+        ? scene.add.nineslice(x, BTN_Y, 'ui_button_base', undefined, BTN_W, BTN_H, inset, inset, inset, inset)
+        : scene.add
+            .rectangle(x, BTN_Y, BTN_W, BTN_H, 0x1b2333, 1)
+            .setStrokeStyle(1, 0x3a4664, 1);
+      bg.setDepth(61);
+      (bg as Phaser.GameObjects.Rectangle).setInteractive({
+        useHandCursor: true,
+        // touch target spans the 32px slot plus the 4px gap to each
+        // neighbour (slot pitch is 36): edge-to-edge, zero overlap
+        hitArea: new Phaser.Geom.Rectangle(-2, 0, BTN_W + 4, BTN_H),
+        hitAreaCallback: Phaser.Geom.Rectangle.Contains,
+      });
       bg.on('pointerdown', (pointer: Phaser.Input.Pointer) => onPick(def.id, pointer.id));
 
       const iconKey = `spell_${def.id}`;
@@ -78,12 +88,13 @@ export class SpellBar {
         .setOrigin(0.5, 0)
         .setDepth(63);
 
-      this.slots.push({ def, bg, icon, keyText, cdText, mask });
+      this.slots.push({ def, x, bg, icon, keyText, cdText, mask });
     });
   }
 
   /** Called every frame by BattleScene. */
   update(states: Map<string, SpellSlotState>): void {
+    this.selG.clear();
     for (const slot of this.slots) {
       const st = states.get(slot.def.id);
       if (!st) continue;
@@ -95,11 +106,15 @@ export class SpellBar {
       slot.bg.setAlpha(ready ? 1 : 0.65);
       slot.icon.setAlpha(ready ? 1 : 0.5);
       slot.keyText.setAlpha(ready ? 1 : 0.5);
-      slot.bg.setStrokeStyle(st.selected ? 2 : 1, st.selected ? 0xd9a441 : 0x3a4664, 1);
+      if (st.selected) {
+        this.selG.lineStyle(2, 0xd9a441, 0.9);
+        this.selG.strokeRect(slot.x - BTN_W / 2 - 1.5, BTN_Y - BTN_H / 2 - 1.5, BTN_W + 3, BTN_H + 3);
+      }
     }
   }
 
   destroy(): void {
+    this.selG.destroy();
     for (const s of this.slots) {
       s.bg.destroy();
       s.icon.destroy();
