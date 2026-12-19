@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { audio, MUSIC_KEYS, SFX_KEYS } from '../core/AudioManager';
 import { CODEX, ENEMIES, MAPS, SPELLS, TOWERS } from '../data';
 import { DIFFICULTIES } from '../core/Difficulty';
+import { GAME_W, GAME_H } from '../core/types';
 import { GROUND_KEYS, MAP_TILES, PORTRAIT_KEYS } from '../art/config';
 import {
   generateEnemyTextures,
@@ -126,7 +127,22 @@ export class PreloadScene extends Phaser.Scene {
     }
     // main-menu key art (full-bleed background; see MainMenuScene)
     this.load.image('menu_keyart', 'assets/art/menu_keyart.png');
+    // loading progress (review R18): ~170 asset files used to load with no
+    // indicator — a dead black screen on slow connections (the boot watchdog
+    // in main.ts covers the pathological stall case after 10 s)
+    const progress = this.add
+      .text(GAME_W / 2, GAME_H / 2, 'Loading… 0%', {
+        fontFamily: 'monospace',
+        fontSize: '20px',
+        color: '#8292b0',
+      })
+      .setOrigin(0.5)
+      .setDepth(10);
+    this.load.on(Phaser.Loader.Events.PROGRESS, (p: number) => {
+      progress.setText(`Loading… ${Math.round(p * 100)}%`);
+    });
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
+      progress.destroy();
       audio.init(this.sound, [...SFX_KEYS], [...MUSIC_KEYS]);
       this.scene.start('MainMenuScene');
     });
