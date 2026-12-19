@@ -101,7 +101,7 @@ export class TowerPanel {
         .setOrigin(0, 0.5)
         .setDepth(62);
       const cost = scene.add
-        .text(x - slotW / 2 + 44, y + 14, `⚙ ${costOf(def.id)}`, {
+        .text(x - slotW / 2 + 44, y + 12, `⚙ ${costOf(def.id)}`, {
           fontFamily: 'monospace',
           fontSize: '14px',
           color: '#d9a441',
@@ -109,12 +109,12 @@ export class TowerPanel {
         .setOrigin(0, 0.5)
         .setDepth(62);
       const hotkey = scene.add
-        .text(x + slotW / 2 - 20, y + 14, `[${def.hotkey}]`, {
+        .text(x + slotW / 2 - 12, y + 12, `[${def.hotkey}]`, {
           fontFamily: 'monospace',
           fontSize: '11px',
           color: '#8292b0',
         })
-        .setOrigin(0.5)
+        .setOrigin(1, 0.5)
         .setDepth(62);
 
       this.buttons.set(def.id, { id: def.id, bg, plate, icon, name, cost, hotkey });

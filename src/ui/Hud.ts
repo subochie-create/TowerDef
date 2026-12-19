@@ -59,16 +59,20 @@ export class Hud {
 
     // instrument strip: the ui_hud skin cropped to its dial band (derived
     // frame 'ui_hud_strip') scales to the exact bar height at the left edge;
-    // the three readouts become ink numerals on the cream faces. Derived
-    // lazily here: the loader-event derivation proved unreliable in browsers
-    // (the frame never existed, so the bar fell back to plain text).
-    if (scene.textures.exists('ui_hud') && !scene.textures.exists('ui_hud_strip')) {
-      scene.textures.get('ui_hud').add('ui_hud_strip', 0, 0, 60, 960, 200);
+    // the three readouts become ink numerals on the cream faces. The crop is
+    // a FRAME of the ui_hud texture, not a texture of its own — checking
+    // textures.exists() for it always missed and silently stranded the bar in
+    // fallback layout. Derived lazily here: the loader-event derivation
+    // proved unreliable in browsers (the frame never existed).
+    const hudTex = scene.textures.exists('ui_hud') ? scene.textures.get('ui_hud') : null;
+    const hudFrames = (hudTex?.frames ?? {}) as Record<string, Phaser.Textures.Frame>;
+    if (hudTex && !hudFrames['ui_hud_strip']) {
+      hudTex.add('ui_hud_strip', 0, 0, 60, 960, 200);
     }
-    const hasStrip = scene.textures.exists('ui_hud_strip');
+    const hasStrip = !!hudTex && !!hudFrames['ui_hud_strip'];
     if (hasStrip) {
       this.plaque = scene.add
-        .image(20 + 153.6, PLAY_TOP / 2, 'ui_hud_strip')
+        .image(20 + 153.6, PLAY_TOP / 2, 'ui_hud', 'ui_hud_strip')
         .setScale(64 / 200)
         .setDepth(60);
     }
@@ -85,8 +89,9 @@ export class Hud {
       .setOrigin(hasStrip ? 0.5 : 0, 0.5)
       .setDepth(61);
     // painted gauge face beneath the procedural arcs + needle (created
-    // first so the graphics layer draws on top of it)
-    if (scene.textures.exists('ui_gauge')) {
+    // first so the graphics layer draws on top of it); in strip mode the
+    // middle cream dial of the instrument plaque already is the face
+    if (!hasStrip && scene.textures.exists('ui_gauge')) {
       this.gaugeImg = scene.add
         .image(GAUGE_X, PLAY_TOP / 2, 'ui_gauge')
         .setScale(44 / 128)
