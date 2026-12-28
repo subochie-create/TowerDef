@@ -1,0 +1,44 @@
+# Dependabot — see AGENTS.md "Dependencies" for the merge policy.
+#
+# Policy encoded here:
+# - weekly cadence for both ecosystems (reasonable for a small static game);
+# - compatible minor+patch updates are grouped into one PR per ecosystem;
+# - major-version updates are NEVER grouped — they arrive as individual PRs
+#   for explicit human review;
+# - every Dependabot PR runs the full CI gates (ci.yml pull_request trigger)
+#   and must be green before merge; no auto-merge is configured anywhere.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Etc/UTC
+    # Actions are SHA-pinned in the workflows; Dependabot updates the SHA and
+    # the trailing "# vX.Y.Z" comment together. The CI run on the PR validates
+    # the pinned SHA resolves and the gates pass either way.
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+        patterns:
+          - '*'
