@@ -27,10 +27,13 @@ npm run dev     # start dev server at http://localhost:5173
 ```
 TowerDef/
 ├── .github/
-│   ├── workflows/ci.yml       # CI: tests + type-check + build on push/PR
+│   ├── dependabot.yml         # weekly grouped minor/patch dependency updates
+│   ├── workflows/ci.yml       # quality gates: build → tests → balance (reused by pages deploy)
+│   ├── workflows/pages.yml    # gated GitHub Pages deploy on push to main
 │   ├── ISSUE_TEMPLATE/        # bug report / feature request templates
 │   └── PULL_REQUEST_TEMPLATE.md
-├── docs/                        # GAME_PLAN, CREDITS, ART_PROMPTS, review + remediation logs
+├── docs/                        # GAME_PLAN, CREDITS, HARDENING, active plans
+│   └── history/                 # completed plans + review/remediation logs (read-only)
 ├── public/assets/
 │   ├── art/                     # generated art packs (procedural fallbacks in src/art/)
 │   └── audio/                   # synthesized SFX & music loops

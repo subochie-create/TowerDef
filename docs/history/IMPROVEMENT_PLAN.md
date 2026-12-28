@@ -64,7 +64,7 @@ snowflake/poison-drop/star — not color-only). Save v4→v5 migration + test.
 ## Stage G — Polish leftovers (asset-dependent items queued)
 
 - Colorblind palette ships in Stage C.
-- UI-kit 9-slice panels + menu key art: prompts exist in `docs/ART_PROMPTS.md`
+- UI-kit 9-slice panels + menu key art: prompts exist in `ART_PROMPTS.md`
   §9/§11 — **blocked on user generation** (ChatGPT); integration ready.
 - Grading/darkness/sizing tuning: knobs documented; revisit with playtest data.
 

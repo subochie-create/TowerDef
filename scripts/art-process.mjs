@@ -9,14 +9,14 @@
  *   node scripts/art-process.mjs sheet3   <in> <outPrefix>   // split a 3-up tower sheet
  *
  * quantize snaps every opaque pixel to the nearest colour of a locked palette
- * (the Brasshold palette in docs/ART_PROMPTS.md by default) — the single most
+ * (the Brasshold palette in docs/history/ART_PROMPTS.md by default) — the single most
  * effective step for making mixed generations read as one hand. Alpha is
  * preserved; --keep limits the output to the N most-used palette colours.
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { decodePNG, encodePNG } from './png-tools.mjs';
 
-// Locked Brasshold palette (docs/ART_PROMPTS.md §3). Override with --palette.
+// Locked Brasshold palette (docs/history/ART_PROMPTS.md §3). Override with --palette.
 const DEFAULT_PALETTE = [
   0xd9a441, 0xffd369, 0x8a6a3f, // brass
   0xb06a3a, 0x6e4f2f, // copper / rust

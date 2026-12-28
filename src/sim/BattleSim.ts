@@ -1,5 +1,5 @@
 /**
- * Headless battle simulator (Stage A of docs/IMPROVEMENT_PLAN.md).
+ * Headless battle simulator (Stage A of docs/history/IMPROVEMENT_PLAN.md).
  *
  * Runs the REAL combat classes (Enemy/Tower/Projectile/WaveDirector/grid
  * pathing) against a stub scene, with a simplified battle loop that mirrors

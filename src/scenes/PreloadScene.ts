@@ -38,7 +38,7 @@ export class PreloadScene extends Phaser.Scene {
       this.load.audio(key, `assets/audio/${key}.wav`);
     }
     // Kenney CC0 ground tiles (fallback) + generated Brasshold art packs
-    // (public/assets/art/, see docs/CREDITS.md and docs/ART_PROMPTS.md)
+    // (public/assets/art/, see docs/CREDITS.md and docs/history/ART_PROMPTS.md)
     for (const key of GROUND_KEYS) {
       this.load.image(key, `assets/art/${key}.png`);
     }
