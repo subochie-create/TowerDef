@@ -51,8 +51,12 @@ TowerDef/
 │   └── main.ts
 ├── tests/                     # vitest unit tests (balance, pathing, waves, saves, data)
 ├── index.html · package.json · tsconfig.json · vite.config.ts
-├── .gitignore · .editorconfig · README.md · LICENSE (MIT)
+├── AGENTS.md · CHANGELOG.md · LICENSE (MIT) · README.md
+└── .editorconfig · .gitattributes · .gitignore · .nvmrc
 ```
+
+Operating rules for AI agents & contributors: **[AGENTS.md](./AGENTS.md)** ·
+Release history: **[CHANGELOG.md](./CHANGELOG.md)**.
 
 ## Roadmap
 
