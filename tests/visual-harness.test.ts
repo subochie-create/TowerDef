@@ -6,7 +6,7 @@
  * placement preview → selection/upgrade → combat → big wave → pause) and
  * writes PNG screenshots to $SHOT_DIR.
  *
- * Run:  SHOT_DIR=docs/screenshots/after npx vitest run tests/visual-harness.test.ts
+ * Run:  SHOT_DIR=.shots/after npx vitest run tests/visual-harness.test.ts
  * Skipped when SHOT_DIR is unset so CI stays green.
  */
 import { describe, expect, it } from 'vitest';
