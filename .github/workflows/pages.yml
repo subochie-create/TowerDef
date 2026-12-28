@@ -1,9 +1,19 @@
 # Deploy the production build to GitHub Pages.
 #
 # The repo is public, so Pages works on the Free plan. This workflow runs
-# automatically on every push to main (and can be triggered manually from
-# the Actions tab). One-time setup already done:
+# automatically on every push to main (and can be triggered manually from the
+# Actions tab). One-time setup already done:
 #   gh api -X POST repos/subochie-create/TowerDef/pages -f build_type=workflow
+#
+# DEPLOY IS GATED: the `deploy` job runs only after the shared CI workflow
+# (./.github/workflows/ci.yml — type-check+build, unit tests incl. the SW
+# precache check, balance guards) passes on the same commit. Gates are defined
+# once, in ci.yml, so the deploy path cannot drift from the PR path (audit
+# AUD-001: pages.yml used to publish without running tests at all).
+#
+# Note: a push to main therefore produces two CI runs — the standalone ci.yml
+# run (fast feedback + status checks) and the gates run inside this workflow.
+# That redundancy is intentional and free on a public repo.
 name: Deploy to GitHub Pages
 
 on:
@@ -22,21 +32,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  gates:
+    # Same workflow as CI on push/PR — invoked, not copied.
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: gates
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       # SHA-pinned supply-chain hardening
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: actions/setup-node@8fccf151e3ba805825da76410c181273ba90b1 # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      # Gates already built dist in the called workflow, but artifacts don't
+      # cross job boundaries here — rebuild is ~3s and keeps this job on
+      # plain, well-understood primitives.
       - name: Build
         run: npm run build
 
@@ -48,13 +69,6 @@ jobs:
         with:
           path: dist
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

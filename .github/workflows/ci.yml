@@ -5,32 +5,49 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Reused by pages.yml so the Pages deploy runs the exact same gates as CI
+  # (single source of truth for the quality gates; a deploy can never ship a
+  # commit that fails them).
+  workflow_call:
 
-# least-privilege token scope (pages.yml already declares its own)
+# least-privilege token scope (pages.yml declares its own)
 permissions:
   contents: read
 
+# Rapid successive pushes to the same PR replace the queued run; main and
+# deploy-triggered (workflow_call) runs are never cancelled mid-flight —
+# cancel-in-progress would otherwise be able to kill a gates run inside an
+# in-progress Pages deployment (the pages concurrency group queues instead).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
+  gates:
     runs-on: ubuntu-latest
     steps:
       # SHA-pinned supply-chain hardening (update via: gh api repos/<action>/releases/latest)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        uses: actions/setup-node@8fccf151e3ba805825da76410c181273ba90b1 # v7.2.0
         with:
-          node-version: 22
+          # .nvmrc is the single source of truth for the Node major
+          # (package.json engines + @types/node major must match it)
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      # Build BEFORE tests on purpose: tests/sw-precache.test.ts validates the
+      # stamped dist/sw.js precache list and skips itself when dist/ is absent
+      # (audit AUD-001 — the skip made the check dead in CI under the old order).
+      - name: Type-check and build
+        run: npm run build
 
       - name: Unit tests
         run: npm test
 
       - name: Balance model guards
         run: npm run balance
-
-      - name: Type-check and build
-        run: npm run build
