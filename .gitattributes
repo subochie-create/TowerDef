@@ -1,0 +1,13 @@
+# Normalize every text file to LF in the repository and on checkout
+# (mirrors .editorconfig; git does not read .editorconfig itself).
+# Verified: no tracked file currently contains CRLF, so this is a no-op
+# for existing history — it only prevents future drift (e.g. Windows checkouts).
+* text=auto eol=lf
+
+# Binary assets: never normalize, never diff.
+*.png binary
+*.wav binary
+*.zip binary
+
+# Lockfiles: generated, review as whole-file changes only.
+package-lock.json linguist-generated=true

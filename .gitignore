@@ -30,3 +30,7 @@ Thumbs.db
 
 # External art pack deliveries (zips + raw sources)
 .art-source/
+
+# Independent code-review report — intentionally kept out of version control
+# (decision recorded in docs/history/CODE_REVIEW_REMEDIATION.md)
+docs/CODE_REVIEW.md
