@@ -71,7 +71,8 @@ major must match it.
   run `npm run build` first if you touched preload/assets.
 - Visual harness (opt-in screenshots):
   `SHOT_DIR=.shots/after npx vitest run tests/visual-harness.test.ts`.
-- Battle debug overlay (in game): F9 toggle, G +100 gold, N next wave.
+- Battle debug overlay: F9 toggles it; while the overlay is open, G
+  (+100 gold), N (next wave), and K (kill all enemies) work.
 - Battle RNG seeds from `Date.now()` — tests assert invariants, not exact
   combat values.
 
